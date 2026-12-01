@@ -10100,6 +10100,19 @@ if(document.readyState==='complete'||document.readyState==='interactive') setTim
         DB.crewStats[id] = { reincarnation: 100, power: 0, speed: 0, score: 0 };
         window.__pendingSkillAllocation = { crewId: id };
         return '「ゴッドケチャップ」を入手したぞ！転生回数は100回だ！';
+      },
+      repeat: function(){
+        const id = 'crew_god_ketchup';
+        if (!DB.ownedCrew) DB.ownedCrew = [];
+        if (!DB.ownedCrew.includes(id)) DB.ownedCrew.push(id);
+        if (!DB.itemLevels) DB.itemLevels = {};
+        if (!DB.itemLevels[id]) DB.itemLevels[id] = 1;
+        if (!DB.crewStats) DB.crewStats = {};
+        const st = DB.crewStats[id] || { reincarnation: 0, power: 0, speed: 0, score: 0 };
+        st.reincarnation = (Number.isFinite(Number(st.reincarnation)) ? Number(st.reincarnation) : 0) + 1000;
+        st.power = Number(st.power) || 0; st.speed = Number(st.speed) || 0; st.score = Number(st.score) || 0;
+        DB.crewStats[id] = st;
+        return 'ゴッドケチャップの転生回数を1000回追加したぞ！現在の転生回数を確認してくれ！';
       }
     },    '00121900': { label: '全キャラ配布', apply: function(){
 DB.materials = (DB.materials || 0) + 1000000000000
@@ -10171,7 +10184,16 @@ DB.coins = (DB.coins || 0) + 100000000000000000
     if (!entry) { showAlert('そのコードは正しくないぞ！\n確認してもう一度試してくれ！'); return; }
 
     if (!DB.usedCodes) DB.usedCodes = [];
-    if (DB.usedCodes.includes(code)) { showAlert('このコードはもう使用済みだ！'); return; }
+    if (DB.usedCodes.includes(code)) {
+      if (code === '0721' && typeof entry.repeat === 'function') {
+        const repeatMessage = entry.repeat();
+        try { saveGame(); } catch(e) {}
+        try { updateHeaderUI(); } catch(e) {}
+        showAlert('0721を再使用したぞ！\\n' + repeatMessage);
+        return;
+      }
+      showAlert('このコードはもう使用済みだ！'); return;
+    }
 
     const message = entry.apply();
     DB.usedCodes.push(code);
@@ -10274,5 +10296,65 @@ DB.coins = (DB.coins || 0) + 100000000000000000
 })();
 </script>
 
-</body>
+<script>
+(function(){
+  if (window.__kzTalentLongPress) return;
+  window.__kzTalentLongPress = true;
+  const types = ['power','speed','score'];
+  const timers = {};
+  const suppress = {};
+  const stop = type => {
+    if (timers[type]) { clearTimeout(timers[type]); timers[type] = null; }
+  };
+  const addTalentPoints = (type) => {
+    if (typeof currentDetailItem === 'undefined' || !currentDetailItem || currentDetailKey !== 'equippedCrew') return;
+    const crewId = currentDetailItem.id;
+    if (!DB.crewStats) DB.crewStats = {};
+    if (!DB.crewStats[crewId]) DB.crewStats[crewId] = {reincarnation:0, power:0, speed:0, score:0};
+    const st = DB.crewStats[crewId];
+    const lv = getItemLevel(crewId);
+    const total = (lv - 1) + ((Number(st.reincarnation) || 0) * 10);
+    const used = (Number(st.power) || 0) + (Number(st.speed) || 0) + (Number(st.score) || 0);
+    const available = Math.max(0, total - used);
+    if (available <= 0) return showAlert('残りの才能ポイントがありません。');
+    const answer = window.prompt('いくつ才能ポイントを振りますか？\n\n残りポイント: ' + available, String(available));
+    if (answer === null) return;
+    const requested = Math.floor(Number(String(answer).trim()));
+    if (!Number.isFinite(requested) || requested <= 0) return showAlert('1以上の整数を入力してください。');
+    const amount = Math.min(requested, available);
+    st[type] = (Number(st[type]) || 0) + amount;
+    saveGame();
+    updateHeaderUI();
+    updateTalentUI(crewId);
+    if (requested > available) showAlert(available + 'ポイント振り分けました。残りポイントはありません。');
+  };
+  const start = (type, event) => {
+    if (event && event.pointerType === 'mouse' && event.button !== 0) return;
+    stop(type);
+    timers[type] = setTimeout(() => {
+      timers[type] = null;
+      suppress[type] = true;
+      addTalentPoints(type);
+    }, 500);
+  };
+  const bind = () => types.forEach(type => {
+    const btn = document.getElementById('btn-talent-' + type);
+    if (!btn || btn.__kzLongPressBound) return;
+    btn.__kzLongPressBound = true;
+    btn.style.touchAction = 'manipulation';
+    btn.onclick = event => {
+      if (suppress[type]) { suppress[type] = false; event.preventDefault(); return; }
+      upgradeTalent(type);
+    };
+    btn.addEventListener('pointerdown', event => start(type, event));
+    btn.addEventListener('pointerup', () => stop(type));
+    btn.addEventListener('pointercancel', () => stop(type));
+    btn.addEventListener('pointerleave', () => stop(type));
+  });
+  bind();
+  document.addEventListener('DOMContentLoaded', bind);
+  setInterval(bind, 500);
+  window.addEventListener('blur', () => types.forEach(stop));
+})();
+</script></body>
 </html>
