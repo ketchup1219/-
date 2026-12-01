@@ -120,6 +120,9 @@
             30% { transform: translateY(-16px) scale(1.05) rotate(-2deg); }
             100% { opacity: 0; transform: translateY(-60px) scale(1) rotate(0deg); }
         }
+        .enemy-defeated { opacity: 0 !important; transform: scale(1.25); filter: brightness(3) drop-shadow(0 0 22px rgba(255,255,255,0.95)); animation: none !important; transition: opacity 0.65s ease, transform 0.65s ease, filter 0.65s ease; }
+        .enemy-defeat-particle { position: fixed; z-index: 1200; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0%, #f8fafc 55%, rgba(255,255,255,0) 100%); box-shadow: 0 0 9px rgba(255,255,255,0.95); animation: enemyDefeatBurst 0.85s cubic-bezier(.12,.75,.25,1) forwards; }
+        @keyframes enemyDefeatBurst { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.35); } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--defeat-x)), calc(-50% + var(--defeat-y))) scale(0.1); } }
         @keyframes charAction { 0% { transform: translateY(0); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0); } }
 
         .loading-bar { width: 70%; max-width: 280px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); overflow: hidden; }
@@ -337,7 +340,7 @@
         .skill-gauge-overlay {
             position: absolute;
             inset: 0;
-            background: conic-gradient(transparent 0%, transparent 0%, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.75) 100%);
+            background: conic-gradient(from -45deg, transparent 0%, transparent 0%, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.75) 100%);
             border-radius: 50%;
             pointer-events: none;
         }
@@ -542,7 +545,7 @@
         .skill-gem-icon { font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7)); }
         .skill-gem-name { font-size: 7px; font-weight: 900; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.9); line-height: 1.15; max-width: 50px; text-align: center; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .skill-gem-lv { font-size: 7px; font-weight: 900; color: #fde68a; line-height: 1; margin-top: 2px; }
-        .skill-gem-btn .skill-gauge-overlay { position: absolute; inset: 0; background: conic-gradient(transparent 0%, transparent 0%, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.78) 100%); pointer-events: none; }
+        .skill-gem-btn .skill-gauge-overlay { position: absolute; inset: 0; background: conic-gradient(from -45deg, transparent 0%, transparent 0%, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.78) 100%); pointer-events: none; }
     </style>
 </head>
 <body>
@@ -1107,7 +1110,7 @@
             </div>
             <div class="absolute top-0 left-0 right-0 p-3 flex justify-between items-center z-20">
                 <div id="story-scene-title" class="text-[10px] font-black text-amber-300 bg-black/70 px-3 py-1.5 rounded-full border border-amber-500/30 backdrop-blur-md">1-1. 旅立ちの朝</div>
-                <button onclick="exitStoryMode()" class="text-[10px] font-black text-slate-300 bg-black/70 px-3 py-1.5 rounded-full border border-white/20 backdrop-blur-md">✕ 閉じる</button>
+                <button onclick="requestExitStoryMode()" class="text-[10px] font-black text-slate-300 bg-black/70 px-3 py-1.5 rounded-full border border-white/20 backdrop-blur-md">✕ 閉じる</button>
             </div>
             <div id="story-textbox-area" onclick="advanceStory()" class="absolute bottom-0 left-0 right-0 p-3 z-20 cursor-pointer flex flex-col items-center">
                 <div id="story-avatar-wrap" class="w-full flex justify-center hidden mb-1">
@@ -1129,6 +1132,13 @@
                 <h3 id="result-title" class="text-2xl font-black mb-3 text-amber-400">QUEST CLEARED!</h3>
                 <div id="result-content" class="text-sm font-bold text-white mb-5 space-y-2"></div>
                 <button id="result-ok-btn" onclick="closeResult()" class="w-full btn-gold py-3 rounded-xl font-black text-xs text-amber-900 tracking-widest">ステージ一覧に戻る</button>
+            </div>
+        </div>
+        <div id="modal-recruit-result" class="modal absolute inset-0 bg-black/90 z-[250] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-emerald-400/60 shadow-[0_0_35px_rgba(52,211,153,0.35)]">
+                <div id="recruit-result-name" class="text-2xl font-black text-emerald-300 mb-4 drop-shadow-[0_0_12px_rgba(52,211,153,0.8)]"></div>
+                <div id="recruit-result-visual" class="flex items-center justify-center h-64 text-[10rem] leading-none mb-5 drop-shadow-[0_0_22px_rgba(255,255,255,0.65)]"></div>
+                <button onclick="closeRecruitResult()" class="w-full btn-gold py-3 rounded-xl font-black text-xs text-amber-900 tracking-widest">閉じる</button>
             </div>
         </div>
 
@@ -1159,7 +1169,8 @@
             <div class="panel w-full max-w-sm p-6 text-center border-emerald-500/50">
                 <h3 class="text-base font-black text-emerald-300 mb-3 flex items-center justify-center"><img src="スタミナ.png" alt="" class="w-6 h-6 mr-2 object-contain">STAMINA</h3>
                 <p class="text-sm font-black text-white mb-1">スタミナを回復しますか？</p>
-                <p class="text-[10px] text-slate-400 mb-4">現在のスタミナ: <span id="stamina-modal-current" class="text-white font-black">0/0</span></p>
+                <p class="text-[10px] text-slate-400 mb-1">現在のスタミナ: <span id="stamina-modal-current" class="text-white font-black">0/0</span></p>
+                <p id="stamina-modal-recovery-time" class="text-[9px] text-emerald-300 mb-4">次の回復まで --:--</p>
                 <div class="flex items-center justify-between bg-black/50 border border-amber-500/30 rounded-xl px-4 py-2 mb-1">
                     <span class="text-[10px] font-black text-slate-300">回復コスト</span>
                     <span class="text-sm font-black text-amber-300 flex items-center gap-1"><img src="草コイン.png" alt="" class="icon-coin icon-lg"> <span id="stamina-modal-cost">1,000</span></span>
@@ -1179,6 +1190,16 @@
                 <div class="flex space-x-2">
                     <button onclick="closeModal('modal-confirm')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">キャンセル</button>
                     <button onclick="executeEscape()" class="flex-1 panel py-2 rounded font-black text-xs bg-rose-900/50 text-rose-300 border-rose-500">撤退する</button>
+                </div>
+            </div>
+        </div>
+        <div id="modal-story-exit-confirm" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
+                <h3 class="text-base font-black text-amber-300 mb-3">冒険クエストを終了</h3>
+                <p class="text-xs text-slate-300 mb-5">クエストを閉じると、消費したスタミナは戻りません。<br>終了してもいいですか？</p>
+                <div class="flex space-x-2">
+                    <button onclick="confirmExitStoryMode()" class="flex-1 panel py-2 rounded font-black text-xs bg-amber-900/50 text-amber-200 border-amber-500">はい</button>
+                    <button onclick="closeModal('modal-story-exit-confirm')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1350,7 +1371,7 @@
                 }
             },
             selectedEquipChar: 'player',
-            settings: { equipDisplayCount: 10, fullscreen: false, bgmVolume: 70, seVolume: 70, textureQuality: 'high', effectQuality: 'high' },
+            settings: { equipDisplayCount: 10, fullscreen: false, bgmVolume: 70, seVolume: 70, textureQuality: 'high', effectQuality: 'high', homeBgmFile: 'ホームBGM.mp3' },
             codePanel: { fails: 0, lockUntil: 0, usedCodes: [] },
             formation: { sub1: false, sub2: false },
             friends: [],
@@ -1491,12 +1512,16 @@
             if (!item) return item;
             const rarity = Math.max(1, equipmentNumber(item.rarity, 1));
             const count = Math.max(0, equipmentNumber(item.enhanceCount, 0));
-            item.baseHp = Math.max(0, equipmentNumber(item.baseHp, equipmentNumber(item.hp, 0) - count * 5 * rarity));
-            item.baseAtk = Math.max(0, equipmentNumber(item.baseAtk, equipmentNumber(item.atk, 0) - count * 3 * rarity));
-            item.baseDef = Math.max(0, equipmentNumber(item.baseDef, equipmentNumber(item.def, 0) - count * 2 * rarity));
-            item.hp = item.baseHp + count * 5 * rarity;
-            item.atk = item.baseAtk + count * 3 * rarity;
-            item.def = item.baseDef + count * 2 * rarity;
+            const isWeapon = item.type === 'weapon';
+            const baseHp = equipmentNumber(item.baseHp, equipmentNumber(item.hp, 0) - count * 5 * rarity);
+            const baseAtk = equipmentNumber(item.baseAtk, equipmentNumber(item.atk, 0) - count * 3 * rarity);
+            const baseDef = equipmentNumber(item.baseDef, equipmentNumber(item.def, 0) - count * 2 * rarity);
+            item.baseHp = isWeapon ? 0 : Math.max(0, baseHp);
+            item.baseAtk = isWeapon ? Math.max(0, baseAtk) : 0;
+            item.baseDef = isWeapon ? 0 : Math.max(0, baseDef);
+            item.hp = item.baseHp + (isWeapon ? 0 : count * 5 * rarity);
+            item.atk = item.baseAtk + (isWeapon ? count * 3 * rarity : 0);
+            item.def = item.baseDef + (isWeapon ? 0 : count * 2 * rarity);
             return item;
         }
 
@@ -1616,16 +1641,16 @@
         }
 
         const SKILL_DB = {
-            slash: { name: '渾身斬り', icon: '⚔️', maxCt: 4.0, type: 'attack', power: 2.0, color: '#ef4444', level: 15 },
-            heal: { name: 'ヒール', icon: '✨', maxCt: 6.0, type: 'heal', power: 0.4, color: '#10b981', level: 5 },
-            fire: { name: 'メラ', icon: '🔥', maxCt: 5.0, type: 'attack', power: 1.5, color: '#f59e0b', level: 10 },
-            guard: { name: 'ぼうぎょ', icon: '🛡️', maxCt: 3.0, type: 'guard', color: '#3b82f6', level: null },
-            friend_ult: { name: 'ギガデイン', icon: '⚡', maxCt: 8.0, type: 'attack', power: 3.5, color: '#a855f7', level: 10 }
+            slash: { name: '渾身斬り', icon: '⚔️', maxCt: 4.0, type: 'attack', power: 2.0, color: '#ef4444', level: 1 },
+            heal: { name: 'ヒール', icon: '✨', maxCt: 6.0, type: 'heal', power: 0.4, color: '#10b981', level: 1 },
+            fire: { name: 'メラ', icon: '🔥', maxCt: 5.0, type: 'attack', power: 1.5, color: '#f59e0b', level: 1 },
+            guard: { name: 'ぼうぎょ', icon: '🛡️', maxCt: 3.0, type: 'guard', color: '#3b82f6', level: 1 },
+            friend_ult: { name: 'ギガデイン', icon: '⚡', maxCt: 8.0, type: 'attack', power: 3.5, color: '#a855f7', level: 1 }
         };
 
         const CHAR_DB = {
-            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
-            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
+            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: '../githubにアップロード済/カグヤ.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
+            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: '../githubにアップロード済/ミニハム.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
             friend1: { id: 'friend1', name: '大魔道士(F)', icon: '🧙‍♀️', hp: 400, atk: 120, def: 40, spd: 0.9, skills: ['friend_ult', 'guard'] }
         };
 
@@ -2609,6 +2634,7 @@
         let zukanActiveTab = 'weapon';
         let zukanMusicAudio = null;
         let zukanPlayingFile = '';
+        let zukanLyricsFile = '';
         const zukanPageByType = {};
         const equipPageByType = {};
 
@@ -2705,7 +2731,57 @@
             const container = document.getElementById('zukan-content');
             if (!container) return;
             const catalog = getZukanMusicCatalog();
-            container.innerHTML = `<div class="panel p-2.5 mb-3 border-purple-500/30"><div class="text-[10px] text-purple-200 font-black">MUSIC LIBRARY - 曲一覧</div><div class="text-[8px] text-slate-400 mt-1">曲名を押すと再生・停止できます</div></div><div class="space-y-2">${catalog.map(item => `<div class="zukan-music-card panel p-2.5 flex items-center gap-2 ${zukanPlayingFile === item.file ? 'zukan-music-playing' : ''}"><span class="text-2xl">${item.icon}</span><div class="flex-1 min-w-0"><div class="text-[10px] font-black text-white truncate">${item.name}</div><div class="text-[8px] text-slate-500 truncate">${item.file}</div></div><button class="btn-gold px-3 py-1.5 rounded-lg text-[9px] font-black text-amber-950" onclick='playZukanMusic(${JSON.stringify(item.file)})'>${zukanPlayingFile === item.file ? '停止' : '再生'}</button></div>`).join('')}</div>`;
+            const activeAudio = zukanMusicAudio && zukanPlayingFile;
+            const esc = value => String(value || '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+            container.innerHTML = `<div class="panel p-2.5 mb-3 border-purple-500/30"><div class="text-[10px] text-purple-200 font-black">MUSIC LIBRARY - 曲一覧</div><div class="text-[8px] text-slate-400 mt-1">再生位置・速度・音量を調整できます。曲をホームBGMにも設定できます。</div></div><div class="space-y-2">${catalog.map(item => {
+                const active = activeAudio && zukanPlayingFile === item.file;
+                const lyricsOpen = zukanLyricsFile === item.file;
+                const current = active ? (zukanMusicAudio.currentTime || 0) : 0;
+                const duration = active && Number.isFinite(zukanMusicAudio.duration) ? zukanMusicAudio.duration : 0;
+                const rate = active ? zukanMusicAudio.playbackRate : 1;
+                const volume = active ? Math.round(zukanMusicAudio.volume * 100) : 70;
+                const lyrics = item.lyrics ? esc(item.lyrics).replace(/\n/g, '<br>') : '歌詞未登録';
+                return `<div class="zukan-music-card panel p-2.5 ${active ? 'zukan-music-playing' : ''}"><div class="flex items-center gap-2"><span class="text-2xl">${item.icon}</span><div class="flex-1 min-w-0"><div class="text-[10px] font-black text-white truncate">${item.name}</div><div class="text-[8px] text-slate-500 truncate">${item.file}</div></div><button class="btn-gold px-3 py-1.5 rounded-lg text-[9px] font-black text-amber-950" onclick='playZukanMusic(${JSON.stringify(item.file)})'>${active ? '停止' : '再生'}</button></div>${active ? `<div class="mt-2 space-y-1" onclick="event.stopPropagation()"><div class="flex items-center gap-1 text-[8px] text-slate-400"><span>再生位置</span><span id="zukan-time-current">${zukanMusicFormatTime(current)}</span><input id="zukan-seek" type="range" min="0" max="${duration || 0}" step="0.1" value="${current}" oninput="seekZukanMusic(this.value)" class="flex-1 accent-purple-400"><span id="zukan-time-duration">${zukanMusicFormatTime(duration)}</span></div><div class="flex items-center gap-2 text-[8px] text-slate-400"><label>速度 <select onchange="setZukanPlaybackRate(this.value)" class="bg-black/60 border border-slate-600 rounded px-1 py-0.5 text-white"><option value="0.25" ${rate === 0.25 ? 'selected' : ''}>0.25倍</option><option value="0.5" ${rate === 0.5 ? 'selected' : ''}>0.5倍</option><option value="0.75" ${rate === 0.75 ? 'selected' : ''}>0.75倍</option><option value="1" ${rate === 1 ? 'selected' : ''}>1倍</option><option value="1.25" ${rate === 1.25 ? 'selected' : ''}>1.25倍</option><option value="1.5" ${rate === 1.5 ? 'selected' : ''}>1.5倍</option><option value="1.75" ${rate === 1.75 ? 'selected' : ''}>1.75倍</option><option value="2" ${rate === 2 ? 'selected' : ''}>2倍</option></select></label><label class="flex-1 flex items-center gap-1">音量 <input type="range" min="0" max="100" value="${volume}" oninput="setZukanMusicVolume(this.value)" class="flex-1 accent-cyan-400"><span id="zukan-volume-value">${volume}</span>%</label></div></div>` : ''}<div class="flex gap-1 mt-2"><button class="flex-1 panel py-1 text-[8px] font-black text-sky-200" onclick='toggleZukanLyrics(${JSON.stringify(item.file)})'>${lyricsOpen ? '歌詞を閉じる' : '歌詞を見る'}</button><button class="flex-1 panel py-1 text-[8px] font-black text-amber-200" onclick='setHomeBgmTrack(${JSON.stringify(item.file)})'>${(state.settings.homeBgmFile || HOME_BGM_URL) === item.file ? 'ホームBGM設定中' : 'ホームBGMに設定'}</button></div>${lyricsOpen ? `<div class="mt-2 p-2 rounded-lg bg-black/40 border border-purple-500/20 text-[9px] text-slate-200 leading-relaxed max-h-40 overflow-y-auto whitespace-normal">${lyrics}</div>` : ''}</div>`;
+            }).join('')}</div>`;
+        }
+
+        function zukanMusicFormatTime(seconds) {
+            if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+            const min = Math.floor(seconds / 60);
+            const sec = Math.floor(seconds % 60).toString().padStart(2, '0');
+            return `${min}:${sec}`;
+        }
+
+        function updateZukanMusicProgress() {
+            if (!zukanMusicAudio) return;
+            const seek = document.getElementById('zukan-seek');
+            const current = document.getElementById('zukan-time-current');
+            const duration = document.getElementById('zukan-time-duration');
+            if (seek) { seek.max = Number.isFinite(zukanMusicAudio.duration) ? zukanMusicAudio.duration : 0; seek.value = zukanMusicAudio.currentTime || 0; }
+            if (current) current.innerText = zukanMusicFormatTime(zukanMusicAudio.currentTime);
+            if (duration) duration.innerText = zukanMusicFormatTime(zukanMusicAudio.duration);
+        }
+
+        function seekZukanMusic(value) { if (zukanMusicAudio) zukanMusicAudio.currentTime = Number(value) || 0; }
+        function setZukanPlaybackRate(value) { if (zukanMusicAudio) zukanMusicAudio.playbackRate = Number(value) || 1; }
+        function setZukanMusicVolume(value) {
+            if (!zukanMusicAudio) return;
+            zukanMusicAudio.volume = Math.max(0, Math.min(1, Number(value) / 100));
+            const label = document.getElementById('zukan-volume-value');
+            if (label) label.innerText = Math.round(zukanMusicAudio.volume * 100);
+        }
+
+        function toggleZukanLyrics(file) {
+            zukanLyricsFile = zukanLyricsFile === file ? '' : file;
+            renderZukanMusic();
+        }
+
+        function setHomeBgmTrack(file) {
+            state.settings.homeBgmFile = file;
+            saveGame();
+            if (homeBgmWanted) { setHomeBgmActive(false); setHomeBgmActive(true); }
+            renderZukanMusic();
+            showToast('ホームBGMを設定しました');
         }
 
         function stopZukanMusic(restoreHome = true) {
@@ -2725,8 +2801,11 @@
                 zukanMusicAudio = new Audio(file);
                 zukanMusicAudio.loop = true;
                 zukanMusicAudio.volume = Math.max(0, Math.min(1, (state.settings.bgmVolume ?? 70) / 100));
+                zukanMusicAudio.playbackRate = 1;
                 zukanMusicAudio.play().catch(() => showToast('再生するにはもう一度押してください', true));
                 zukanPlayingFile = file;
+                zukanMusicAudio.ontimeupdate = updateZukanMusicProgress;
+                zukanMusicAudio.onloadedmetadata = updateZukanMusicProgress;
                 zukanMusicAudio.onended = () => { zukanPlayingFile = ''; renderZukanMusic(); };
                 renderZukanMusic();
             } catch (e) { showToast('曲を再生できませんでした', true); }
@@ -2934,6 +3013,7 @@
             if (k.plaza) state.plaza = { ...state.plaza, ...k.plaza };
             if (k.items) state.items = { ...state.items, ...k.items };
             if (Array.isArray(k.zukanRewardsClaimed)) state.zukanRewardsClaimed = k.zukanRewardsClaimed;
+            if (k.homeBgmFile) state.settings.homeBgmFile = k.homeBgmFile;
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.gachaDailyFreeDate !== undefined) state.gachaDailyFreeDate = k.gachaDailyFreeDate || '';
             if (k.elementProgress) state.elementProgress = { ...state.elementProgress, ...k.elementProgress };
@@ -2996,6 +3076,7 @@
                 plaza: state.plaza,
                 items: state.items,
                 zukanRewardsClaimed: state.zukanRewardsClaimed,
+                homeBgmFile: state.settings.homeBgmFile || 'ホームBGM.mp3',
                 dailyQuest: state.dailyQuest,
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 recruitedChars: state.recruitedChars,
@@ -3012,7 +3093,7 @@
         function updateStaminaRecovery() {
             const now = Date.now();
             const elapsed = now - (state.player.lastStaminaUpdateTime || now);
-            const interval = 300000;
+            const interval = 5 * 60 * 1000;
             if (elapsed >= interval && state.player.stamina < state.player.maxStamina) {
                 state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + Math.floor(elapsed / interval));
                 state.player.lastStaminaUpdateTime = now - (elapsed % interval);
@@ -3391,12 +3472,17 @@
             if (id === 'modal-post') renderPostModal();
             if (id === 'modal-mission') { checkTitleUnlocks(); ensureDailyMissionsFresh(); renderMissionTab(missionActiveTab); }
             if (id === 'modal-reincarnate') renderReincarnateModal();
-            if (id === 'modal-stamina') renderStaminaRecoverModal();
+            if (id === 'modal-stamina') {
+                renderStaminaRecoverModal();
+                clearInterval(staminaRecoveryTimer);
+                staminaRecoveryTimer = setInterval(renderStaminaRecoverModal, 1000);
+            }
             document.getElementById(id).classList.add('active'); 
         }
         function closeModal(id) { 
             playSound('tap'); 
             document.getElementById(id).classList.remove('active'); 
+            if (id === 'modal-stamina') { clearInterval(staminaRecoveryTimer); staminaRecoveryTimer = null; }
             if (id === 'modal-code' && codeLockInterval) { clearInterval(codeLockInterval); codeLockInterval = null; }
         }
 
@@ -3536,9 +3622,22 @@
 
         // ==== スタミナ回復(草コイン消費) ====
         const STAMINA_RECOVER_COST = 1000;
+        const STAMINA_RECOVERY_INTERVAL = 5 * 60 * 1000;
+        let staminaRecoveryTimer = null;
         function renderStaminaRecoverModal() {
+            updateStaminaRecovery();
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
             set('stamina-modal-current', `${state.player.stamina}/${state.player.maxStamina}`);
+            if (state.player.stamina >= state.player.maxStamina) {
+                set('stamina-modal-recovery-time', 'スタミナ満タン');
+            } else {
+                const elapsed = Date.now() - (state.player.lastStaminaUpdateTime || Date.now());
+                const remaining = Math.max(0, STAMINA_RECOVERY_INTERVAL - (elapsed % STAMINA_RECOVERY_INTERVAL));
+                const totalSeconds = Math.ceil(remaining / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = String(totalSeconds % 60).padStart(2, '0');
+                set('stamina-modal-recovery-time', `次の回復まで ${minutes}:${seconds}`);
+            }
             set('stamina-modal-cost', STAMINA_RECOVER_COST.toLocaleString());
             set('stamina-modal-coins', state.player.coins.toLocaleString());
         }
@@ -3850,11 +3949,26 @@
             renderStoryLine();
         }
 
+        let pendingRecruitChar = null;
         function recruitChar(charId) {
-            if (state.recruitedChars.includes(charId)) return;
+            if (state.recruitedChars.includes(charId)) return false;
             state.recruitedChars.push(charId);
+            return true;
+        }
+
+        function showRecruitResult(charId) {
             const cd = CHAR_DB[charId];
-            showToast(`${cd ? cd.name : charId} が仲間になった！`);
+            if (!cd) return;
+            document.getElementById('recruit-result-name').innerText = `${cd.name} が仲間になった！`;
+            const visual = document.getElementById('recruit-result-visual');
+            visual.innerHTML = cd.iconImage
+                ? `<img src="${cd.iconImage}" alt="${cd.name}" class="max-w-full max-h-full object-contain">`
+                : cd.icon;
+            openModal('modal-recruit-result');
+        }
+
+        function closeRecruitResult() {
+            closeModal('modal-recruit-result');
         }
 
         function finishStoryScene() {
@@ -3884,6 +3998,7 @@
             stopStoryBgm();
             const chapterIdx = storyState.chapterIdx;
             const chapter = STORY_DATA[chapterIdx];
+            let recruitedCharId = null;
             let rewardHtml = '';
             gainAdventureExp(50, 'story-chapter');
 
@@ -3900,7 +4015,8 @@
                         ${r.materials ? `<div class="flex justify-between items-center bg-black/50 p-2 rounded"><span><img src="草の化石.png" alt="化石" class="icon-material"> 草の化石</span><span class="text-emerald-300 font-black">+${r.materials}</span></div>` : ''}
                     `;
                 }
-                if (chapter.recruitChar) recruitChar(chapter.recruitChar);
+                if (chapter.recruitChar && recruitChar(chapter.recruitChar)) recruitedCharId = chapter.recruitChar;
+                pendingRecruitChar = recruitedCharId;
                 updateResources();
                 saveGame();
             }
@@ -3925,8 +4041,27 @@
             renderStoryChapterList();
         }
 
+        function requestExitStoryMode() {
+            playSound('tap');
+            openModal('modal-story-exit-confirm');
+        }
+
+        function confirmExitStoryMode() {
+            closeModal('modal-story-exit-confirm');
+            exitStoryMode();
+        }
+
         // ==== ストーリー中の戦闘 (物語の途中で実際にバトルする) ====
+        const ADVENTURE_QUEST_STAMINA_COST = 10;
         function startStoryBattle(enemyDef) {
+            if (state.player.stamina < ADVENTURE_QUEST_STAMINA_COST) {
+                showToast(`冒険クエストにはスタミナが${ADVENTURE_QUEST_STAMINA_COST}必要です`, true);
+                switchLayer('view-story');
+                return;
+            }
+            state.player.stamina -= ADVENTURE_QUEST_STAMINA_COST;
+            updateResources();
+            saveGame();
             playSound('decide');
             stopStoryBgm(true);
             startBattleBgm();
@@ -3983,7 +4118,8 @@
                         const item = getInventoryItemById(id);
                         if (item && item.type === type) {
                             const stats = refreshEquipmentStats(item);
-                            hp += stats.hp || 0; atk += stats.atk || 0; def += stats.def || 0;
+                            if (item.type === 'weapon') atk += stats.atk || 0;
+                            else { hp += stats.hp || 0; def += stats.def || 0; }
                         }
                     }
                 });
@@ -4816,7 +4952,9 @@
             homeBgmWanted = on;
             if (on) {
                 try {
-                    if (!homeBgm) { homeBgm = new Audio(HOME_BGM_URL); homeBgm.loop = true; homeBgm.volume = 0; }
+                    const selectedHomeBgm = state.settings.homeBgmFile || HOME_BGM_URL;
+                    if (homeBgm && homeBgm._file !== selectedHomeBgm) { try { homeBgm.pause(); } catch (e) {} homeBgm = null; }
+                    if (!homeBgm) { homeBgm = new Audio(selectedHomeBgm); homeBgm._file = selectedHomeBgm; homeBgm.loop = true; homeBgm.volume = 0; }
                     if (homeBgm.paused) { const p = homeBgm.play(); if (p && p.catch) p.catch(() => {}); }
                     fadeGachaBgm(homeBgm, gachaBgmVolume(), 600);
                 } catch (e) {}
@@ -6132,6 +6270,11 @@
         const BATTLE_CARD_COLORS = ['emerald', 'fuchsia', 'sky', 'rose'];
 
         function buildBattleUI() {
+            const enemySprite = document.getElementById('enemy-sprite');
+            if (enemySprite) {
+                enemySprite.classList.remove('enemy-defeated');
+                enemySprite.style.opacity = '';
+            }
             const partyContainer = document.getElementById('battle-party-container');
             partyContainer.innerHTML = '';
 
@@ -6224,7 +6367,7 @@
                         }
                         const pct = (skill.currentCt / skill.maxCt) * 100;
                         const gauge = document.getElementById(`skill-gauge-${cIdx}-${sIdx}`);
-                        if(gauge) gauge.style.background = `conic-gradient(transparent 0%, transparent ${pct}%, rgba(0,0,0,0.75) ${pct}%, rgba(0,0,0,0.75) 100%)`;
+                        if(gauge) gauge.style.background = `conic-gradient(from -45deg, transparent 0%, transparent ${pct}%, rgba(0,0,0,0.75) ${pct}%, rgba(0,0,0,0.75) 100%)`;
                     }
                 });
             });
@@ -6333,8 +6476,30 @@
             showDamagePopup('enemy-dmg-area', dmg, isCrit ? 'crit' : 'normal');
 
             if(battleState.enemy.hp <= 0) {
+                playEnemyDefeatEffect();
                 gainAdventureExp(10, 'enemy');
                 battleWin();
+            }
+        }
+
+        function playEnemyDefeatEffect() {
+            const enemy = document.getElementById('enemy-sprite');
+            if (!enemy || enemy.classList.contains('enemy-defeated')) return;
+            const rect = enemy.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            enemy.classList.add('enemy-defeated');
+            for (let i = 0; i < 32; i++) {
+                const particle = document.createElement('span');
+                const angle = (Math.PI * 2 * i / 32) + (Math.random() - 0.5) * 0.3;
+                const distance = 55 + Math.random() * 105;
+                particle.className = 'enemy-defeat-particle';
+                particle.style.left = `${centerX}px`;
+                particle.style.top = `${centerY}px`;
+                particle.style.setProperty('--defeat-x', `${Math.cos(angle) * distance}px`);
+                particle.style.setProperty('--defeat-y', `${Math.sin(angle) * distance}px`);
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 920);
             }
         }
 
@@ -6488,6 +6653,11 @@
                 switchLayer('view-main');
                 changeContent('content-quest', document.getElementById('nav-btn-quest'));
                 openStoryChapterList();
+                if (pendingRecruitChar) {
+                    const recruitId = pendingRecruitChar;
+                    pendingRecruitChar = null;
+                    showRecruitResult(recruitId);
+                }
                 return;
             }
             if (battleState.isStoryBattle) {
