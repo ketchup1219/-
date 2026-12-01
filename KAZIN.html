@@ -370,6 +370,8 @@
         .zukan-icon.silhouette { filter: grayscale(1) brightness(0) opacity(0.58); }
         .zukan-card { min-height: 8.5rem; transition: transform 0.12s ease, border-color 0.15s ease, filter 0.15s ease; }
         .zukan-card:active { transform: scale(0.94); filter: brightness(1.18); }
+        .equip-list-icon { line-height: 1; }
+        .equip-list-icon .equip-generated-icon { width: 4.5rem !important; height: 4.5rem !important; }
         .zukan-burst-particle { position: fixed; z-index: 1200; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #dcfce7 0%, #4ade80 45%, #16a34a 100%); box-shadow: 0 0 9px rgba(74, 222, 128, 0.95); animation: zukanBurst 0.7s cubic-bezier(.16,.8,.3,1) forwards; }
         @keyframes zukanBurst { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) scale(0.15); } }
         .zukan-tab.active { background: rgba(14, 116, 144, 0.65); color: #cffafe; border-color: rgba(34, 211, 238, 0.65); }
@@ -3842,7 +3844,7 @@
                     const sceneCleared = sIdx < scenesDone;
                     return `
                         <div ${sceneUnlocked ? `onclick="startStoryScene(${chapterIdx}, ${sIdx})"` : ''} class="panel p-3 flex justify-between items-center ${sceneUnlocked ? 'cursor-pointer' : 'opacity-50'}">
-                            <div><span class="text-[8px] ${sceneCleared ? 'text-emerald-400' : 'text-cyan-400'} block">${sc.id}${sceneCleared ? ' ・クリア済み' : ''}</span><span class="text-xs font-bold text-white">${sceneUnlocked ? sc.title : '？？？'}</span></div>
+                            <div><span class="text-[8px] ${sceneCleared ? 'text-emerald-400' : 'text-cyan-400'} block">${sc.id}${sceneCleared ? ' ・クリア済み' : ''}</span><span class="text-xs font-bold text-white block">${sceneUnlocked ? sc.title : '？？？'}</span><span class="text-[8px] text-emerald-300 block mt-1">消費スタミナ ${ADVENTURE_QUEST_STAMINA_COST}</span></div>
                             <span class="text-xl">${sceneUnlocked ? (sceneCleared ? '✅' : '▶') : '🔒'}</span>
                         </div>
                     `;
@@ -4380,8 +4382,7 @@
                 div.className = `panel p-3 flex justify-between items-center cursor-pointer hover:border-amber-400 ${isEquipped ? 'border-amber-400 bg-amber-950/20' : ''}`;
                 div.onclick = () => openEquipDetail(item.id);
                 div.innerHTML = `
-                    <div class="flex items-center space-x-3">
-                        <span class="text-2xl">${getItemIcon(item)}</span>
+                    <div class="flex items-center min-w-0 flex-1">
                         <div>
                             <div class="flex items-center space-x-1">
                                 <span class="text-xs font-black text-white">${item.name}</span>
@@ -4392,7 +4393,10 @@
                             ${usersHtml}
                         </div>
                     </div>
-                    <span class="text-amber-400 text-xs">★${item.rarity}</span>
+                    <div class="flex items-center gap-2 ml-2 shrink-0">
+                        <span class="equip-list-icon text-5xl">${getItemIcon(item)}</span>
+                        <span class="text-amber-400 text-xs">★${item.rarity}</span>
+                    </div>
                 `;
                 container.appendChild(div);
             });
