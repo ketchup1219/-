@@ -259,6 +259,8 @@
         #gacha-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 62%, #2e2150 0%, #0d1128 55%, #02030a 100%); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
         /* ---- 3Dガチャ演出 ---- */
         .gacha3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; display: block; touch-action: none; visibility: hidden; cursor: grab; }
+        #gacha-fire-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; opacity: 0; transition: opacity 0.18s ease; }
+        #gacha-fire-canvas.active { opacity: 1; }
         .gacha-result-container { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 9% 1rem 0; pointer-events: none; }
         .gacha-result-container > * { pointer-events: auto; }
         .gacha-loading { position: absolute; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
@@ -762,19 +764,20 @@
                         </div>
                         <div class="bg-slate-950/90 p-3 backdrop-blur-md flex justify-around gap-1">
                             <button id="daily-free-gacha-btn" onclick="requestGachaPull(1, true)" class="btn-gacha py-2 px-3 rounded-xl font-black text-xs flex flex-col items-center"><span>無料1連</span><span id="daily-free-gacha-status" class="text-[8px] text-pink-100 font-mono">本日あと1回</span></button>
-                            <button onclick="requestGachaPull(1)" class="btn-gold py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-amber-900 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×3</span></button>
-                            <button onclick="requestGachaPull(10)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×30</span></button>
+                            <button onclick="requestGachaPull(1)" class="btn-gold py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-amber-900 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×10</span></button>
+                            <button onclick="requestGachaPull(10)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×100</span></button>
                         </div>
                     </div>
                     <div class="panel p-0 mb-4 overflow-hidden border-red-500/40 relative shadow-[0_0_20px_rgba(239,68,68,0.25)]">
+                        <button type="button" onclick="openGachaRates('ketchup')" class="absolute top-2 right-2 z-10 panel px-2.5 py-1 rounded-full text-[9px] font-black text-red-100 border-red-200/60 bg-slate-950/75 backdrop-blur-sm scale-[2] origin-top-right active:scale-[1.9] transition-transform">確率</button>
                         <div class="bg-gradient-to-br from-red-700 via-red-500 to-orange-400 h-44 relative">
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
                             <div class="absolute top-4 right-5 text-6xl drop-shadow-[0_0_12px_rgba(254,242,242,0.7)]">🍅</div>
                             <div class="absolute bottom-2 left-3"><h3 class="font-black text-lg text-white drop-shadow">ケチャップガチャ</h3><p class="text-[10px] font-bold text-red-100">🍅 真っ赤なアイテムが登場！</p></div>
                         </div>
                         <div class="bg-slate-950/90 p-3 backdrop-blur-md flex justify-around gap-1">
-                            <button onclick="requestGachaPull(1)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×3</span></button>
-                            <button onclick="requestGachaPull(10)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×30</span></button>
+                            <button onclick="requestGachaPull(1, false, 'ketchup')" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×10</span></button>
+                            <button onclick="requestGachaPull(10, false, 'ketchup')" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×100</span></button>
                         </div>
                     </div>
                 </div>
@@ -1012,7 +1015,7 @@
                         <button type="button" onclick="closeModal('modal-gacha-rates')" class="panel px-2.5 py-1 rounded-lg text-xs text-slate-300">×</button>
                     </div>
                     <p class="text-[9px] text-slate-400 mb-2">このガチャに入っている全ラインナップです。確率は1回ごとの提供割合です。</p>
-                    <div class="flex justify-between text-[9px] text-slate-400 bg-black/30 rounded-lg px-2 py-1.5 mb-2"><span>レアリティ提供割合</span><span>★1 40% / ★2 32% / ★3 18% / ★4 7% / ★5 3%</span></div>
+                    <div class="flex justify-between text-[9px] text-slate-400 bg-black/30 rounded-lg px-2 py-1.5 mb-2"><span>レアリティ提供割合</span><span>★1 42% / ★2 35% / ★3 12% / ★4 8% / ★5 3%</span></div>
                     <div id="gacha-rate-list" class="overflow-y-auto scrollbar-hide space-y-3 flex-1"></div>
                     <button type="button" onclick="closeModal('modal-gacha-rates')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
                 </div>
@@ -1195,8 +1198,8 @@
                 <h3 class="text-base font-black text-rose-400 mb-3">WARNING</h3>
                 <p class="text-xs text-slate-300 mb-5">クエストから撤退しますか？<br>（スタミナは戻りません）</p>
                 <div class="flex space-x-2">
-                    <button onclick="closeModal('modal-confirm')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">キャンセル</button>
                     <button onclick="executeEscape()" class="flex-1 panel py-2 rounded font-black text-xs bg-rose-900/50 text-rose-300 border-rose-500">撤退する</button>
+                    <button onclick="closeModal('modal-confirm')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">キャンセル</button>
                 </div>
             </div>
         </div>
@@ -1251,6 +1254,7 @@
             <canvas id="gacha-canvas" class="absolute inset-0 z-0"></canvas>
             <div id="gacha-god-rays" class="gacha-god-rays"></div>
             <canvas id="gacha3d-canvas" class="gacha3d-canvas"></canvas>
+            <canvas id="gacha-fire-canvas"></canvas>
             <div id="gacha-rainbow-ring" class="gacha-rainbow-ring hidden"></div>
             <div id="gacha-flash" class="gacha-flash"></div>
 
@@ -1452,7 +1456,7 @@
         const eqTypeNames = { weapon:"武器", sub:"サブ(盾/二刀)", head:"頭防具", bodyUp:"体上防具", bodyDown:"体下防具", accessory:"アクセサリー", pillow:"こころ" };
         const eqIcons = { weapon:"🗡️", sub:"🛡️", head:"🪖", bodyUp:"👕", bodyDown:"👖", accessory:"💍", pillow:"👑" };
         const GACHA_FALLBACK_NAMES = ["アルテミスの弓", "聖騎士の鎧", "幻影の兜", "精霊の指輪", "魔王のこころ", "ヴァルキリーランス", "ドラゴンスレイヤー"];
-        const GACHA_RARITY_RATES = { 1: 0.40, 2: 0.32, 3: 0.18, 4: 0.07, 5: 0.03 };
+        const GACHA_RARITY_RATES = { 1: 0.42, 2: 0.35, 3: 0.12, 4: 0.08, 5: 0.03 };
         const WEAPON_NAMES_BY_RARITY = {
             1: ["冒険者のナイフ", "ひのきのぼう", "石の剣", "銅の剣"],
             2: ["鉄の剣", "鋼の剣", "青銅の剣"],
@@ -1493,6 +1497,18 @@
             5: ["炎の盾", "氷の盾", "雷の盾", "嵐の盾", "花の盾", "岩の盾"]
         };
         const ALL_SHIELD_NAMES = new Set(Object.values(SHIELD_NAMES_BY_RARITY).flat());
+        const KETCHUP_GACHA_ITEMS = [
+            { name: '紅桜', type: 'weapon', rarity: 5, iconFile: '紅桜.png' },
+            { name: 'ケチャップの海賊帽', type: 'head', rarity: 5, iconFile: 'ケチャップの狐面.png' },
+            { name: 'ケチャップの袴', type: 'bodyUp', rarity: 5, iconFile: 'ケチャップの袴.png' },
+            { name: 'ケチャップのスニーカー', type: 'bodyDown', rarity: 5, iconFile: 'ケチャップのスニーカー.png' },
+            { name: 'ケチャップの狐面', type: 'accessory', rarity: 5, iconFile: 'ケチャップの狐面.png' },
+            { name: 'ケチャップのこころ', type: 'pillow', rarity: 5, iconFile: 'ケチャップのこころ.png' }
+        ];
+        KETCHUP_GACHA_ITEMS.forEach(item => {
+            const target = item.type === 'weapon' ? ALL_WEAPON_NAMES : item.type === 'head' ? ALL_HEAD_NAMES : item.type === 'bodyUp' ? ALL_BODY_UP_NAMES : item.type === 'bodyDown' ? ALL_BODY_DOWN_NAMES : item.type === 'sub' ? ALL_SHIELD_NAMES : null;
+            if (target) target.add(item.name);
+        });
 
         // 武器/盾の名前からふさわしい絵文字を推定する (装備と絵文字を一致させるため)
         const WEAPON_ICON_KEYWORDS = [
@@ -1510,20 +1526,22 @@
 
         function getItemIcon(item) {
             if (!item) return '⚔️';
+            const imageFile = item.iconFile || `${item.name}.png`;
+            if (item.iconFile) return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='${eqIcons[item.type] || '⚙️'}'">`;
             if (item.type === 'weapon') {
-                return `<img src="${item.name}.png" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='⚔️'">`;
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='⚔️'">`;
             }
             if (item.type === 'head') {
-                return `<img src="${item.name}.png" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='🪖'">`;
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='🪖'">`;
             }
             if (item.type === 'bodyUp') {
-                return `<img src="${item.name}.png" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='👕'">`;
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='👕'">`;
             }
             if (item.type === 'bodyDown') {
-                return `<img src="${item.name}.png" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='👖'">`;
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='👖'">`;
             }
             if (item.type === 'sub' && ALL_SHIELD_NAMES.has(item.name)) {
-                return `<img src="${item.name}.png" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='🛡️'">`;
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='🛡️'">`;
             }
             if (item.type === 'sub') {
                 for (const [kw, icon] of WEAPON_ICON_KEYWORDS) {
@@ -2738,7 +2756,8 @@
         function getZukanCatalog(type) {
             const maps = { weapon: WEAPON_NAMES_BY_RARITY, sub: SHIELD_NAMES_BY_RARITY, head: HEAD_NAMES_BY_RARITY, bodyUp: BODY_UP_NAMES_BY_RARITY, bodyDown: BODY_DOWN_NAMES_BY_RARITY };
             const map = maps[type] || ZUKAN_EXTRA_CATALOGS[type] || {};
-            return Object.keys(map).sort((a, b) => Number(a) - Number(b)).flatMap(rarity => map[rarity].map(name => ({ name, type, rarity: Number(rarity) })));
+            const catalog = Object.keys(map).sort((a, b) => Number(a) - Number(b)).flatMap(rarity => map[rarity].map(name => ({ name, type, rarity: Number(rarity) })));
+            return catalog.concat(KETCHUP_GACHA_ITEMS.filter(item => item.type === type));
         }
 
         function getZukanMusicCatalog() {
@@ -4758,9 +4777,23 @@
             return `${percent >= 1 ? percent.toFixed(2) : percent.toFixed(3).replace(/0+$/, '')}%`;
         }
 
-        function renderGachaRates() {
+        function renderGachaRates(banner = 'normal') {
             const container = document.getElementById('gacha-rate-list');
             if (!container) return;
+            if (banner === 'ketchup') {
+                const typeRate = 1 / GACHA_EQUIPMENT_TYPES.length;
+                const specialRows = KETCHUP_GACHA_ITEMS.filter(item => item.type !== 'accessory' && item.type !== 'pillow').map(item => `<div class="flex items-center justify-between gap-2 rounded bg-black/30 border border-red-500/20 px-2 py-1.5"><span class="text-[9px] text-slate-200">${eqIcons[item.type] || '🍅'} ${item.name}</span><span class="text-[9px] font-black text-red-200">0.01%</span></div>`).join('');
+                const normalSections = GACHA_EQUIPMENT_TYPES.map(type => {
+                    const rarityRows = [5, 4, 3, 2, 1].map(rarity => {
+                        const pool = getGachaRatePool(type, rarity);
+                        const itemRate = GACHA_RARITY_RATES[rarity] * typeRate / pool.length;
+                        return `<div class="mb-2 last:mb-0"><div class="text-[9px] font-black text-amber-300 mb-1">★${rarity}</div><div class="grid grid-cols-2 gap-1">${pool.map(name => `<div class="flex items-center justify-between gap-1 rounded bg-black/30 border border-white/5 px-1.5 py-1"><span class="text-[8px] text-slate-200 truncate">${name}</span><span class="text-[8px] font-black text-red-200 shrink-0">${formatGachaRate(itemRate)}</span></div>`).join('')}</div></div>`;
+                    }).join('');
+                    return `<section class="panel p-2 border-red-500/20"><div class="text-[10px] font-black text-red-100 border-b border-white/10 pb-1 mb-2">${eqIcons[type]} ${eqTypeNames[type]}</div>${rarityRows}</section>`;
+                }).join('');
+                container.innerHTML = `<section class="panel p-2 border-red-500/30"><div class="text-[10px] font-black text-red-200 border-b border-white/10 pb-1 mb-2">🍅 ケチャップガチャ限定装備</div>${specialRows}<p class="text-[8px] text-slate-400 mt-2">限定装備は各0.01%。アクセサリーとこころの限定装備は排出されません。</p></section>${normalSections}`;
+                return;
+            }
             const typeRate = 1 / GACHA_EQUIPMENT_TYPES.length;
             container.innerHTML = GACHA_EQUIPMENT_TYPES.map(type => {
                 const rarityRows = [5, 4, 3, 2, 1].map(rarity => {
@@ -4772,9 +4805,9 @@
             }).join('');
         }
 
-        function openGachaRates() {
+        function openGachaRates(banner = 'normal') {
             playSound('tap');
-            renderGachaRates();
+            renderGachaRates(banner);
             document.getElementById('modal-gacha-rates').classList.add('active');
         }
 
@@ -4795,19 +4828,19 @@
 
         let pendingGachaPull = null;
 
-        function requestGachaPull(count, isFree = false) {
+        function requestGachaPull(count, isFree = false, banner = 'normal') {
             if (isFree && !isDailyFreeGachaAvailable()) {
                 playSound('error');
                 showToast('無料ガチャは本日分を利用済みです', true);
                 updateDailyFreeGachaButton();
                 return;
             }
-            const cost = count * 3;
+            const cost = count * 10;
             if (!isFree && state.player.gachaTickets < cost) {
                 showToast('草核が不足しています', true);
                 return;
             }
-            pendingGachaPull = { count, isFree };
+            pendingGachaPull = { count, isFree, banner };
             document.getElementById('gacha-confirm-text').innerText = `本当に${count}連回しますか？`;
             playSound('tap');
             openModal('modal-gacha-confirm');
@@ -4818,7 +4851,7 @@
             pendingGachaPull = null;
             closeModal('modal-gacha-confirm');
             if (!request) return;
-            playGacha(request.count, request.isFree);
+            playGacha(request.count, request.isFree, request.banner);
         }
 
         function cancelGachaPull() {
@@ -4836,8 +4869,8 @@
             requestGachaPull(1, true);
         }
 
-        function playGacha(count, isFree = false) {
-            const cost = count * 3;
+        function playGacha(count, isFree = false, banner = 'normal') {
+            const cost = count * 10;
             if (!isFree && state.player.gachaTickets < cost) return showToast("草核が不足しています", true);
 
             if (isFree) {
@@ -4855,22 +4888,27 @@
 
             for (let i = 0; i < count; i++) {
                 const roll = Math.random();
-                const randRarity = roll < 0.03 ? 5 : (roll < 0.10 ? 4 : (roll < 0.28 ? 3 : (roll < 0.60 ? 2 : 1)));
+                const ketchupItem = banner === 'ketchup' && roll < KETCHUP_GACHA_ITEMS.filter(item => item.type !== 'accessory' && item.type !== 'pillow').length * 0.0001
+                    ? KETCHUP_GACHA_ITEMS.filter(item => item.type !== 'accessory' && item.type !== 'pillow')[Math.floor(roll / 0.0001)]
+                    : null;
+                const randRarity = roll < 0.03 ? 5 : (roll < 0.11 ? 4 : (roll < 0.23 ? 3 : (roll < 0.58 ? 2 : 1)));
                 const randType = types[Math.floor(Math.random() * types.length)];
+                const resultItem = ketchupItem || { name: pickItemName(randType, randRarity, names), type: randType, rarity: randRarity };
                 const newItem = {
                     id: createEquipmentId(i),
-                    name: pickItemName(randType, randRarity, names),
-                    type: randType,
-                    rarity: randRarity,
+                    name: resultItem.name,
+                    type: resultItem.type,
+                    rarity: resultItem.rarity,
                     level: 1,
-                    maxLevel: randRarity * 30,
-                    hp: randRarity * 30,
-                    atk: randType === 'weapon' ? randRarity * 40 : randRarity * 10,
-                    def: randType !== 'weapon' ? randRarity * 25 : 5,
+                    maxLevel: resultItem.rarity * 30,
+                    hp: resultItem.rarity * 30,
+                    atk: resultItem.type === 'weapon' ? resultItem.rarity * 40 : resultItem.rarity * 10,
+                    def: resultItem.type !== 'weapon' ? resultItem.rarity * 25 : 5,
                     enhanceCount: 0,
-                    baseHp: randRarity * 30,
-                    baseAtk: randType === 'weapon' ? randRarity * 40 : randRarity * 10,
-                    baseDef: randType !== 'weapon' ? randRarity * 25 : 5
+                    baseHp: resultItem.rarity * 30,
+                    baseAtk: resultItem.type === 'weapon' ? resultItem.rarity * 40 : resultItem.rarity * 10,
+                    baseDef: resultItem.type !== 'weapon' ? resultItem.rarity * 25 : 5,
+                    ...(resultItem.iconFile ? { iconFile: resultItem.iconFile } : {})
                 };
                 inventory.push(newItem);
                 pulledItems.push(newItem);
@@ -4889,13 +4927,16 @@
                 // ==== 3Dガチャ演出 (three.js + .glb) ====
         const GACHA3D_URL_CLOSED = 'ガチャ箱3D.glb';
         const GACHA3D_URL_OPEN = 'ガチャ箱開3D.glb';
+        const KETCHUP_SHIP_URL = 'トマトジャックレオン号3D.glb';
+        const KETCHUP_KING_SHIP_URL = 'キングパイレーツ3D.glb';
         const g3d = {
             available: null,          // three.js / GLTFLoader / WebGL が使えるか(初回判定)
             loadPromise: null,
             progress: { closed: 0, open: 0 },
             onProgress: null,
-            models: { closed: null, open: null },
-            canvas: null, renderer: null, scene: null, camera: null, pivot: null, shadow: null,
+            models: { closed: null, open: null, ship: null, kingShip: null },
+            canvas: null, renderer: null, scene: null, camera: null, pivot: null, shipPivot: null, shadow: null,
+            shipMode: 'ship', shipVisible: false,
             mode: 'closed',
             yaw: 0, dragging: false, dragLastX: 0, resumeAt: 0,
             hop: { active: false, t: 0, dur: 0.95, nextAt: 0, height: 0.34 },
@@ -4903,7 +4944,7 @@
             settle: 0,                // 開封後に箱を下げる演出の進行(0〜1)
             viewH: 3.4, running: false, rafId: null, lastT: 0, clock: 0,
             camDist: 5,                                   // 通常時のカメラ距離(g3dResizeで更新)
-            intro: { active: false, t: 0, landed: false, onDone: null },   // オープニング演出(落下→着地→カメラ周回)
+            intro: { active: false, t: 0, landed: false, onDone: null },   // オープニング演出(船登場→箱落下→着地→カメラ周回)
             introY: 0, introSX: 1, introSY: 1, introShadow: 1,
             spinK: 1,                                     // 自動回転の加速度(0→1)。オープニング直後に滑らかに回り始める
             onLand: null                                  // 着地した瞬間に呼ばれる(効果音・画面揺れ用)
@@ -4954,18 +4995,22 @@
             });
         }
 
-        // 2つのglbを読み込む(失敗した場合は false を返し、呼び出し側が簡易演出へ切り替える)
+        // 箱2種は必須、限定船2種は任意。船が無くても従来の3D箱演出は継続する。
         function g3dLoad() {
             if (g3d.loadPromise) return g3d.loadPromise;
             if (!g3dIsPossible()) return Promise.resolve(false);
             const loader = new THREE.GLTFLoader();
             const one = (url, key) => new Promise((resolve, reject) => {
-                loader.load(url, gltf => { g3dPrepareModel(gltf.scene); g3d.models[key] = gltf.scene; g3d.progress[key] = 1; if (g3d.onProgress) g3d.onProgress(); resolve(); },
+                loader.load(url, gltf => { g3dPrepareModel(gltf.scene); g3d.models[key] = gltf.scene; g3d.progress[key] = 1; if (g3d.onProgress) g3d.onProgress(); resolve(true); },
                     xhr => { if (xhr && xhr.lengthComputable) { g3d.progress[key] = xhr.loaded / xhr.total; if (g3d.onProgress) g3d.onProgress(); } },
                     err => reject(err));
             });
-            g3d.loadPromise = Promise.all([one(GACHA3D_URL_CLOSED, 'closed'), one(GACHA3D_URL_OPEN, 'open')])
-                .then(() => true)
+            const optional = (url, key) => one(url, key).catch(err => { console.warn('限定船モデルを読み込めませんでした:', url, err); return false; });
+            g3d.loadPromise = Promise.all([
+                one(GACHA3D_URL_CLOSED, 'closed'), one(GACHA3D_URL_OPEN, 'open'),
+                optional(KETCHUP_SHIP_URL, 'ship'), optional(KETCHUP_KING_SHIP_URL, 'kingShip')
+            ])
+                .then(results => !!results[0] || !!results[1])
                 .catch(err => { console.warn('3Dモデルの読み込みに失敗しました', err); g3d.loadPromise = null; return false; });
             return g3d.loadPromise;
         }
