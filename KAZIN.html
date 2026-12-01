@@ -3822,6 +3822,7 @@
             const chapter = STORY_DATA[chapterIdx];
             const scenesDone = state.story.sceneProgress[chapter.id] || 0;
             if (sceneIdx > scenesDone) return; // 未解放の話は読めない
+            if (!consumeAdventureQuestStamina()) return;
             playSound('decide');
             storyState = { chapterIdx, sceneIdx, lineIdx: 0 };
             storyFinished = false;
@@ -4053,15 +4054,18 @@
 
         // ==== ストーリー中の戦闘 (物語の途中で実際にバトルする) ====
         const ADVENTURE_QUEST_STAMINA_COST = 10;
-        function startStoryBattle(enemyDef) {
+        function consumeAdventureQuestStamina() {
             if (state.player.stamina < ADVENTURE_QUEST_STAMINA_COST) {
                 showToast(`冒険クエストにはスタミナが${ADVENTURE_QUEST_STAMINA_COST}必要です`, true);
-                switchLayer('view-story');
-                return;
+                return false;
             }
             state.player.stamina -= ADVENTURE_QUEST_STAMINA_COST;
             updateResources();
             saveGame();
+            return true;
+        }
+
+        function startStoryBattle(enemyDef) {
             playSound('decide');
             stopStoryBgm(true);
             startBattleBgm();
@@ -6619,11 +6623,13 @@
 
             if (battleState.isStoryBattle) {
                 battleState.lastResult = 'lose';
+                battleState.isStoryBattle = false;
+                state.questPrep.returnView = 'quest-view-top';
                 setTimeout(() => {
-                    document.getElementById('result-title').innerText = "しっぱい...";
+                    document.getElementById('result-title').innerText = "クエスト失敗";
                     document.getElementById('result-title').className = "text-2xl font-black mb-3 text-rose-500";
-                    document.getElementById('result-content').innerHTML = `<p class="text-slate-400 text-center text-xs">もう一度挑戦しよう</p>`;
-                    document.getElementById('result-ok-btn').innerText = "もう一度挑戦";
+                    document.getElementById('result-content').innerHTML = `<p class="text-slate-400 text-center text-xs">クエストに失敗しました。</p>`;
+                    document.getElementById('result-ok-btn').innerText = "クエスト一覧に戻る";
                     openModal('modal-result');
                 }, 1000);
                 return;
