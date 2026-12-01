@@ -653,8 +653,8 @@
                         <h2 class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 drop-shadow mb-3 flex items-center border-b border-amber-900/40 pb-2"><span class="text-2xl mr-2">⚒️</span> EQUIPMENT & SOUL</h2>
                         <div class="flex justify-center gap-2 mb-3">
                             <div id="eq-char-btn-player" onclick="selectEquipChar('player')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all border-amber-400 bg-amber-950/20 flex-1"><span id="eq-char-icon-player" class="text-lg mb-0.5">🧙‍♂️</span><span id="eq-char-label-player" class="text-[9px] font-black text-white truncate max-w-full">主人公</span></div>
-                            <div id="eq-char-btn-sub1" onclick="selectEquipChar('sub1')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="../アイコン/カグヤアイコン.png" alt="カグヤ" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub1" class="text-[9px] font-black text-white">仲間1</span></div>
-                            <div id="eq-char-btn-sub2" onclick="selectEquipChar('sub2')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="../アイコン/ミニハムアイコン.png" alt="ミニ・ハム" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub2" class="text-[9px] font-black text-white">仲間2</span></div>
+                            <div id="eq-char-btn-sub1" onclick="selectEquipChar('sub1')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="カグヤアイコン.png" alt="カグヤ" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub1" class="text-[9px] font-black text-white">仲間1</span></div>
+                            <div id="eq-char-btn-sub2" onclick="selectEquipChar('sub2')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="ミニハムアイコン.png" alt="ミニ・ハム" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub2" class="text-[9px] font-black text-white">仲間2</span></div>
                         </div>
                         <div class="text-center mb-1.5"><span id="eq-selected-char-name" class="text-[11px] font-black text-cyan-200 bg-black/40 px-3 py-1 rounded-full border border-cyan-500/30 tracking-wider">主人公</span></div>
                         <div class="panel p-3 mb-4 bg-gradient-to-br from-slate-900/90 via-slate-800/80 to-slate-950/90 border-cyan-500/40">
@@ -1660,8 +1660,8 @@
         };
 
         const CHAR_DB = {
-            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: '../アイコン/カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
-            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: '../アイコン/ミニハムアイコン.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
+            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: 'カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
+            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: 'ミニハムアイコン.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
             friend1: { id: 'friend1', name: '大魔道士(F)', icon: '🧙‍♀️', hp: 400, atk: 120, def: 40, spd: 0.9, skills: ['friend_ult', 'guard'] }
         };
 
@@ -5905,11 +5905,12 @@
             if (state.friends.some(f => f.id === cand.id)) { errEl.innerText = 'すでにフレンドです'; return; }
 
             state.friends.push({ ...cand });
-            addPostItem({ icon: '🤝', title: `${cand.name} からギフト`, desc: 'フレンド申請のお祝いにスタミナが届きました！', rewards: { stamina: 5 } });
+            state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + 5);
             checkTitleUnlocks();
+            updateResources();
             saveGame();
             playSound('decide');
-            showToast(`${cand.name} とフレンドになりました`);
+            showToast(`${cand.name} とフレンドになりました。スタミナ+5`);
             errEl.innerText = '';
             friendActiveTab = 'list';
             renderFriendModal();
