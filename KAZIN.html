@@ -689,7 +689,7 @@
                         </div>
                     </div>
                     <div id="equip-view-list" class="sub-view">
-                        <div class="flex justify-between items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel px-3 py-1 text-xs font-bold text-slate-300 hover:text-white flex items-center">◀ 戻る</button><h2 id="equip-list-title" class="text-base font-black text-amber-300 tracking-wider">装備一覧</h2><div class="text-[10px] text-slate-400">件数: <span id="eq-list-count-display">0/0</span></div></div>
+                        <div class="flex justify-between items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel px-3 py-1 text-xs font-bold text-slate-300 hover:text-white flex items-center">◀ 戻る</button><h2 id="equip-list-title" class="text-base font-black text-amber-300 tracking-wider">装備一覧</h2><div class="flex items-center gap-1"><div class="text-[10px] text-slate-400">件数: <span id="eq-list-count-display">0/0</span></div><button onclick="openBatchSellModal()" class="panel px-2 py-1 text-[9px] font-black text-rose-200 border-rose-500/50">まとめて売る</button></div></div>
                         <div id="equip-list-container" class="space-y-2"></div>
                     </div>
                     <div id="equip-view-detail" class="sub-view">
@@ -698,10 +698,14 @@
                             <div class="absolute -inset-10 bg-[radial-gradient(circle,rgba(251,191,36,0.15)_0%,transparent_70%)]"></div>
                             <div id="eq-detail-rarity" class="text-amber-400 text-lg mb-1 tracking-widest relative z-10 drop-shadow-[0_0_5px_rgba(251,191,36,1)]">★★★</div>
                             <h3 id="eq-detail-name" class="font-black text-lg text-white mb-1 relative z-10">アイテム名</h3>
-                            <div class="text-xs font-bold text-slate-300 mb-2 relative z-10">強化: <span id="eq-detail-enhances" class="text-amber-300 font-mono">0</span> / 100</div>
+                            <div class="text-xs font-bold text-slate-300 mb-2 relative z-10">強化: <span id="eq-detail-enhances" class="text-amber-300 font-mono">0</span> / 100　合体: <span id="eq-detail-fusions" class="text-fuchsia-300 font-mono">+0 / 4</span></div>
                             <div class="flex justify-center space-x-3 text-xs font-bold bg-black/50 p-2 rounded-xl inline-flex mb-1 relative z-10 border border-white/10"><div class="flex flex-col px-1"><span class="text-[8px] text-slate-400">LEVEL</span><span class="text-sm text-cyan-300">Lv <span id="eq-detail-lvl">1</span></span></div><div id="eq-detail-stats-hp" class="flex flex-col px-1"><span class="text-[8px] text-slate-400">HP</span><span class="text-sm text-emerald-400">+<span id="eq-detail-hp-val">0</span></span></div><div id="eq-detail-stats-def" class="flex flex-col px-1"><span class="text-[8px] text-slate-400">DEF</span><span class="text-sm text-blue-300">+<span id="eq-detail-def-val">0</span></span></div><div id="eq-detail-stats-atk" class="flex flex-col px-1"><span class="text-[8px] text-slate-400">ATK</span><span class="text-sm text-rose-400">+<span id="eq-detail-atk-val">0</span></span></div></div>
                         </div>
                         <button id="eq-btn-equip" onclick="executeEquip()" class="w-full btn-gold py-3 rounded-xl font-black text-base tracking-widest mb-3">EQUIP - 装備する</button>
+                        <div id="eq-equipment-actions" class="grid grid-cols-2 gap-2 mb-3">
+                            <button onclick="openEquipmentMergeModal()" class="panel py-2.5 rounded-xl font-black text-xs text-fuchsia-200 border-fuchsia-500/50">装備を合体</button>
+                            <button id="eq-btn-sell" onclick="openEquipmentSellModal()" class="panel py-2.5 rounded-xl font-black text-xs text-rose-300 border-rose-500/50">装備を売る</button>
+                        </div>
                         <div class="panel p-3 border-cyan-500/30">
                             <h4 class="text-[10px] font-black text-cyan-300 mb-1 border-b border-cyan-900 pb-1">ENHANCE (強化)</h4>
                             <div class="flex justify-between items-center text-[10px] mb-2.5 px-1"><span>必要: <span class="text-amber-200"><img src="草コイン.png" alt="草コイン" class="icon-coin"> <span id="eq-cost-coin">100</span></span> / <span class="text-emerald-300"><img src="草の化石.png" alt="草の化石" class="icon-material"> <span id="eq-cost-mat">1</span></span></span><span>所持: <img src="草コイン.png" alt="草コイン" class="icon-coin"> <span id="eq-own-coin">0</span> / <img src="草の化石.png" alt="草の化石" class="icon-material"> <span id="eq-own-mat">0</span></span></div>
@@ -1196,6 +1200,42 @@
                 </div>
             </div>
         </div>
+        <div id="modal-weapon-merge" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-fuchsia-500/50">
+                <h3 class="text-base font-black text-fuchsia-300 mb-3">装備合体</h3>
+                <p id="weapon-merge-confirm-text" class="text-xs text-white mb-3">本当にこの装備を合体しますか？</p>
+                <select id="weapon-merge-target" class="w-full bg-black/60 border border-slate-600 rounded-lg px-2 py-2 text-xs text-white mb-2"></select>
+                <p id="weapon-merge-cost-text" class="text-[9px] text-slate-400 mb-5">合体費用を確認中…</p>
+                <p class="text-[9px] text-fuchsia-200 mb-5">合体すると未強化時の装備ステータスの5%がプラスされます</p>
+                <div class="flex space-x-2">
+                    <button onclick="confirmEquipmentMerge()" class="flex-1 panel py-2 rounded font-black text-xs bg-fuchsia-900/50 text-fuchsia-200 border-fuchsia-500">はい</button>
+                    <button onclick="cancelEquipmentMerge()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+        <div id="modal-weapon-sell" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-rose-500/50">
+                <h3 class="text-base font-black text-rose-300 mb-3">装備売却</h3>
+                <p id="weapon-sell-confirm-text" class="text-sm font-black text-white mb-2">本当に売りますか？</p>
+                <p id="weapon-sell-reward-text" class="text-[10px] text-amber-300 mb-5">売却報酬を確認中…</p>
+                <div class="flex space-x-2">
+                    <button onclick="confirmEquipmentSell()" class="flex-1 panel py-2 rounded font-black text-xs bg-rose-900/50 text-rose-200 border-rose-500">はい（売る）</button>
+                    <button onclick="cancelEquipmentSell()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+        <div id="modal-batch-sell" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-5 border-rose-500/50">
+                <h3 class="text-base font-black text-rose-300 mb-2 text-center">装備をまとめて売る</h3>
+                <p class="text-[9px] text-slate-400 mb-2 text-center">売る装備を選択してください（装備中は選択できません）</p>
+                <div id="batch-sell-list" class="max-h-64 overflow-y-auto space-y-1 mb-3"></div>
+                <div id="batch-sell-total" class="text-[10px] text-amber-300 font-black text-center mb-4">選択数：0　売却報酬：草コイン0枚</div>
+                <div class="flex space-x-2">
+                    <button onclick="confirmBatchEquipmentSell()" class="flex-1 panel py-2 rounded font-black text-xs bg-rose-900/50 text-rose-200 border-rose-500">はい（売る）</button>
+                    <button onclick="cancelBatchEquipmentSell()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
         <div id="modal-story-exit-confirm" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
             <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
                 <h3 class="text-base font-black text-amber-300 mb-3">冒険クエストを終了</h3>
@@ -1520,6 +1560,7 @@
             if (!item) return item;
             const rarity = Math.max(1, equipmentNumber(item.rarity, 1));
             const count = Math.max(0, equipmentNumber(item.enhanceCount, 0));
+            const fusionCount = Math.max(0, Math.min(4, Math.floor(equipmentNumber(item.fusionCount, 0))));
             const isWeapon = item.type === 'weapon';
             const baseHp = equipmentNumber(item.baseHp, equipmentNumber(item.hp, 0) - count * 5 * rarity);
             const baseAtk = equipmentNumber(item.baseAtk, equipmentNumber(item.atk, 0) - count * 3 * rarity);
@@ -1527,9 +1568,11 @@
             item.baseHp = isWeapon ? 0 : Math.max(0, baseHp);
             item.baseAtk = isWeapon ? Math.max(0, baseAtk) : 0;
             item.baseDef = isWeapon ? 0 : Math.max(0, baseDef);
-            item.hp = item.baseHp + (isWeapon ? 0 : count * 5 * rarity);
-            item.atk = item.baseAtk + (isWeapon ? count * 3 * rarity : 0);
-            item.def = item.baseDef + (isWeapon ? 0 : count * 2 * rarity);
+            const fusionMultiplier = 1 + fusionCount * 0.05;
+            item.fusionCount = fusionCount;
+            item.hp = Math.round((item.baseHp + (isWeapon ? 0 : count * 5 * rarity)) * fusionMultiplier * 10) / 10;
+            item.atk = Math.round((item.baseAtk + (isWeapon ? count * 3 * rarity : 0)) * fusionMultiplier * 10) / 10;
+            item.def = Math.round((item.baseDef + (isWeapon ? 0 : count * 2 * rarity)) * fusionMultiplier * 10) / 10;
             return item;
         }
 
@@ -1545,6 +1588,7 @@
             item.type = raw.type;
             item.rarity = Math.max(1, Math.min(5, Math.floor(equipmentNumber(item.rarity, 1))));
             item.enhanceCount = Math.max(0, Math.floor(equipmentNumber(item.enhanceCount, 0)));
+            item.fusionCount = Math.max(0, Math.min(4, Math.floor(equipmentNumber(item.fusionCount, 0))));
             item.level = Math.max(1, Math.floor(equipmentNumber(item.level, 1)));
             item.maxLevel = Math.max(item.level, Math.floor(equipmentNumber(item.maxLevel, item.rarity * 30)));
             refreshEquipmentStats(item);
@@ -2760,6 +2804,7 @@
             const rewardKey = `${type}:${name}`;
             if (state.zukanRewardsClaimed.includes(rewardKey)) return showToast('この図鑑報酬は受け取り済みです', true);
             if (!inventory.some(item => item.type === type && item.name === name)) return showToast('その装備はまだ未発見です', true);
+            playZukanRewardSound();
             playZukanRewardEffect(card);
             state.zukanRewardsClaimed.push(rewardKey);
             state.player.gachaTickets += Math.max(1, Number(rarity) || 1);
@@ -2767,6 +2812,14 @@
             saveGame();
             renderZukan(type);
             showToast(`図鑑報酬を受け取った！ 草核+${rarity}`);
+        }
+
+        function playZukanRewardSound() {
+            try {
+                const audio = new Audio('メニューを開く4.mp3');
+                audio.volume = Math.max(0, Math.min(1, (state.settings.seVolume ?? 70) / 100));
+                audio.play().catch(() => {});
+            } catch (e) {}
         }
 
         function renderZukanMusic() {
@@ -4401,7 +4454,7 @@
             itemsToShow.forEach(item => {
                 const isEquipped = equip.equipped[type] === item.id;
                 const equipmentUsers = getEquipmentUsers(item.id);
-                const usersHtml = equipmentUsers.length ? `<div class="flex items-center gap-1 mt-1 text-[8px] text-emerald-300"><span>装備者</span>${equipmentUsers.map(id => `<span title="${id === 'player' ? (state.player.userName || '主人公') : CHAR_DB[id]?.name || id}">${getCharacterIconMarkup(id, 'w-5 h-5')}</span>`).join('')}</div>` : '';
+                const usersHtml = equipmentUsers.map(id => `<span title="${id === 'player' ? (state.player.userName || '主人公') : CHAR_DB[id]?.name || id}">${getCharacterIconMarkup(id, 'w-10 h-10')}</span>`).join('');
                 const div = document.createElement('div');
                 div.className = `panel p-3 flex justify-between items-center cursor-pointer hover:border-amber-400 ${isEquipped ? 'border-amber-400 bg-amber-950/20' : ''}`;
                 div.onclick = () => openEquipDetail(item.id);
@@ -4409,16 +4462,15 @@
                     <div class="flex items-center min-w-0 flex-1">
                         <div>
                             <div class="flex items-center space-x-1">
-                                <span class="text-xs font-black text-white">${item.name}</span>
-                                <span class="text-[9px] text-amber-400 font-bold">+${item.enhanceCount}</span>
+                                <span class="text-xs font-black text-white">${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''}</span>
+                                <span class="text-[9px] text-amber-400 font-bold">強化+${item.enhanceCount}</span>
                                 ${isEquipped ? '<span class="bg-amber-500 text-black text-[8px] font-black px-1.5 py-0.2 rounded-full">装備中</span>' : ''}
                             </div>
                             <div class="text-[9px] text-slate-400">Lv.${item.level} | HP:${item.hp} ATK:${item.atk} DEF:${item.def}</div>
-                            ${usersHtml}
                         </div>
                     </div>
                     <div class="flex items-center gap-2 ml-2 shrink-0">
-                        <span class="equip-list-icon text-5xl">${getItemIcon(item)}</span>
+                        ${usersHtml}
                         <span class="text-amber-400 text-xs">★${item.rarity}</span>
                     </div>
                 `;
@@ -4441,8 +4493,10 @@
             equip.currentItemId = item.id;
 
             document.getElementById('eq-detail-rarity').innerText = '★'.repeat(item.rarity);
-            document.getElementById('eq-detail-name').innerText = item.name;
+            document.getElementById('eq-detail-name').innerText = `${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''}`;
             document.getElementById('eq-detail-enhances').innerText = item.enhanceCount;
+            const fusionDisplay = document.getElementById('eq-detail-fusions');
+            if (fusionDisplay) fusionDisplay.innerText = `+${item.fusionCount || 0} / 4`;
             document.getElementById('eq-detail-lvl').innerText = item.level;
             document.getElementById('eq-detail-hp-val').innerText = item.hp;
             document.getElementById('eq-detail-def-val').innerText = item.def;
@@ -4483,6 +4537,174 @@
             updateEquipTopDisplay();
             saveGame();
             openEquipDetail(item.id);
+        }
+
+        let pendingWeaponSell = null;
+        function getWeaponSellReward(item) {
+            const rarity = Math.max(1, Math.min(5, Math.floor(Number(item.rarity) || 1)));
+            const level = Math.max(1, Number(item.level) || 1);
+            const enhanceCount = Math.max(0, Number(item.enhanceCount) || 0);
+            return rarity * 5000 + level * 250 + enhanceCount * 1000;
+        }
+
+        let batchSellSelection = new Set();
+        function updateBatchSellSummary() {
+            const selectedItems = inventory.filter(item => batchSellSelection.has(String(item.id)) && getEquipmentUsers(item.id).length === 0);
+            const total = selectedItems.reduce((sum, item) => sum + getWeaponSellReward(item), 0);
+            const totalEl = document.getElementById('batch-sell-total');
+            if (totalEl) totalEl.innerText = `選択数：${selectedItems.length}　売却報酬：草コイン${total.toLocaleString()}枚`;
+        }
+
+        function toggleBatchSellItem(encodedId, checked) {
+            const id = decodeURIComponent(encodedId);
+            if (checked) batchSellSelection.add(id);
+            else batchSellSelection.delete(id);
+            updateBatchSellSummary();
+        }
+
+        function renderBatchSellList() {
+            const list = document.getElementById('batch-sell-list');
+            if (!list) return;
+            const sellableItems = inventory.filter(item => getEquipmentUsers(item.id).length === 0);
+            if (!sellableItems.length) {
+                list.innerHTML = '<div class="text-center text-xs text-slate-400 py-5">売却できる装備がありません</div>';
+                updateBatchSellSummary();
+                return;
+            }
+            list.innerHTML = sellableItems.map(item => {
+                const encodedId = encodeURIComponent(String(item.id));
+                const displayName = `${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''}`;
+                return `<label class="panel p-2 flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${encodedId}" onchange="toggleBatchSellItem(this.value, this.checked)" ${batchSellSelection.has(String(item.id)) ? 'checked' : ''} class="accent-rose-500"><span class="flex-1 text-[10px] text-white">${displayName}<span class="block text-[8px] text-slate-400">${eqTypeNames[item.type] || '装備'} / ★${item.rarity} / Lv.${item.level}</span></span><span class="text-[9px] text-amber-300">+${getWeaponSellReward(item).toLocaleString()}</span></label>`;
+            }).join('');
+            updateBatchSellSummary();
+        }
+
+        function openBatchSellModal() {
+            batchSellSelection = new Set();
+            renderBatchSellList();
+            openModal('modal-batch-sell');
+        }
+
+        function cancelBatchEquipmentSell() {
+            batchSellSelection = new Set();
+            closeModal('modal-batch-sell');
+        }
+
+        function confirmBatchEquipmentSell() {
+            const selectedItems = inventory.filter(item => batchSellSelection.has(String(item.id)));
+            if (!selectedItems.length) return showToast('売る装備を選択してください', true);
+            if (selectedItems.some(item => getEquipmentUsers(item.id).length)) return showToast('装備中の装備は売却できません', true);
+            const total = selectedItems.reduce((sum, item) => sum + getWeaponSellReward(item), 0);
+            inventory = inventory.filter(item => !batchSellSelection.has(String(item.id)));
+            state.player.coins += total;
+            batchSellSelection = new Set();
+            saveGame();
+            updateResources();
+            closeModal('modal-batch-sell');
+            showToast(`${selectedItems.length}個の装備を売却しました。草コイン+${total.toLocaleString()}`);
+            renderEquipList();
+        }
+
+        function openEquipmentSellModal() {
+            const equip = getCurrentEquip();
+            const item = getInventoryItemById(equip.currentItemId);
+            if (!item) return showToast('売却する装備を選択してください', true);
+            if (getEquipmentUsers(item.id).length) return showToast('装備中の装備は売却できません', true);
+            pendingWeaponSell = { itemId: item.id };
+            document.getElementById('weapon-sell-confirm-text').innerText = `${item.name}を本当に売りますか？`;
+            document.getElementById('weapon-sell-reward-text').innerText = `売却報酬：草コイン${getWeaponSellReward(item).toLocaleString()}枚`;
+            openModal('modal-weapon-sell');
+        }
+
+        function cancelEquipmentSell() {
+            pendingWeaponSell = null;
+            closeModal('modal-weapon-sell');
+        }
+
+        function confirmEquipmentSell() {
+            const request = pendingWeaponSell;
+            pendingWeaponSell = null;
+            closeModal('modal-weapon-sell');
+            if (!request) return;
+            const equip = getCurrentEquip();
+            const item = getInventoryItemById(request.itemId);
+            if (!item) return showToast('売却できる装備が見つかりません', true);
+            if (getEquipmentUsers(item.id).length) return showToast('装備中の装備は売却できません', true);
+            const reward = getWeaponSellReward(item);
+            inventory = inventory.filter(entry => String(entry.id) !== String(item.id));
+            equip.currentItemId = null;
+            state.player.coins += reward;
+            saveGame();
+            updateResources();
+            showToast(`${item.name}を売却しました。草コイン+${reward.toLocaleString()}`);
+            navEquipList(null, true);
+        }
+
+        let pendingWeaponMerge = null;
+        function getWeaponMergeCost(rarity) {
+            const costs = {
+                1: { coins: 10000, materials: 10, cores: 0 },
+                2: { coins: 30000, materials: 30, cores: 0 },
+                3: { coins: 50000, materials: 50, cores: 0 },
+                4: { coins: 80000, materials: 100, cores: 0 },
+                5: { coins: 100000, materials: 150, cores: 10 }
+            };
+            return costs[Math.max(1, Math.min(5, Math.floor(Number(rarity) || 1)))];
+        }
+
+        function weaponMergeCostText(cost) {
+            return `草コイン${cost.coins.toLocaleString()}枚・草の化石${cost.materials}個${cost.cores ? `・草核${cost.cores}個` : ''}を消費します。選んだ2つの装備は1つに合体します。`;
+        }
+
+        function openEquipmentMergeModal() {
+            const equip = getCurrentEquip();
+            const base = getInventoryItemById(equip.currentItemId);
+            if (!base) return showToast('合体する装備を選択してください', true);
+            if (getEquipmentUsers(base.id).length) return showToast('装備中の装備は合体できません', true);
+            if ((base.fusionCount || 0) >= 4) return showToast('この装備は合体回数が最大です', true);
+            const candidates = inventory.filter(item => item.type === base.type && item.name === base.name && String(item.id) !== String(base.id) && getEquipmentUsers(item.id).length === 0);
+            if (!candidates.length) return showToast('合体できる同じ装備がありません', true);
+            pendingWeaponMerge = { baseId: base.id };
+            const select = document.getElementById('weapon-merge-target');
+            select.innerHTML = candidates.map(item => `<option value="${String(item.id).replace(/"/g, '&quot;')}">${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''} / HP:${item.hp} ATK:${item.atk} DEF:${item.def}</option>`).join('');
+            document.getElementById('weapon-merge-confirm-text').innerText = `${base.name}を本当に別の装備と合体しますか？`;
+            document.getElementById('weapon-merge-cost-text').innerText = weaponMergeCostText(getWeaponMergeCost(base.rarity));
+            openModal('modal-weapon-merge');
+        }
+
+        function cancelEquipmentMerge() {
+            pendingWeaponMerge = null;
+            closeModal('modal-weapon-merge');
+        }
+
+        function confirmEquipmentMerge() {
+            const request = pendingWeaponMerge;
+            pendingWeaponMerge = null;
+            closeModal('modal-weapon-merge');
+            if (!request) return;
+            const targetId = document.getElementById('weapon-merge-target')?.value;
+            const base = getInventoryItemById(request.baseId);
+            const material = getInventoryItemById(targetId);
+            if (!base || !material || String(base.id) === String(material.id) || base.type !== material.type || base.name !== material.name) return showToast('同じ装備同士でのみ合体できます', true);
+            if (getEquipmentUsers(base.id).length || getEquipmentUsers(material.id).length) return showToast('装備中の装備は合体できません', true);
+            if ((base.fusionCount || 0) >= 4) return showToast('この装備は合体回数が最大です', true);
+            const cost = getWeaponMergeCost(base.rarity);
+            if (state.player.coins < cost.coins) return showToast('草コインが足りません', true);
+            if ((state.player.materials || 0) < cost.materials) return showToast('草の化石が足りません', true);
+            if ((state.player.gachaTickets || 0) < cost.cores) return showToast('草核が足りません', true);
+
+            state.player.coins -= cost.coins;
+            state.player.materials -= cost.materials;
+            state.player.gachaTickets -= cost.cores;
+            base.fusionCount = Math.min(4, Math.max(0, equipmentNumber(base.fusionCount, 0)) + 1);
+            refreshEquipmentStats(base);
+            inventory = inventory.filter(item => String(item.id) !== String(material.id));
+            updateResources();
+            saveGame();
+            playSound('decide');
+            showToast(`${base.name}が完成しました！`);
+            updateEquipTopDisplay();
+            openEquipDetail(base.id);
         }
 
         function executeEnhance(mode) {
