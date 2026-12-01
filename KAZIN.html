@@ -657,6 +657,7 @@
                             <div id="eq-char-btn-player" onclick="selectEquipChar('player')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all border-amber-400 bg-amber-950/20 flex-1"><span id="eq-char-icon-player" class="text-lg mb-0.5">🧙‍♂️</span><span id="eq-char-label-player" class="text-[9px] font-black text-white truncate max-w-full">主人公</span></div>
                             <div id="eq-char-btn-sub1" onclick="selectEquipChar('sub1')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="カグヤアイコン.png" alt="カグヤ" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub1" class="text-[9px] font-black text-white">仲間1</span></div>
                             <div id="eq-char-btn-sub2" onclick="selectEquipChar('sub2')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="ミニハムアイコン.png" alt="ミニ・ハム" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub2" class="text-[9px] font-black text-white">仲間2</span></div>
+                            <div id="eq-char-btn-sub3" onclick="selectEquipChar('sub3')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="緋色ハムアイコン.png" alt="緋色・ハム" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub3" class="text-[9px] font-black text-white">仲間3</span></div>
                         </div>
                         <div class="text-center mb-1.5"><span id="eq-selected-char-name" class="text-[11px] font-black text-cyan-200 bg-black/40 px-3 py-1 rounded-full border border-cyan-500/30 tracking-wider">主人公</span></div>
                         <div class="panel p-3 mb-4 bg-gradient-to-br from-slate-900/90 via-slate-800/80 to-slate-950/90 border-cyan-500/40">
@@ -1370,12 +1371,17 @@
                     currentType: 'weapon',
                     currentItemId: null,
                     equipped: { weapon: null, sub: null, head: null, bodyUp: null, bodyDown: null, accessory: null, pillow: null }
+                },
+                sub3: {
+                    currentType: 'weapon',
+                    currentItemId: null,
+                    equipped: { weapon: null, sub: null, head: null, bodyUp: null, bodyDown: null, accessory: null, pillow: null }
                 }
             },
             selectedEquipChar: 'player',
             settings: { equipDisplayCount: 10, fullscreen: false, bgmVolume: 70, seVolume: 70, textureQuality: 'high', effectQuality: 'high', homeBgmFile: 'ホームBGM.mp3' },
             codePanel: { fails: 0, lockUntil: 0, usedCodes: [] },
-            formation: { sub1: false, sub2: false },
+            formation: { sub1: false, sub2: false, sub3: false },
             friends: [],
             post: [],
             tutorialDone: false,
@@ -1554,7 +1560,7 @@
             // 旧形式で equipped[type] に装備オブジェクトそのものが保存されていた場合、
             // まずインベントリへ取り込み、その後はID参照へ変換する。
             const legacyEquippedItems = [];
-            ['player', 'sub1', 'sub2'].forEach(charId => {
+            ['player', 'sub1', 'sub2', 'sub3'].forEach(charId => {
                 const equipped = state.charEquip[charId] && state.charEquip[charId].equipped;
                 if (!equipped) return;
                 EQUIPMENT_TYPES.forEach(type => {
@@ -1604,7 +1610,7 @@
             inventory = (Array.isArray(inventory) ? inventory : [])
                 .map((item, index) => normalizeEquipmentItem(item, index, usedIds))
                 .filter(Boolean);
-            ['player', 'sub1', 'sub2'].forEach(charId => {
+            ['player', 'sub1', 'sub2', 'sub3'].forEach(charId => {
                 const current = state.charEquip[charId] || {};
                 const equipped = current.equipped || {};
                 const normalizedEquipped = {};
@@ -1621,7 +1627,7 @@
                 };
             });
             const claimedEquipmentIds = new Set();
-            ['player', 'sub1', 'sub2'].forEach(charId => {
+            ['player', 'sub1', 'sub2', 'sub3'].forEach(charId => {
                 const equipped = state.charEquip[charId].equipped;
                 EQUIPMENT_TYPES.forEach(type => {
                     const id = equipped[type];
@@ -1664,6 +1670,7 @@
         const CHAR_DB = {
             sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: 'カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
             sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: 'ミニハムアイコン.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
+            sub3: { id: 'sub3', name: '緋色・ハム', icon: '🐹', iconImage: '緋色ハムアイコン.png', storyImage: '緋色の金権覇者ハム.png', hp: 600, atk: 100, def: 40, spd: 1.0, skills: ['friend_ult', 'guard'] },
             friend1: { id: 'friend1', name: '大魔道士(F)', icon: '🧙‍♀️', hp: 400, atk: 120, def: 40, spd: 0.9, skills: ['friend_ult', 'guard'] }
         };
 
@@ -2664,7 +2671,7 @@
 
         function getEquipmentUsers(itemId) {
             const users = [];
-            ['player', 'sub1', 'sub2'].forEach(charId => {
+            ['player', 'sub1', 'sub2', 'sub3'].forEach(charId => {
                 const equipped = state.charEquip[charId] && state.charEquip[charId].equipped;
                 if (equipped && Object.values(equipped).some(id => String(id) === String(itemId))) users.push(charId);
             });
@@ -3035,7 +3042,7 @@
             if (k.friends) state.friends = k.friends;
             if (k.post) state.post = k.post;
             if (k.charEquip) {
-                ['player', 'sub1', 'sub2'].forEach(cid => {
+                ['player', 'sub1', 'sub2', 'sub3'].forEach(cid => {
                     if (k.charEquip[cid]) state.charEquip[cid] = { ...state.charEquip[cid], ...k.charEquip[cid] };
                 });
             }
@@ -3054,6 +3061,11 @@
             if (k.elementProgress) state.elementProgress = { ...state.elementProgress, ...k.elementProgress };
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
             if (k.recruitedChars) state.recruitedChars = k.recruitedChars;
+            // 緋色・ハムは現在は仲間にならないため、旧セーブに残った加入状態も解除する
+            state.recruitedChars = Array.isArray(state.recruitedChars) ? state.recruitedChars.filter(id => id !== 'sub3') : [];
+            state.formation.sub3 = false;
+            if (state.plaza.assignedChar === 'sub3') state.plaza.assignedChar = null;
+            if (state.selectedEquipChar === 'sub3') state.selectedEquipChar = 'player';
             if (k.story) state.story = { ...state.story, ...k.story };
             if (k.missions) {
                 state.missions.daily = k.missions.daily ? { ...state.missions.daily, ...k.missions.daily } : state.missions.daily;
@@ -3875,6 +3887,7 @@
             if (speaker === '村長') return { type: 'image', src: '村長.png' };
             if (speaker === 'エコー') return { type: 'image', src: '愛馬.png' };
             if (speaker === 'カグヤ' || speaker === '少女') return { type: 'image', src: 'カグヤ.png' };
+            if (speaker === '緋色・ハム') return { type: 'image', src: '緋色の金権覇者ハム.png' };
             return null;
         }
 
@@ -4117,6 +4130,17 @@
                     ]
                 }
             ];
+            // 冒険クエストの戦闘はプレイヤーの通常編成を使わず、物語上の固定メンバーで戦う
+            const storySceneId = STORY_DATA[storyState.chapterIdx]?.scenes[storyState.sceneIdx]?.id;
+            const fixedPartyMembers = {
+                '2-3': ['sub1'],
+                '3-1': ['sub1'],
+                '3-2': ['sub1'],
+                '3-3': ['sub1'],
+                '4-3': ['sub1'],
+                '5-4': ['sub1', 'sub3']
+            }[storySceneId] || [];
+            fixedPartyMembers.forEach(charId => battleState.party.push(createCharData(charId)));
             battleState.enemy = { ...enemyDef, hp: enemyDef.hp * 9, maxHp: enemyDef.hp * 9, atk: enemyDef.atk * 9, ct: 0, isCharging: false };
             battleState.stageName = 'ストーリーバトル';
             battleState.rewardMult = 0;
@@ -4321,11 +4345,11 @@
             applyPlayerIconToElement(document.getElementById('eq-char-icon-player'), 'w-7 h-7');   // プロフィールのアイコン
             const heroLabel = document.getElementById('eq-char-label-player');
             if (heroLabel) heroLabel.innerText = state.player.userName || '主人公';                  // プロフィールの名前
-            ['sub1', 'sub2'].forEach(id => {
+            ['sub1', 'sub2', 'sub3'].forEach(id => {
                 const nameEl = document.getElementById(`eq-char-name-${id}`);
                 if (nameEl && CHAR_DB[id]) nameEl.innerText = CHAR_DB[id].name;
             });
-            ['player', 'sub1', 'sub2'].forEach(id => {
+            ['player', 'sub1', 'sub2', 'sub3'].forEach(id => {
                 const btn = document.getElementById(`eq-char-btn-${id}`);
                 if (!btn) return;
                 const recruited = id === 'player' || state.recruitedChars.includes(id);
@@ -5810,6 +5834,7 @@
             };
             html += renderOpt('sub1', CHAR_DB.sub1, '仲間 1', 'emerald');
             html += renderOpt('sub2', CHAR_DB.sub2, '仲間 2', 'blue');
+            html += renderOpt('sub3', CHAR_DB.sub3, '仲間 3', 'red');
             container.innerHTML = html;
         }
 
@@ -6035,8 +6060,8 @@
             navQuestLayer('quest-view-difficulty');
         }
 
-        let partySetupSelection = { sub1: false, sub2: false };
-        let formationSelection = { sub1: false, sub2: false };
+        let partySetupSelection = { sub1: false, sub2: false, sub3: false };
+        let formationSelection = { sub1: false, sub2: false, sub3: false };
         let helperSelection = { type: 'none', friendId: null };
 
         // ==== デイリークエスト (曜日ごとに内容が変わる / 勝利した回数だけが1日の回数制限に数えられる) ====
@@ -6179,6 +6204,7 @@
 
             html += renderOpt('sub1', CHAR_DB.sub1, '仲間 1', 'emerald');
             html += renderOpt('sub2', CHAR_DB.sub2, '仲間 2', 'blue');
+            html += renderOpt('sub3', CHAR_DB.sub3, '仲間 3', 'red');
 
             container.innerHTML = html;
         }
@@ -6252,6 +6278,7 @@
 
             if(partySetupSelection.sub1) battleState.party.push(createCharData('sub1'));
             if(partySetupSelection.sub2) battleState.party.push(createCharData('sub2'));
+            if(partySetupSelection.sub3) battleState.party.push(createCharData('sub3'));
 
             if (helperSelection.type === 'friend' && helperSelection.friendId) {
                 const f = state.friends.find(x => x.id === helperSelection.friendId);
