@@ -653,8 +653,8 @@
                         <h2 class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 drop-shadow mb-3 flex items-center border-b border-amber-900/40 pb-2"><span class="text-2xl mr-2">⚒️</span> EQUIPMENT & SOUL</h2>
                         <div class="flex justify-center gap-2 mb-3">
                             <div id="eq-char-btn-player" onclick="selectEquipChar('player')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all border-amber-400 bg-amber-950/20 flex-1"><span id="eq-char-icon-player" class="text-lg mb-0.5">🧙‍♂️</span><span id="eq-char-label-player" class="text-[9px] font-black text-white truncate max-w-full">主人公</span></div>
-                            <div id="eq-char-btn-sub1" onclick="selectEquipChar('sub1')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5">🤺</span><span id="eq-char-name-sub1" class="text-[9px] font-black text-white">仲間1</span></div>
-                            <div id="eq-char-btn-sub2" onclick="selectEquipChar('sub2')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5">🐹</span><span id="eq-char-name-sub2" class="text-[9px] font-black text-white">仲間2</span></div>
+                            <div id="eq-char-btn-sub1" onclick="selectEquipChar('sub1')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="../アイコン/カグヤアイコン.png" alt="カグヤ" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub1" class="text-[9px] font-black text-white">仲間1</span></div>
+                            <div id="eq-char-btn-sub2" onclick="selectEquipChar('sub2')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all flex-1"><span class="text-lg mb-0.5"><img src="../アイコン/ミニハムアイコン.png" alt="ミニ・ハム" class="w-8 h-8 object-contain"></span><span id="eq-char-name-sub2" class="text-[9px] font-black text-white">仲間2</span></div>
                         </div>
                         <div class="text-center mb-1.5"><span id="eq-selected-char-name" class="text-[11px] font-black text-cyan-200 bg-black/40 px-3 py-1 rounded-full border border-cyan-500/30 tracking-wider">主人公</span></div>
                         <div class="panel p-3 mb-4 bg-gradient-to-br from-slate-900/90 via-slate-800/80 to-slate-950/90 border-cyan-500/40">
@@ -1618,6 +1618,17 @@
                     equipped: normalizedEquipped
                 };
             });
+            const claimedEquipmentIds = new Set();
+            ['player', 'sub1', 'sub2'].forEach(charId => {
+                const equipped = state.charEquip[charId].equipped;
+                EQUIPMENT_TYPES.forEach(type => {
+                    const id = equipped[type];
+                    if (id === null || id === undefined) return;
+                    const key = String(id);
+                    if (claimedEquipmentIds.has(key)) equipped[type] = null;
+                    else claimedEquipmentIds.add(key);
+                });
+            });
             if (hadLegacyWeapon && state.charEquip.player.equipped.weapon === null) {
                 const starter = inventory.find(item => item.type === 'weapon' && item.name === '冒険者のナイフ');
                 if (starter) state.charEquip.player.equipped.weapon = starter.id;
@@ -1649,8 +1660,8 @@
         };
 
         const CHAR_DB = {
-            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: '../githubにアップロード済/カグヤ.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
-            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: '../githubにアップロード済/ミニハム.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
+            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: '../アイコン/カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
+            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: '../アイコン/ミニハムアイコン.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
             friend1: { id: 'friend1', name: '大魔道士(F)', icon: '🧙‍♀️', hp: 400, atk: 120, def: 40, spd: 0.9, skills: ['friend_ult', 'guard'] }
         };
 
@@ -2649,6 +2660,28 @@
             renderEquipList();
         }
 
+        function getEquipmentUsers(itemId) {
+            const users = [];
+            ['player', 'sub1', 'sub2'].forEach(charId => {
+                const equipped = state.charEquip[charId] && state.charEquip[charId].equipped;
+                if (equipped && Object.values(equipped).some(id => String(id) === String(itemId))) users.push(charId);
+            });
+            return users;
+        }
+
+        function getCharacterIconMarkup(charId, size = 'w-6 h-6') {
+            if (charId === 'player') {
+                return state.player.userIconImage
+                    ? `<img src="${state.player.userIconImage}" alt="${state.player.userName || '主人公'}" class="${size} object-contain">`
+                    : `<span class="${size} inline-flex items-center justify-center">${state.player.userIcon || '🧙‍♂️'}</span>`;
+            }
+            const cd = CHAR_DB[charId];
+            if (!cd) return '';
+            return cd.iconImage
+                ? `<img src="${cd.iconImage}" alt="${cd.name}" class="${size} object-contain">`
+                : `<span class="${size} inline-flex items-center justify-center">${cd.icon}</span>`;
+        }
+
         function getZukanCatalog(type) {
             const maps = { weapon: WEAPON_NAMES_BY_RARITY, sub: SHIELD_NAMES_BY_RARITY, head: HEAD_NAMES_BY_RARITY, bodyUp: BODY_UP_NAMES_BY_RARITY, bodyDown: BODY_DOWN_NAMES_BY_RARITY };
             const map = maps[type] || ZUKAN_EXTRA_CATALOGS[type] || {};
@@ -3264,7 +3297,7 @@
                 const cd = CHAR_DB[assignedId];
                 html += `
                     <div class="panel p-2 flex items-center border-emerald-400 bg-emerald-950/20 mb-2">
-                        <span class="text-xl mr-2">${cd.icon}</span>
+                        <span class="text-xl mr-2">${cd.iconImage ? `<img src="${cd.iconImage}" alt="${cd.name}" class="w-9 h-9 object-contain">` : cd.icon}</span>
                         <div class="flex-1"><div class="text-xs font-black text-white">${cd.name}</div><div class="text-[9px] text-emerald-300">広場で働いています</div></div>
                         <button onclick="unassignPlazaChar()" class="text-[9px] font-black text-rose-300 bg-rose-950/50 border border-rose-500/40 px-2 py-1 rounded-lg">外す</button>
                     </div>
@@ -3283,7 +3316,7 @@
                     const isAssigned = assignedId === id;
                     return `
                         <div ${isAssigned ? '' : `onclick="assignPlazaChar('${id}')"`} class="panel p-2 flex items-center mb-1 ${isAssigned ? 'opacity-50' : 'cursor-pointer hover:border-purple-400'}">
-                            <span class="text-lg mr-2">${cd.icon}</span>
+                            <span class="text-lg mr-2">${cd.iconImage ? `<img src="${cd.iconImage}" alt="${cd.name}" class="w-8 h-8 object-contain">` : cd.icon}</span>
                             <div class="flex-1 text-xs font-bold text-white">${cd.name}</div>
                             <span class="text-[9px] font-black ${isAssigned ? 'text-emerald-300' : 'text-purple-300'}">${isAssigned ? '駐在中' : '駐在する'}</span>
                         </div>
@@ -4082,7 +4115,7 @@
                     ]
                 }
             ];
-            battleState.enemy = { ...enemyDef, hp: enemyDef.hp * 3, maxHp: enemyDef.hp * 3, atk: enemyDef.atk * 3, ct: 0, isCharging: false };
+            battleState.enemy = { ...enemyDef, hp: enemyDef.hp * 9, maxHp: enemyDef.hp * 9, atk: enemyDef.atk * 9, ct: 0, isCharging: false };
             battleState.stageName = 'ストーリーバトル';
             battleState.rewardMult = 0;
             battleState.isBattling = true;
@@ -4341,6 +4374,8 @@
 
             itemsToShow.forEach(item => {
                 const isEquipped = equip.equipped[type] === item.id;
+                const equipmentUsers = getEquipmentUsers(item.id);
+                const usersHtml = equipmentUsers.length ? `<div class="flex items-center gap-1 mt-1 text-[8px] text-emerald-300"><span>装備者</span>${equipmentUsers.map(id => `<span title="${id === 'player' ? (state.player.userName || '主人公') : CHAR_DB[id]?.name || id}">${getCharacterIconMarkup(id, 'w-5 h-5')}</span>`).join('')}</div>` : '';
                 const div = document.createElement('div');
                 div.className = `panel p-3 flex justify-between items-center cursor-pointer hover:border-amber-400 ${isEquipped ? 'border-amber-400 bg-amber-950/20' : ''}`;
                 div.onclick = () => openEquipDetail(item.id);
@@ -4354,6 +4389,7 @@
                                 ${isEquipped ? '<span class="bg-amber-500 text-black text-[8px] font-black px-1.5 py-0.2 rounded-full">装備中</span>' : ''}
                             </div>
                             <div class="text-[9px] text-slate-400">Lv.${item.level} | HP:${item.hp} ATK:${item.atk} DEF:${item.def}</div>
+                            ${usersHtml}
                         </div>
                     </div>
                     <span class="text-amber-400 text-xs">★${item.rarity}</span>
@@ -4385,9 +4421,11 @@
             document.getElementById('eq-detail-atk-val').innerText = item.atk;
 
             const isEquipped = equip.equipped[item.type] === item.id;
+            const equippedByOther = getEquipmentUsers(item.id).some(id => id !== (state.selectedEquipChar || 'player'));
             const btnEquip = document.getElementById('eq-btn-equip');
-            btnEquip.innerText = isEquipped ? "EQUIPPED - 装備中" : "EQUIP - 装備する";
-            btnEquip.className = isEquipped ? "w-full panel py-3 rounded-xl font-black text-base border-emerald-500 text-emerald-300 mb-3" : "w-full btn-gold py-3 rounded-xl font-black text-base tracking-widest mb-3";
+            btnEquip.disabled = equippedByOther;
+            btnEquip.innerText = isEquipped ? "EQUIPPED - 装備中" : equippedByOther ? "他キャラが装備中" : "EQUIP - 装備する";
+            btnEquip.className = isEquipped ? "w-full panel py-3 rounded-xl font-black text-base border-emerald-500 text-emerald-300 mb-3" : equippedByOther ? "w-full panel py-3 rounded-xl font-black text-base border-slate-600 text-slate-500 mb-3 cursor-not-allowed opacity-60" : "w-full btn-gold py-3 rounded-xl font-black text-base tracking-widest mb-3";
 
             const costCoin = (item.enhanceCount + 1) * 200;
             const costMat = Math.floor(item.enhanceCount / 2) + 1;
@@ -4403,6 +4441,9 @@
             const equip = getCurrentEquip();
             const item = getInventoryItemById(equip.currentItemId);
             if (!item) return;
+
+            const equippedByOther = getEquipmentUsers(item.id).some(id => id !== (state.selectedEquipChar || 'player'));
+            if (equippedByOther) return showToast('この装備は他のキャラが装備中です', true);
 
             if (equip.equipped[item.type] === item.id) {
                 equip.equipped[item.type] = null;
@@ -6264,7 +6305,7 @@
             const base = CHAR_DB[dbId];
             const stats = getCharTotalStats(dbId);
             return {
-                id: dbId, name: base.name, icon: base.icon,
+                id: dbId, name: base.name, icon: base.icon, iconImage: base.iconImage,
                 hp: stats.hp, maxHp: stats.hp, atk: stats.atk, def: stats.def, spd: base.spd,
                 isGuard: false, ct: 0,
                 skills: base.skills.map(sId => ({ ...SKILL_DB[sId], currentCt: 0 }))
