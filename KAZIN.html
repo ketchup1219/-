@@ -4908,7 +4908,8 @@
                     baseHp: resultItem.rarity * 30,
                     baseAtk: resultItem.type === 'weapon' ? resultItem.rarity * 40 : resultItem.rarity * 10,
                     baseDef: resultItem.type !== 'weapon' ? resultItem.rarity * 25 : 5,
-                    ...(resultItem.iconFile ? { iconFile: resultItem.iconFile } : {})
+                    ...(resultItem.iconFile ? { iconFile: resultItem.iconFile } : {}),
+                    ...(ketchupItem ? { isKetchup: true } : {})
                 };
                 inventory.push(newItem);
                 pulledItems.push(newItem);
@@ -4921,7 +4922,7 @@
 
             // 演出では最も高レアリティのアイテムを主役として見せる(大手ソシャゲ同様の演出)
             const topItem = pulledItems.reduce((best, cur) => (cur.rarity > best.rarity ? cur : best), pulledItems[0]);
-            startGachaSequence(topItem, pulledItems);
+            startGachaSequence(topItem, pulledItems, banner);
         }
 
                 // ==== 3Dガチャ演出 (three.js + .glb) ====
@@ -5010,7 +5011,7 @@
                 one(GACHA3D_URL_CLOSED, 'closed'), one(GACHA3D_URL_OPEN, 'open'),
                 optional(KETCHUP_SHIP_URL, 'ship'), optional(KETCHUP_KING_SHIP_URL, 'kingShip')
             ])
-                .then(results => !!results[0] || !!results[1])
+                .then(results => !!results[0] && !!results[1])
                 .catch(err => { console.warn('3Dモデルの読み込みに失敗しました', err); g3d.loadPromise = null; return false; });
             return g3d.loadPromise;
         }
@@ -5065,12 +5066,16 @@
 
             g3d.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
             g3d.pivot = new THREE.Group(); scene.add(g3d.pivot);
+            g3d.shipPivot = new THREE.Group();
+            g3d.shipPivot.position.set(0, 1.15, -0.65);
+            g3d.shipPivot.scale.set(0.72, 0.72, 0.72);
+            scene.add(g3d.shipPivot);
 
             const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: g3dShadowTexture(), transparent: true, depthWrite: false, opacity: 0.7 }));
             shadow.rotation.x = -Math.PI / 2; scene.add(shadow); g3d.shadow = shadow;
 
             // 環境マップが無い環境では金属を暗くならないよう調整
-            if (!envOk) ['closed', 'open'].forEach(k => { const m = g3d.models[k]; if (m) m.traverse(o => { if (o.isMesh && o.material) { o.material.metalness = Math.min(o.material.metalness, 0.35); } }); });
+            if (!envOk) ['closed', 'open', 'ship', 'kingShip'].forEach(k => { const m = g3d.models[k]; if (m) m.traverse(o => { if (o.isMesh && o.material) { o.material.metalness = Math.min(o.material.metalness, 0.35); } }); });
 
             // 手動回転(ドラッグ/スワイプ)
             canvas.style.touchAction = 'none';
@@ -5081,6 +5086,25 @@
 
             g3dResize();
             return true;
+        }
+
+        function g3dShowShip(mode = 'ship', visible = true) {
+            if (!g3d.shipPivot) return false;
+            g3d.shipMode = mode;
+            g3d.shipVisible = visible;
+            while (g3d.shipPivot.children.length) g3d.shipPivot.remove(g3d.shipPivot.children[0]);
+            const model = g3d.models[mode === 'king' ? 'kingShip' : 'ship'];
+            if (model && visible) {
+                g3d.shipPivot.add(model);
+                g3d.shipPivot.visible = true;
+                g3d.shipPivot.rotation.y = 0.12;
+                g3d.shipPivot.position.y = 1.15;
+                const shipScale = mode === 'king' ? 0.88 : 0.72;
+                g3d.shipPivot.scale.set(shipScale, shipScale, shipScale);
+            } else {
+                g3d.shipPivot.visible = false;
+            }
+            return !!model;
         }
 
         function g3dResize() {
@@ -5177,15 +5201,15 @@
         // ① 画面上部から「ガチャ箱3D」がストンと落下(落下1.05秒+着地の弾み0.45秒=約1.5秒)
         // ② 着地後、カメラが箱の周りをぐるっと1周(2.4秒・なめらかに加減速、終了時は正面に戻る)
         // ③ 正面を向いた状態の「時計回り回転+ピョコピョコ」へ移行し、onDone で「開ける」ボタンを出す
-        const G3D_INTRO = { drop: 1.05, land: 0.45, orbit: 2.4 };
+        const G3D_INTRO = { shipWait: 0.8, drop: 1.05, land: 0.45, orbit: 2.4 };
         function g3dCameraFront() {
             g3d.camera.position.set(0, g3d.camDist * 0.2, g3d.camDist);
             g3d.camera.lookAt(0, 0, 0);
         }
         function g3dPlayIntro(onDone) {
-            g3d.intro = { active: true, t: 0, landed: false, onDone: onDone || null };
+            g3d.intro = { active: true, t: -G3D_INTRO.shipWait, landed: false, onDone: onDone || null };
             g3d.yaw = 0; g3d.hop.active = false; g3d.spinK = 0;
-            g3d.introY = g3d.viewH * 0.5 + 1.8;                 // 画面の上端より外側から開始
+            g3d.introY = 2.5;                                   // 船の甲板付近から落下開始
             g3d.introSX = 1; g3d.introSY = 1; g3d.introShadow = 0;
             g3dCameraFront();
             g3dApplyTransform(0);
@@ -5195,8 +5219,13 @@
             it.t += dt;
             const t = it.t, dropEnd = D.drop + D.land, orbitEnd = dropEnd + D.orbit;
             g3d.yaw = 0;                                         // 演出中は正面向きのまま
-            if (t < D.drop) {                                    // 自由落下(だんだん加速)
-                const p = t / D.drop, startY = g3d.viewH * 0.5 + 1.8;
+            if (t < 0) {                                          // 船が姿を見せる時間。箱は船の上で待機
+                g3d.introY = 2.5;
+                g3d.introSX = 1; g3d.introSY = 1; g3d.introShadow = 0;
+                g3dCameraFront();
+                return;
+            } else if (t < D.drop) {                              // 船から宝箱が自由落下(だんだん加速)
+                const p = t / D.drop, startY = 2.5;
                 g3d.introY = startY * (1 - p * p);
                 g3d.introSY = 1 + 0.07 * p * p; g3d.introSX = 1 - 0.035 * p * p;   // 落下中は少し縦に伸びる
                 g3d.introShadow = p * p;
@@ -5371,6 +5400,36 @@
         let gachaSequenceTimers = [];
         let gachaSession = null;
         let gachaToken = 0;
+        let gachaFireFrame = null;
+        let gachaFireParticles = [];
+
+        function stopGachaFire() {
+            if (gachaFireFrame) cancelAnimationFrame(gachaFireFrame);
+            gachaFireFrame = null; gachaFireParticles = [];
+            const c = gachaEl('gacha-fire-canvas');
+            if (c) { c.classList.remove('active'); const x = c.getContext('2d'); if (x) x.clearRect(0, 0, c.width, c.height); }
+        }
+        function startGachaFire() {
+            const c = gachaEl('gacha-fire-canvas');
+            if (!c) return;
+            const parent = c.parentElement || document.body;
+            const resize = () => { const d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.max(1, Math.floor(parent.clientWidth * d)); c.height = Math.max(1, Math.floor(parent.clientHeight * d)); };
+            resize(); c.classList.add('active');
+            const ctx = c.getContext('2d');
+            gachaFireParticles = [];
+            const spawn = () => {
+                const w = c.clientWidth || 400, h = c.clientHeight || 700;
+                for (let i = 0; i < 7; i++) gachaFireParticles.push({ x: w * (0.5 + (Math.random() - 0.5) * 0.62), y: h * (0.69 + Math.random() * 0.13), vx: (Math.random() - 0.5) * 1.8, vy: -(2.3 + Math.random() * 4.2), life: 0.7 + Math.random() * 0.7, age: 0, size: 7 + Math.random() * 18, hue: Math.random() < 0.35 ? 8 : 24 });
+            };
+            let last = performance.now();
+            const loop = now => {
+                const dt = Math.min(0.04, (now - last) / 1000); last = now;
+                const d = Math.min(window.devicePixelRatio || 1, 2); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, c.clientWidth, c.clientHeight); spawn();
+                gachaFireParticles = gachaFireParticles.filter(p => { p.age += dt; p.x += p.vx; p.y += p.vy; p.vy += 0.035; const a = Math.max(0, 1 - p.age / p.life); if (a <= 0) return false; const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size); grad.addColorStop(0, `rgba(255,245,190,${a})`); grad.addColorStop(0.22, `rgba(255,90,20,${a})`); grad.addColorStop(1, `rgba(180,0,0,0)`); ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); return true; });
+                gachaFireFrame = requestAnimationFrame(loop);
+            };
+            gachaFireFrame = requestAnimationFrame(loop);
+        }
 
         function clearGachaTimers() {
             gachaSequenceTimers.forEach(t => clearTimeout(t));
@@ -5384,17 +5443,19 @@
             gachaEl('gacha-item').classList.remove('gacha-item-ssr', 'gacha-card-rise');
             gachaEl('gacha-god-rays').classList.remove('active');
             gachaEl('gacha-flash').classList.remove('gacha-flash-pop');
+            stopGachaFire();
             gachaEl('gacha-multi-grid').innerHTML = '';
             gachaEl('gacha3d-canvas').style.visibility = 'hidden';
             gachaEl('gacha-box').classList.remove('gacha-box-drop', 'gacha-box-shake');
         }
 
         // 1) ガチャ実行 → 2) 専用の演出画面に切り替え、3Dの箱を中央に表示 → 3) 回転+ピョコピョコ、「開ける」ボタン待ち
-        function startGachaSequence(topItem, allItems) {
+        function startGachaSequence(topItem, allItems, banner = 'normal') {
             clearGachaTimers();
             const token = ++gachaToken;
             const maxRarity = allItems.reduce((m, it) => Math.max(m, it.rarity), 1);
-            gachaSession = { items: allItems, idx: 0, phase: 'loading', fallback: false, maxRarity, lastRevealAt: 0 };
+            const ketchupHit = allItems.some(it => it.isKetchup || (banner === 'ketchup' && KETCHUP_GACHA_ITEMS.some(k => k.name === it.name)));
+            gachaSession = { items: allItems, idx: 0, phase: 'loading', fallback: false, maxRarity, ketchupHit, banner: banner || 'normal', lastRevealAt: 0 };
 
             gachaResetUI();
             gachaEl('gacha-overlay').style.display = 'flex';
@@ -5419,6 +5480,8 @@
                         cv.style.visibility = 'visible';
                         g3dInit(cv);
                         g3dShow('closed');
+                        if (gachaSession.banner === 'ketchup') g3dShowShip('ship', true);
+                        else g3dShowShip('ship', false);
                         gachaSession.phase = 'intro';                // オープニング中は「開ける」を出さない
                         g3d.onLand = () => {                           // 着地の衝撃(効果音+画面の揺れ)
                             playSound('hit');
@@ -5471,6 +5534,14 @@
                 const appEl = document.getElementById('app-container');
                 appEl.classList.add('epic-shake-once');
                 gachaSequenceTimers.push(setTimeout(() => appEl.classList.remove('epic-shake-once'), 600));
+            }
+            if (s.ketchupHit && s.banner === 'ketchup') {
+                if (!s.fallback && g3d.models.kingShip) {
+                    g3dShowShip('king', true);
+                    if (g3d.shipPivot) { g3d.shipPivot.scale.set(0.88, 0.88, 0.88); g3d.shipPivot.rotation.y = -0.35; }
+                }
+                startGachaFire();
+                gachaSequenceTimers.push(setTimeout(() => playSound('legendary'), 180));
             }
             if (!s.fallback) g3dOpenBox(); else gachaEl('gacha-box').classList.add('hidden');
 
