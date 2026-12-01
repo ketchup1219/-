@@ -360,11 +360,15 @@
         @keyframes storyBoxIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
         .story-text-fade { animation: storyTextFade 0.25s ease-out; }
         @keyframes storyTextFade { from { opacity: 0; } to { opacity: 1; } }
+        .story-avatar-full { display: block; width: min(100%, 15rem); height: min(30vh, 15rem); object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.65)); }
+        .story-avatar-full-emoji { display: flex; width: min(100%, 15rem); height: min(30vh, 15rem); align-items: center; justify-content: center; font-size: 7rem; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.65)); }
         .zukan-icon { width: 4.5rem; height: 4.5rem; display: flex; align-items: center; justify-content: center; }
         .zukan-icon img { width: 100%; height: 100%; object-fit: contain; }
         .zukan-icon.silhouette { filter: grayscale(1) brightness(0) opacity(0.58); }
         .zukan-card { min-height: 8.5rem; transition: transform 0.12s ease, border-color 0.15s ease, filter 0.15s ease; }
         .zukan-card:active { transform: scale(0.94); filter: brightness(1.18); }
+        .zukan-burst-particle { position: fixed; z-index: 1200; width: 7px; height: 7px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #dcfce7 0%, #4ade80 45%, #16a34a 100%); box-shadow: 0 0 9px rgba(74, 222, 128, 0.95); animation: zukanBurst 0.7s cubic-bezier(.16,.8,.3,1) forwards; }
+        @keyframes zukanBurst { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) scale(0.15); } }
         .zukan-tab.active { background: rgba(14, 116, 144, 0.65); color: #cffafe; border-color: rgba(34, 211, 238, 0.65); }
         .zukan-music-playing { border-color: rgba(250, 204, 21, 0.8) !important; box-shadow: 0 0 16px rgba(250, 204, 21, 0.35); }
         #content-zukan { height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; }
@@ -747,9 +751,20 @@
                             <div class="absolute bottom-2 left-3"><h3 class="font-black text-lg text-white drop-shadow">通常ガチャ</h3><p class="text-[10px] font-bold text-pink-300">👑 こころ 出現率UP!</p></div>
                         </div>
                         <div class="bg-slate-950/90 p-3 backdrop-blur-md flex justify-around gap-1">
-                            <button id="daily-free-gacha-btn" onclick="playFreeGacha()" class="btn-gacha py-2 px-3 rounded-xl font-black text-xs flex flex-col items-center"><span>無料1連</span><span id="daily-free-gacha-status" class="text-[8px] text-pink-100 font-mono">本日あと1回</span></button>
-                            <button onclick="playGacha(1)" class="btn-gold py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-amber-900 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×3</span></button>
-                            <button onclick="playGacha(10)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×30</span></button>
+                            <button id="daily-free-gacha-btn" onclick="requestGachaPull(1, true)" class="btn-gacha py-2 px-3 rounded-xl font-black text-xs flex flex-col items-center"><span>無料1連</span><span id="daily-free-gacha-status" class="text-[8px] text-pink-100 font-mono">本日あと1回</span></button>
+                            <button onclick="requestGachaPull(1)" class="btn-gold py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-amber-900 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×3</span></button>
+                            <button onclick="requestGachaPull(10)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×30</span></button>
+                        </div>
+                    </div>
+                    <div class="panel p-0 mb-4 overflow-hidden border-red-500/40 relative shadow-[0_0_20px_rgba(239,68,68,0.25)]">
+                        <div class="bg-gradient-to-br from-red-700 via-red-500 to-orange-400 h-44 relative">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+                            <div class="absolute top-4 right-5 text-6xl drop-shadow-[0_0_12px_rgba(254,242,242,0.7)]">🍅</div>
+                            <div class="absolute bottom-2 left-3"><h3 class="font-black text-lg text-white drop-shadow">ケチャップガチャ</h3><p class="text-[10px] font-bold text-red-100">🍅 真っ赤なアイテムが登場！</p></div>
+                        </div>
+                        <div class="bg-slate-950/90 p-3 backdrop-blur-md flex justify-around gap-1">
+                            <button onclick="requestGachaPull(1)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×3</span></button>
+                            <button onclick="requestGachaPull(10)" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>10連引く</span><span class="text-[8px] text-pink-100 font-mono"><img src="草核.png" alt="草核" class="icon-ticket"> 草核×30</span></button>
                         </div>
                     </div>
                 </div>
@@ -992,6 +1007,16 @@
                     <button type="button" onclick="closeModal('modal-gacha-rates')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
+            <div id="modal-gacha-confirm" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-6 text-center border-pink-500/50">
+                    <h3 class="text-base font-black text-pink-300 mb-3">ガチャ確認</h3>
+                    <p id="gacha-confirm-text" class="text-sm font-black text-white mb-5">本当に1連回しますか？</p>
+                    <div class="flex space-x-2">
+                        <button onclick="confirmGachaPull()" class="flex-1 panel py-2 rounded font-black text-xs bg-pink-900/50 text-pink-200 border-pink-500">はい</button>
+                        <button onclick="cancelGachaPull()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                    </div>
+                </div>
+            </div>
             <div id="modal-post" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-4 border-yellow-500/50 max-h-[80vh] flex flex-col">
                     <h3 class="text-base font-black text-yellow-300 mb-1 tracking-widest text-center border-b border-yellow-500/30 pb-2 flex items-center justify-center"><span class="text-xl mr-2">📬</span>POST</h3>
@@ -1085,10 +1110,10 @@
                 <button onclick="exitStoryMode()" class="text-[10px] font-black text-slate-300 bg-black/70 px-3 py-1.5 rounded-full border border-white/20 backdrop-blur-md">✕ 閉じる</button>
             </div>
             <div id="story-textbox-area" onclick="advanceStory()" class="absolute bottom-0 left-0 right-0 p-3 z-20 cursor-pointer">
-                <div class="panel p-4 border-amber-500/40 relative story-textbox flex gap-3 items-start">
-                    <div id="story-avatar-wrap" class="flex-shrink-0 hidden">
-                        <img id="story-avatar-img" src="" alt="" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400/60 bg-black/50 hidden">
-                        <div id="story-avatar-emoji" class="w-12 h-12 rounded-full flex items-center justify-center text-2xl border-2 border-amber-400/60 bg-black/50 hidden"></div>
+                <div class="panel p-4 border-amber-500/40 relative story-textbox flex flex-col items-stretch">
+                    <div id="story-avatar-wrap" class="w-full flex justify-center hidden mb-2">
+                        <img id="story-avatar-img" src="" alt="" class="story-avatar-full hidden">
+                        <div id="story-avatar-emoji" class="story-avatar-full-emoji hidden"></div>
                     </div>
                     <div class="flex-1 min-w-0">
                         <div id="story-speaker" class="text-xs font-black text-amber-300 mb-1.5"></div>
@@ -1113,8 +1138,8 @@
                 <p id="element-confirm-text" class="text-sm font-black text-white mb-1">元素に変更しますか？</p>
                 <p class="text-[10px] text-slate-400 mb-5">元素転生の巻物を1個消費します</p>
                 <div class="flex space-x-2">
-                    <button onclick="cancelElementChange()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                     <button onclick="confirmElementChange()" class="flex-1 panel py-2 rounded font-black text-xs bg-purple-900/50 text-purple-200 border-purple-500">はい</button>
+                    <button onclick="cancelElementChange()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1124,8 +1149,8 @@
                 <h3 class="text-base font-black text-sky-300 mb-3 flex items-center justify-center"><img src="ハブボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">HUB</h3>
                 <p class="text-sm font-black text-white mb-5">ハブに移動しますか？</p>
                 <div class="flex space-x-2">
-                    <button onclick="closeModal('modal-hub')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                     <button onclick="goToHub()" class="flex-1 panel py-2 rounded font-black text-xs bg-sky-900/50 text-sky-200 border-sky-500">はい</button>
+                    <button onclick="closeModal('modal-hub')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1341,6 +1366,7 @@
             badges: { owned: ['beginner'], equipped: [] },
             plaza: { level: 1, lastUpdateTime: Date.now(), assignedChar: null },
             items: { reincarnationScroll: 0, lastScrollMonth: '' },
+            zukanRewardsClaimed: [],
             dailyQuest: { date: '', counts: { coin: 0, fossil: 0, xp: 0, core: 0 } },
             gachaDailyFreeDate: '',
             elementProgress: {
@@ -1449,6 +1475,7 @@
         ];
 
         const EQUIPMENT_TYPES = ['weapon', 'sub', 'head', 'bodyUp', 'bodyDown', 'accessory', 'pillow'];
+        const GACHA_EQUIPMENT_TYPES = EQUIPMENT_TYPES.filter(type => type !== 'pillow');
         let equipmentIdSequence = 0;
 
         function equipmentNumber(value, fallback = 0) {
@@ -2350,8 +2377,8 @@
         ];
 
         const FRIEND_POOL = [
-            { id: 'fr_nabi', name: 'ナビー', icon: '🧝‍♀️', comment: 'ナビゲーターやってます！', code: '7272-7272' },
-            { id: 'fr_adomin', name: 'Adomin', icon: '🧔', comment: '運営様です！', code: '0000-0000' }
+            { id: 'fr_nabi', name: 'ナビー', icon: '', iconImage: 'ナビゲーターアイコン.png', comment: 'ナビゲーターやってます！', code: '7272-7272' },
+            { id: 'fr_adomin', name: 'Adomin', icon: '', iconImage: 'Adomin.png', comment: '運営様です！', code: '0000-0000' }
         ];
 
         // 称号(実績ミッション達成で入手・装備でステータス上昇)
@@ -2633,9 +2660,45 @@
             const moreButton = visibleCatalog.length < catalog.length ? `<button onclick="showMoreZukan()" class="w-full panel py-2.5 mt-3 text-[10px] font-black text-sky-200 border-sky-500/40">もっと見る（残り${catalog.length - visibleCatalog.length}件）</button>` : '';
             container.innerHTML = `<div class="panel p-2.5 mb-3 border-sky-500/30 flex justify-between items-center"><span class="text-[10px] text-sky-200 font-black">${eqTypeNames[type]}図鑑</span><span class="text-[10px] text-slate-300 font-mono">${ownedCount} / ${catalog.length} 発見　表示 ${visibleCatalog.length}件</span></div><div class="grid grid-cols-3 gap-2">${visibleCatalog.map(item => {
                 const owned = ownedNames.has(item.name);
+                const rewardKey = `${type}:${item.name}`;
+                const rewardClaimed = state.zukanRewardsClaimed.includes(rewardKey);
                 const icon = getItemIcon(item);
-                return `<div class="zukan-card panel p-2 flex flex-col items-center justify-center text-center border-${owned ? 'sky' : 'slate'}-500/30 ${owned ? '' : 'opacity-80'}"><div class="zukan-icon ${owned ? '' : 'silhouette'}">${icon}</div><div class="text-[8px] font-black ${owned ? 'text-white' : 'text-slate-500'} mt-1 leading-tight">${owned ? item.name : '？？？？？？'}</div><div class="text-[8px] text-amber-300 mt-0.5">${'★'.repeat(item.rarity)}</div></div>`;
+                const claimAction = owned && !rewardClaimed ? ` onclick='claimZukanReward(${JSON.stringify(type)}, ${JSON.stringify(item.name)}, ${item.rarity}, this)'` : '';
+                const rewardLabel = owned ? (rewardClaimed ? '受け取り済み' : `タップで草核+${item.rarity}`) : '';
+                return `<div class="zukan-card panel p-2 flex flex-col items-center justify-center text-center border-${owned ? 'sky' : 'slate'}-500/30 ${owned ? '' : 'opacity-80'}${owned && !rewardClaimed ? ' cursor-pointer' : ''}"${claimAction}><div class="zukan-icon ${owned ? '' : 'silhouette'}">${icon}</div><div class="text-[8px] font-black ${owned ? 'text-white' : 'text-slate-500'} mt-1 leading-tight">${owned ? item.name : '？？？？？？'}</div><div class="text-[8px] text-amber-300 mt-0.5">${'★'.repeat(item.rarity)}</div>${rewardLabel ? `<div class="text-[7px] ${rewardClaimed ? 'text-slate-400' : 'text-fuchsia-300'} mt-1 font-black">${rewardLabel}</div>` : ''}</div>`;
             }).join('')}</div>${moreButton}`;
+        }
+
+        function playZukanRewardEffect(card) {
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            for (let i = 0; i < 18; i++) {
+                const particle = document.createElement('span');
+                const angle = (Math.PI * 2 * i / 18) + (Math.random() - 0.5) * 0.25;
+                const distance = 42 + Math.random() * 38;
+                particle.className = 'zukan-burst-particle';
+                particle.style.left = `${centerX}px`;
+                particle.style.top = `${centerY}px`;
+                particle.style.setProperty('--burst-x', `${Math.cos(angle) * distance}px`);
+                particle.style.setProperty('--burst-y', `${Math.sin(angle) * distance}px`);
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 760);
+            }
+        }
+
+        function claimZukanReward(type, name, rarity, card) {
+            const rewardKey = `${type}:${name}`;
+            if (state.zukanRewardsClaimed.includes(rewardKey)) return showToast('この図鑑報酬は受け取り済みです', true);
+            if (!inventory.some(item => item.type === type && item.name === name)) return showToast('その装備はまだ未発見です', true);
+            playZukanRewardEffect(card);
+            state.zukanRewardsClaimed.push(rewardKey);
+            state.player.gachaTickets += Math.max(1, Number(rarity) || 1);
+            updateResources();
+            saveGame();
+            renderZukan(type);
+            showToast(`図鑑報酬を受け取った！ 草核+${rarity}`);
         }
 
         function renderZukanMusic() {
@@ -2870,6 +2933,7 @@
             if (k.badges) state.badges = { owned: ['beginner'], equipped: [], ...state.badges, ...k.badges };
             if (k.plaza) state.plaza = { ...state.plaza, ...k.plaza };
             if (k.items) state.items = { ...state.items, ...k.items };
+            if (Array.isArray(k.zukanRewardsClaimed)) state.zukanRewardsClaimed = k.zukanRewardsClaimed;
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.gachaDailyFreeDate !== undefined) state.gachaDailyFreeDate = k.gachaDailyFreeDate || '';
             if (k.elementProgress) state.elementProgress = { ...state.elementProgress, ...k.elementProgress };
@@ -2931,6 +2995,7 @@
                 missions: state.missions,
                 plaza: state.plaza,
                 items: state.items,
+                zukanRewardsClaimed: state.zukanRewardsClaimed,
                 dailyQuest: state.dailyQuest,
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 recruitedChars: state.recruitedChars,
@@ -3209,6 +3274,7 @@
             updateGachaBgmVolume();
             updateStoryBgmVolume();
             updateHomeBgmVolume();
+            updateBattleBgmVolume();
             if(!isAudioInitialized || !synth) return;
             // 効果音音量 (0-100) を -40dB(無音に近い)〜0dB のレンジへ変換
             const se = Math.max(0, Math.min(100, state.settings.seVolume ?? 70));
@@ -3862,6 +3928,8 @@
         // ==== ストーリー中の戦闘 (物語の途中で実際にバトルする) ====
         function startStoryBattle(enemyDef) {
             playSound('decide');
+            stopStoryBgm(true);
+            startBattleBgm();
             const pStats = getPlayerTotalStats();
             battleState.party = [
                 {
@@ -3875,7 +3943,7 @@
                     ]
                 }
             ];
-            battleState.enemy = { ...enemyDef, maxHp: enemyDef.hp, ct: 0, isCharging: false };
+            battleState.enemy = { ...enemyDef, hp: enemyDef.hp * 3, maxHp: enemyDef.hp * 3, atk: enemyDef.atk * 3, ct: 0, isCharging: false };
             battleState.stageName = 'ストーリーバトル';
             battleState.rewardMult = 0;
             battleState.isBattling = true;
@@ -4262,8 +4330,8 @@
         function renderGachaRates() {
             const container = document.getElementById('gacha-rate-list');
             if (!container) return;
-            const typeRate = 1 / EQUIPMENT_TYPES.length;
-            container.innerHTML = EQUIPMENT_TYPES.map(type => {
+            const typeRate = 1 / GACHA_EQUIPMENT_TYPES.length;
+            container.innerHTML = GACHA_EQUIPMENT_TYPES.map(type => {
                 const rarityRows = [5, 4, 3, 2, 1].map(rarity => {
                     const pool = getGachaRatePool(type, rarity);
                     const itemRate = GACHA_RARITY_RATES[rarity] * typeRate / pool.length;
@@ -4294,6 +4362,39 @@
             status.innerText = available ? '本日あと1回' : '本日分利用済み';
         }
 
+        let pendingGachaPull = null;
+
+        function requestGachaPull(count, isFree = false) {
+            if (isFree && !isDailyFreeGachaAvailable()) {
+                playSound('error');
+                showToast('無料ガチャは本日分を利用済みです', true);
+                updateDailyFreeGachaButton();
+                return;
+            }
+            const cost = count * 3;
+            if (!isFree && state.player.gachaTickets < cost) {
+                showToast('草核が不足しています', true);
+                return;
+            }
+            pendingGachaPull = { count, isFree };
+            document.getElementById('gacha-confirm-text').innerText = `本当に${count}連回しますか？`;
+            playSound('tap');
+            openModal('modal-gacha-confirm');
+        }
+
+        function confirmGachaPull() {
+            const request = pendingGachaPull;
+            pendingGachaPull = null;
+            closeModal('modal-gacha-confirm');
+            if (!request) return;
+            playGacha(request.count, request.isFree);
+        }
+
+        function cancelGachaPull() {
+            pendingGachaPull = null;
+            closeModal('modal-gacha-confirm');
+        }
+
         function playFreeGacha() {
             if (!isDailyFreeGachaAvailable()) {
                 playSound('error');
@@ -4301,7 +4402,7 @@
                 updateDailyFreeGachaButton();
                 return;
             }
-            playGacha(1, true);
+            requestGachaPull(1, true);
         }
 
         function playGacha(count, isFree = false) {
@@ -4319,7 +4420,7 @@
 
             const pulledItems = [];
             const names = GACHA_FALLBACK_NAMES;
-            const types = ["weapon", "sub", "head", "bodyUp", "bodyDown", "accessory", "pillow"];
+            const types = GACHA_EQUIPMENT_TYPES;
 
             for (let i = 0; i < count; i++) {
                 const roll = Math.random();
@@ -4752,6 +4853,40 @@
         }
         function updateStoryBgmVolume() {
             if (storyBgm && !storyBgm._fading) storyBgm.volume = gachaBgmVolume();
+        }
+
+        // ==== 戦闘BGM・クエストクリア音声 ====
+        const BATTLE_BGM_URL = '戦闘BGM.mp3';
+        const CLEAR_SE_URL = 'クリア音.mp3';
+        let battleBgm = null;
+        function startBattleBgm() {
+            stopBattleBgm(true);
+            try {
+                const a = new Audio(BATTLE_BGM_URL);
+                a.loop = true; a.volume = 0;
+                battleBgm = a;
+                const p = a.play();
+                if (p && p.catch) p.catch(() => {});
+                fadeGachaBgm(a, gachaBgmVolume(), 500);
+            } catch (e) { battleBgm = null; }
+        }
+        function stopBattleBgm(immediate) {
+            const a = battleBgm;
+            if (!a) return;
+            battleBgm = null;
+            if (immediate) { clearInterval(a._fade); try { a.pause(); } catch (e) {} return; }
+            fadeGachaBgm(a, 0, 400, () => { try { a.pause(); } catch (e) {} });
+        }
+        function updateBattleBgmVolume() {
+            if (battleBgm && !battleBgm._fading) battleBgm.volume = gachaBgmVolume();
+        }
+        function playClearSound() {
+            try {
+                const a = new Audio(CLEAR_SE_URL);
+                a.volume = gachaBgmVolume();
+                const p = a.play();
+                if (p && p.catch) p.catch(() => {});
+            } catch (e) {}
         }
 
         // ==== ガチャ演出: 3D箱 → 開封 → 1つずつ結果発表 → 一覧 ====
@@ -5517,16 +5652,19 @@
             if(state.friends.length === 0) {
                 listEl.innerHTML = `<div class="text-center text-[10px] text-slate-400 py-6">フレンドがいません。「フレンドになる」からフレンドコードで探してみよう！</div>`;
             } else {
-                listEl.innerHTML = state.friends.map(f => `
+                listEl.innerHTML = state.friends.map(f => {
+                    const iconImage = f.iconImage || (f.id === 'fr_adomin' ? 'Adomin.png' : (f.id === 'fr_nabi' ? 'ナビゲーターアイコン.png' : ''));
+                    return `
                     <div class="panel p-2 flex items-center">
-                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-pink-500/50">${f.icon}</div>
+                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-pink-500/50">${iconImage ? `<img src="${iconImage}" alt="${f.name}" class="w-full h-full rounded-xl object-contain" onerror="this.replaceWith(document.createTextNode('👤'))">` : (f.icon || '👤')}</div>
                         <div class="flex-1 text-left">
                             <div class="text-xs font-bold text-white">${f.name}</div>
                             <div class="text-[9px] text-slate-400 truncate">${f.comment}</div>
                         </div>
                         <button onclick="removeFriend('${f.id}')" class="text-[9px] font-bold text-rose-400 bg-rose-950/50 border border-rose-500/40 px-2 py-1 rounded-lg">解除</button>
                     </div>
-                `).join('');
+                `;
+                }).join('');
             }
 
             document.getElementById('my-friend-code').innerText = state.player.friendCode || '----';
@@ -5930,8 +6068,9 @@
             if (helperSelection.type === 'friend' && helperSelection.friendId) {
                 const f = state.friends.find(x => x.id === helperSelection.friendId);
                 if (f) {
+                    const friendIconImage = f.iconImage || (f.id === 'fr_adomin' ? 'Adomin.png' : (f.id === 'fr_nabi' ? 'ナビゲーターアイコン.png' : ''));
                     battleState.party.push({
-                        id: 'helper_friend', name: `${f.name}(F)`, icon: f.icon,
+                        id: 'helper_friend', name: `${f.name}(F)`, icon: f.icon, iconImage: friendIconImage,
                         hp: 400, maxHp: 400, atk: 100, def: 40, spd: 0.9,
                         isGuard: false, ct: 0,
                         skills: ['friend_ult', 'guard'].map(sId => ({ ...SKILL_DB[sId], currentCt: 0 }))
@@ -5953,9 +6092,9 @@
             battleState.enemy = {
                 name: isBoss ? 'ドラゴン' : 'モンスター',
                 icon: isBoss ? '🐉' : (Math.random()>0.5?'👹':'👾'),
-                hp: isBoss ? 2500 : 800,
-                maxHp: isBoss ? 2500 : 800,
-                atk: isBoss ? 100 : 40,
+                hp: isBoss ? 7500 : 2400,
+                maxHp: isBoss ? 7500 : 2400,
+                atk: isBoss ? 300 : 120,
                 spd: isBoss ? 0.7 : 0.9,
                 ct: 0,
                 isCharging: false
@@ -5971,6 +6110,7 @@
             document.getElementById('enemy-sprite').innerText = battleState.enemy.icon;
             document.getElementById('battle-log').classList.remove('show');
             
+            startBattleBgm();
             switchLayer('view-battle');
             buildBattleUI();
             
@@ -6247,6 +6387,8 @@
             if(!battleState.isBattling) return;
             battleState.isBattling = false;
             cancelAnimationFrame(battleState.animationFrameId);
+            stopBattleBgm();
+            playClearSound();
             playSound('win');
 
             if (battleState.isStoryBattle) {
@@ -6307,6 +6449,7 @@
             if(!battleState.isBattling) return;
             battleState.isBattling = false;
             cancelAnimationFrame(battleState.animationFrameId);
+            stopBattleBgm();
             playSound('error');
 
             if (battleState.isStoryBattle) {
@@ -6368,6 +6511,7 @@
             closeModal('modal-confirm');
             battleState.isBattling = false;
             cancelAnimationFrame(battleState.animationFrameId);
+            stopBattleBgm();
             playSound('error');
 
             if (battleState.isStoryBattle) {
