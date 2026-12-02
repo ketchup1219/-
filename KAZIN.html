@@ -388,6 +388,8 @@
         #equip-list-container .equip-generated-icon { width: 3.5rem; height: 3.5rem; }
         #equip-list-container > div:not(button) > div:first-child > span:first-child { font-size: 2.5rem; line-height: 1; }
         #equip-view-top [id^="eq-top-icon-"] .equip-generated-icon { width: 3.75rem; height: 3.75rem; }
+        .exchange-item-icon { width: 4.25rem; height: 4.25rem; flex-shrink: 0; }
+        .exchange-item-icon img { width: 4.25rem !important; height: 4.25rem !important; }
         #equip-view-top [id^="eq-top-icon-"] { font-size: 3.75rem; line-height: 1; }
 
         .dmg-popup {
@@ -944,12 +946,53 @@
                         <button onclick="codeKeypadInput('9')" class="keypad-btn">9</button>
                     </div>
                     <div class="grid grid-cols-3 gap-3 px-2 mb-4">
-                        <div></div>
-                        <button onclick="codeKeypadInput('0')" class="keypad-btn">0</button>
                         <button onclick="codeKeypadDelete()" class="keypad-btn-del">×</button>
+                        <button onclick="codeKeypadInput('0')" class="keypad-btn">0</button>
+                        <button onclick="submitCode()" class="keypad-btn">決定</button>
                     </div>
 
                     <button onclick="closeModal('modal-code')" class="w-full panel py-2 text-xs font-bold text-slate-300">閉じる</button>
+                </div>
+            </div>
+            <div id="modal-admin-panel" class="modal absolute inset-0 bg-black/95 z-[260] flex-col items-center justify-start pt-8 px-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-4 border-rose-500/70 max-h-[90vh] overflow-y-auto">
+                    <h3 class="text-base font-black text-rose-300 text-center mb-1">ADMIN PANEL</h3>
+                    <p class="text-[9px] text-rose-200/80 text-center mb-4">管理者用報酬・クエスト操作</p>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <label class="text-[9px] text-slate-300">草コイン<input id="admin-coins" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">草核<input id="admin-cores" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">草ジュエル<input id="admin-jewels" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">草の化石<input id="admin-materials" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">転生の巻物<input id="admin-scrolls" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">こころの欠片<input id="admin-heart-fragments" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">一人称変更権<input id="admin-first-person-tickets" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300">オリジナル変更権<input id="admin-original-first-person-tickets" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[9px] text-slate-300 col-span-2">冒険経験値<input id="admin-adventure-exp" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 mb-3">
+                        <div class="text-[10px] font-black text-amber-300 mb-2">装備を付与</div>
+                        <select id="admin-equipment-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white mb-2"></select>
+                        <label class="text-[9px] text-slate-300 block">個数<input id="admin-equipment-count" type="number" min="0" value="1" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 mb-3">
+                        <div class="text-[10px] font-black text-fuchsia-300 mb-2">所持装備を強化・合体</div>
+                        <select id="admin-owned-equipment-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white mb-2"></select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="admin-equipment-action" class="bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white">
+                                <option value="enhance">強化（進化）</option>
+                                <option value="fusion">合体</option>
+                            </select>
+                            <input id="admin-equipment-action-count" type="number" min="0" value="1" class="bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white" placeholder="回数">
+                        </div>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 mb-3">
+                        <div class="text-[10px] font-black text-cyan-300 mb-2">冒険クエストをクリア</div>
+                        <select id="admin-quest-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"></select>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="closeModal('modal-admin-panel')" class="flex-1 panel py-2.5 rounded-xl font-bold text-xs text-slate-300">閉じる</button>
+                        <button onclick="applyAdminPanel()" class="flex-1 bg-rose-700 border border-rose-300 py-2.5 rounded-xl font-black text-xs text-white">実行</button>
+                    </div>
                 </div>
             </div>
             <div id="modal-reincarnate" class="modal absolute inset-0 bg-black/80 z-50 flex-col items-center justify-center p-4 backdrop-blur-md">
@@ -3972,7 +4015,7 @@
                 const affordable = owned >= item.cost && !monthlyLocked;
                 return `
                     <div class="panel p-3 flex items-center ${affordable ? 'border-amber-400/40' : 'opacity-70'}">
-                        <div class="text-2xl mr-3">${item.icon}</div>
+                        <div class="exchange-item-icon mr-3 flex items-center justify-center text-5xl leading-none">${item.icon}</div>
                         <div class="flex-1 text-left">
                             <div class="text-xs font-black text-white">${item.name}</div>
                             <div class="text-[9px] text-slate-400">${item.desc}${monthlyLocked ? ' (今月は交換済み)' : ''}</div>
@@ -4550,6 +4593,14 @@
                 const matches = style.textContent.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g);
                 for (const match of matches) urls.add(match[1]);
             });
+            // 交換所の一覧は画面を開いたときにHTML生成されるため、
+            // 商品アイコンもロード画面で先に読み込んでおく。
+            if (typeof EXCHANGE_ITEMS !== 'undefined') {
+                Object.values(EXCHANGE_ITEMS).flat().forEach(item => {
+                    const match = String(item.icon || '').match(/src=["']([^"']+)["']/i);
+                    if (match) urls.add(match[1]);
+                });
+            }
             return [...urls].filter(src => src && !src.startsWith('data:') && !src.startsWith('blob:'));
         }
 
@@ -6738,11 +6789,13 @@
 
         let codeLockInterval = null;
         let codeDigits = '';
-        const CODE_MAX_LEN = 6;
+        const CODE_MAX_LEN = 8;
         const CODE_REWARDS = {
+            '1219': { grassJewels: 30 },
             '100000': { coins: 10000, gachaTickets: 30 },
             '999999': { coins: 10000, gachaTickets: 30 }
         };
+        const ADMIN_CODE = '00121900';
 
         function renderCodeDots() {
             const container = document.getElementById('code-dots');
@@ -6758,7 +6811,8 @@
             playSound('tap');
             codeDigits += digit;
             renderCodeDots();
-            if (codeDigits.length === CODE_MAX_LEN) {
+            const hasLongerCode = [ADMIN_CODE, ...Object.keys(CODE_REWARDS)].some(code => code.startsWith(codeDigits) && code.length > codeDigits.length);
+            if (codeDigits === ADMIN_CODE || CODE_REWARDS[codeDigits] || (!hasLongerCode && codeDigits.length >= 6)) {
                 submitCode();
             }
         }
@@ -6797,6 +6851,19 @@
 
             const code = codeDigits;
             const errEl = document.getElementById('code-error-msg');
+            if (!code) {
+                errEl.innerText = 'コードを入力してください';
+                return;
+            }
+
+            if (code === ADMIN_CODE) {
+                state.codePanel.fails = 0;
+                codeDigits = '';
+                renderCodeDots();
+                closeModal('modal-code');
+                openAdminPanel();
+                return;
+            }
 
             state.codePanel.usedCodes = state.codePanel.usedCodes || [];
             if (state.codePanel.usedCodes.includes(code)) {
@@ -6830,6 +6897,116 @@
                 playSound('error');
                 saveGame();
             }
+        }
+
+        let adminEquipmentChoices = [];
+        let adminOwnedEquipmentChoices = [];
+
+        function adminNumber(id) {
+            const value = Number(document.getElementById(id)?.value || 0);
+            return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+        }
+
+        function openAdminPanel() {
+            const equipmentSelect = document.getElementById('admin-equipment-select');
+            const questSelect = document.getElementById('admin-quest-select');
+            if (!equipmentSelect || !questSelect) return;
+
+            const choices = [];
+            const seen = new Set();
+            inventory.forEach(item => {
+                const key = `${item.type}:${item.name}`;
+                if (!seen.has(key)) { seen.add(key); choices.push({ source: item, label: `${item.name}（${eqTypeNames[item.type] || item.type}）` }); }
+            });
+            KETCHUP_GACHA_ITEMS.forEach(item => {
+                const key = `${item.type}:${item.name}`;
+                if (!seen.has(key)) { seen.add(key); choices.push({ source: { ...item }, label: `${item.name}（限定）` }); }
+            });
+            adminEquipmentChoices = choices;
+            equipmentSelect.innerHTML = '<option value="-1">装備を選択しない</option>' + (choices.length
+                ? choices.map((choice, index) => `<option value="${index}">${choice.label}</option>`).join('')
+                : '<option value="-1">装備がありません</option>');
+
+            const ownedSelect = document.getElementById('admin-owned-equipment-select');
+            adminOwnedEquipmentChoices = inventory.map(item => item);
+            if (ownedSelect) {
+                ownedSelect.innerHTML = '<option value="-1">装備を選択しない</option>' + adminOwnedEquipmentChoices.map((item, index) =>
+                    `<option value="${index}">${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''} / 強化+${item.enhanceCount || 0} / Lv.${item.level}</option>`
+                ).join('');
+            }
+
+            const questOptions = [];
+            STORY_DATA.forEach((chapter, chapterIdx) => chapter.scenes.forEach((scene, sceneIdx) => {
+                questOptions.push(`<option value="${chapterIdx}|${sceneIdx}">${chapter.title} / ${scene.id} ${scene.title}</option>`);
+            }));
+            questSelect.innerHTML = '<option value="">クエストを選択しない</option>' + questOptions.join('');
+            openModal('modal-admin-panel');
+        }
+
+        function applyAdminPanel() {
+            const coins = adminNumber('admin-coins');
+            const cores = adminNumber('admin-cores');
+            const jewels = adminNumber('admin-jewels');
+            const materials = adminNumber('admin-materials');
+            const scrolls = adminNumber('admin-scrolls');
+            const heartFragments = adminNumber('admin-heart-fragments');
+            const firstPersonTickets = adminNumber('admin-first-person-tickets');
+            const originalFirstPersonTickets = adminNumber('admin-original-first-person-tickets');
+            const adventureExp = adminNumber('admin-adventure-exp');
+            state.player.coins += coins;
+            state.player.gachaTickets += cores;
+            state.player.grassJewels = (state.player.grassJewels || 0) + jewels;
+            state.player.materials = (state.player.materials || 0) + materials;
+            state.items.reincarnationScroll = (state.items.reincarnationScroll || 0) + scrolls;
+            state.items.ketchupHeartFragments = (state.items.ketchupHeartFragments || 0) + heartFragments;
+            state.items.firstPersonChangeTickets = (state.items.firstPersonChangeTickets || 0) + firstPersonTickets;
+            state.items.originalFirstPersonChangeTickets = (state.items.originalFirstPersonChangeTickets || 0) + originalFirstPersonTickets;
+            if (adventureExp > 0) gainAdventureExp(adventureExp, '管理者パネル');
+
+            const equipmentIndex = Number(document.getElementById('admin-equipment-select')?.value || -1);
+            const equipmentCount = adminNumber('admin-equipment-count');
+            const choice = adminEquipmentChoices[equipmentIndex];
+            if (choice && equipmentCount > 0) {
+                const usedIds = new Set(inventory.map(item => String(item.id)));
+                for (let i = 0; i < equipmentCount; i++) {
+                    const copy = normalizeEquipmentItem({ ...choice.source, id: null, level: 1, enhanceCount: 0 }, `admin-${Date.now()}-${i}`, usedIds);
+                    if (copy) inventory.push(copy);
+                }
+            }
+
+            const ownedIndex = Number(document.getElementById('admin-owned-equipment-select')?.value || -1);
+            const action = document.getElementById('admin-equipment-action')?.value || 'enhance';
+            const actionCount = adminNumber('admin-equipment-action-count');
+            const ownedItem = adminOwnedEquipmentChoices[ownedIndex];
+            if (ownedItem && actionCount > 0) {
+                if (action === 'enhance') {
+                    const available = Math.max(0, (ownedItem.maxLevel || 100) - (ownedItem.level || 1));
+                    const amount = Math.min(actionCount, available);
+                    ownedItem.enhanceCount = Math.max(0, equipmentNumber(ownedItem.enhanceCount, 0)) + amount;
+                    ownedItem.level = Math.min(ownedItem.maxLevel || 100, (ownedItem.level || 1) + amount);
+                    refreshEquipmentStats(ownedItem);
+                    state.stats.enhanceCount = (state.stats.enhanceCount || 0) + amount;
+                } else {
+                    const available = Math.max(0, 4 - equipmentNumber(ownedItem.fusionCount, 0));
+                    ownedItem.fusionCount = Math.min(4, equipmentNumber(ownedItem.fusionCount, 0) + Math.min(actionCount, available));
+                    refreshEquipmentStats(ownedItem);
+                }
+            }
+
+            const questValue = document.getElementById('admin-quest-select')?.value || '';
+            const [chapterIdx, sceneIdx] = questValue ? questValue.split('|').map(Number) : [NaN, NaN];
+            const chapter = STORY_DATA[chapterIdx];
+            if (questValue && chapter && Number.isInteger(sceneIdx) && chapter.scenes[sceneIdx]) {
+                const progress = Math.max(state.story.sceneProgress[chapter.id] || 0, sceneIdx + 1);
+                state.story.sceneProgress[chapter.id] = progress;
+                if (progress >= chapter.scenes.length && !state.story.clearedChapters.includes(chapter.id)) state.story.clearedChapters.push(chapter.id);
+            }
+
+            updateResources();
+            updateEquipTopDisplay();
+            saveGame();
+            closeModal('modal-admin-panel');
+            showToast('管理者パネルの内容を反映しました');
         }
 
         const BASE_ELEMENTS = ['fire', 'ice', 'wind', 'earth', 'grass', 'thunder', 'huh'];
@@ -7220,6 +7397,7 @@
             const parts = [];
             if(rewards.coins) parts.push(`<img src="草コイン.png" alt="コイン" class="icon-coin">${rewards.coins}`);
             if(rewards.gachaTickets) parts.push(`<img src="草核.png" alt="草核" class="icon-ticket">${rewards.gachaTickets}`);
+            if(rewards.grassJewels) parts.push(`<img src="草ジュエル.png" alt="草ジュエル" class="icon-ticket">${rewards.grassJewels}`);
             if(rewards.materials) parts.push(`<img src="草の化石.png" alt="化石" class="icon-material">${rewards.materials}`);
             if(rewards.stamina) parts.push(`<img src="スタミナ.png" alt="スタミナ" class="icon-stamina">${rewards.stamina}`);
             return parts.join(' / ') || '---';
@@ -7248,6 +7426,7 @@
         function applyPostRewards(rewards) {
             if(rewards.coins) state.player.coins += rewards.coins;
             if(rewards.gachaTickets) state.player.gachaTickets += rewards.gachaTickets;
+            if(rewards.grassJewels) state.player.grassJewels = (state.player.grassJewels || 0) + rewards.grassJewels;
             if(rewards.materials) state.player.materials = (state.player.materials||0) + rewards.materials;
             if(rewards.stamina) state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + rewards.stamina);
         }
