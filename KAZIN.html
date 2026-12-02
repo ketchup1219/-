@@ -981,6 +981,34 @@
                 </div>
             </div>
 
+            <div id="modal-first-person" class="modal absolute inset-0 bg-black/90 z-[70] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-cyan-500/50 text-center relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 text-9xl opacity-10">💬</div>
+                    <div class="text-4xl mb-3">🧙‍♂️</div>
+                    <h3 class="text-base font-black text-cyan-300 mb-2">主人公の一人称を選択</h3>
+                    <p class="text-xs text-slate-300 mb-5 leading-relaxed">冒険クエストで主人公が自分を呼ぶ言い方を選んでください。</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="selectFirstPerson('僕')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">僕</button>
+                        <button onclick="selectFirstPerson('俺')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">俺</button>
+                        <button onclick="selectFirstPerson('私')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">私</button>
+                        <button onclick="selectFirstPerson('うち')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">うち</button>
+                        <button onclick="selectFirstPerson('__NAME__')" class="col-span-2 panel py-3 rounded-xl font-black text-sm text-amber-200 border-amber-500/60 hover:bg-amber-900/50">自分の名前（<span id="first-person-name-option">ゆうしゃ</span>）</button>
+                    </div>
+                </div>
+            </div>
+            <div id="modal-original-first-person" class="modal absolute inset-0 bg-black/90 z-[70] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-amber-500/50 text-center relative overflow-hidden">
+                    <div class="text-4xl mb-3">✍️</div>
+                    <h3 class="text-base font-black text-amber-300 mb-2">オリジナル一人称を作成</h3>
+                    <p class="text-xs text-slate-300 mb-4 leading-relaxed">主人公が自分を呼ぶ言葉を入力してください。</p>
+                    <input id="original-first-person-input" type="text" maxlength="20" autocomplete="off" class="w-full bg-black/60 border border-amber-500/50 rounded-xl px-3 py-3 text-center text-white font-black text-base mb-4 outline-none focus:border-amber-300" placeholder="例：拙者、わし、ボクちん">
+                    <div class="flex space-x-2">
+                        <button onclick="closeModal('modal-original-first-person')" class="flex-1 panel py-2.5 rounded-xl font-bold text-xs text-slate-300">キャンセル</button>
+                        <button onclick="confirmOriginalFirstPerson()" class="flex-1 btn-gold py-2.5 rounded-xl font-black text-xs text-amber-900">決定</button>
+                    </div>
+                </div>
+            </div>
+
             <div id="modal-mission" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-4 border-amber-500/50 max-h-[85vh] flex flex-col">
                     <h3 class="text-base font-black text-amber-300 mb-1 tracking-widest text-center border-b border-amber-500/30 pb-2 flex items-center justify-center"><span class="text-xl mr-2">📜</span>MISSIONS</h3>
@@ -1406,6 +1434,7 @@
             player: {
                 userId: "KZN-" + Math.floor(1000 + Math.random() * 9000),
                 userName: "ゆうしゃ",
+                firstPerson: null,
                 userIcon: "🧙‍♂️",
                 userIconImage: null,
                 comment: "限界を超えろ！",
@@ -1461,7 +1490,7 @@
             achievementVersion: 2,
             badges: { owned: ['beginner'], equipped: [] },
             plaza: { level: 1, lastUpdateTime: Date.now(), assignedChar: null },
-            items: { reincarnationScroll: 0, lastScrollMonth: '', ketchupHeartFragments: 0 },
+            items: { reincarnationScroll: 0, lastScrollMonth: '', ketchupHeartFragments: 0, firstPersonChangeTickets: 0, originalFirstPersonChangeTickets: 0 },
             zukanRewardsClaimed: [],
             dailyQuest: { date: '', counts: { coin: 0, fossil: 0, xp: 0, core: 0 } },
             ketchupEvent: { clearedDifficulties: [], legendaryUnlocked: false },
@@ -3718,6 +3747,7 @@
             // ---- 他ゲームと共有しているフィールド (存在すれば反映。無ければ初期値のまま) ----
             if (raw.userId !== undefined) state.player.userId = raw.userId;
             if (raw.userName !== undefined) state.player.userName = raw.userName;
+            if (raw.kazinData && raw.kazinData.firstPerson !== undefined) state.player.firstPerson = raw.kazinData.firstPerson;
             if (raw.userIcon !== undefined) state.player.userIcon = raw.userIcon;
             if (raw.coins !== undefined) state.player.coins = raw.coins;
             if (raw.gachaTickets !== undefined) state.player.gachaTickets = raw.gachaTickets;
@@ -3811,6 +3841,7 @@
             // ---- KAZIN専用データ ----
             raw.kazinData = {
                 comment: state.player.comment,
+                firstPerson: state.player.firstPerson,
                 element: state.player.element,
                 maxStamina: state.player.maxStamina,
                 adventureExp: state.player.adventureExp,
@@ -3899,16 +3930,16 @@
         // ==== 交換所 (草コイン・草の化石・草核でアイテムと交換できる) ====
         const EXCHANGE_ITEMS = {
             coin: [
-                { id: 'stamina_potion', name: 'スタミナ回復薬', desc: 'スタミナを30回復する', icon: '🧪', cost: 2000, effect: { stamina: 30 } },
-                { id: 'fossil_pack', name: '草の化石 x500', desc: '草の化石と交換する', icon: '🌿', cost: 5000, effect: { materials: 500 } }
+                { id: 'stamina_recover_exchange', name: 'スタミナ回復', desc: 'スタミナを全回復する', icon: '<img src="スタミナ.png" alt="スタミナ" class="w-7 h-7 object-contain">', cost: 1000, effect: { staminaFull: true } }
             ],
             fossil: [
-                { id: 'coin_pack', name: '草コイン x3000', desc: '草コインと交換する', icon: '🪙', cost: 300, effect: { coins: 3000 } },
-                { id: 'core_small', name: '草核 x1', desc: '草核と交換する', icon: '🔮', cost: 2000, effect: { gachaTickets: 1 } }
+                
             ],
             core: [
-                { id: 'reincarnation_scroll', name: '元素転生の巻き物', desc: '主人公の属性を変更できる巻物', icon: '<img src="元素転生の巻物.png" alt="元素転生の巻物" class="w-8 h-8 object-contain">', cost: 15, effect: { reincarnationScroll: 1 } },
-                { id: 'stamina_full', name: 'スタミナ全回復', desc: 'スタミナが全回復する', icon: '<img src="スタミナ.png" alt="スタミナ" class="w-7 h-7 object-contain">', cost: 5, effect: { staminaFull: true } }
+                { id: 'reincarnation_scroll', name: '元素転生の巻き物', desc: '主人公の属性を変更できる巻物', icon: '<img src="元素転生の巻き物.png" alt="元素転生の巻き物" class="w-8 h-8 object-contain">', cost: 15, effect: { reincarnationScroll: 1 } },
+                { id: 'grass_jewel_exchange', name: '草ジュエル x1', desc: '草核10,000個で草ジュエル1個に交換する', icon: '<img src="草ジュエル.png" alt="草ジュエル" class="w-8 h-8 object-contain">', cost: 10000, effect: { grassJewels: 1 } },
+                { id: 'first_person_change', name: '一人称変更権', desc: '主人公の一人称を5種類から変更できる', icon: '💬', cost: 10, effect: { firstPersonChangeTicket: 1 } },
+                { id: 'original_first_person_change', name: 'オリジナル一人称変更権', desc: '主人公の一人称を自由に作成できる', icon: '✍️', cost: 100, effect: { originalFirstPersonChangeTicket: 1 } }
             ],
             heart: [
                 { id: 'ketchup_heart_create', name: 'ケチャップのこころ', desc: 'ケチャップのこころの欠片10個で生成する', icon: '<img src="ケチャップのこころ.png" alt="ケチャップのこころ" class="w-8 h-8 object-contain">', cost: 10, effect: { ketchupHeart: 1 } }
@@ -3956,6 +3987,10 @@
         function purchaseExchangeItem(tab, itemId) {
             const item = EXCHANGE_ITEMS[tab].find(i => i.id === itemId);
             if (!item) return;
+            if (item.effect && item.effect.staminaFull && state.player.stamina >= state.player.maxStamina) {
+                showToast('スタミナは満タンです', true);
+                return;
+            }
 
             if (itemId === 'reincarnation_scroll') {
                 const thisMonth = getJSTMonthString();
@@ -3977,12 +4012,15 @@
             if (e.coins) state.player.coins += e.coins;
             if (e.materials) state.player.materials = (state.player.materials || 0) + e.materials;
             if (e.gachaTickets) state.player.gachaTickets += e.gachaTickets;
+            if (e.grassJewels) state.player.grassJewels = (state.player.grassJewels || 0) + e.grassJewels;
             if (e.stamina) state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + e.stamina);
             if (e.staminaFull) state.player.stamina = state.player.maxStamina;
             if (e.reincarnationScroll) {
                 state.items.reincarnationScroll = (state.items.reincarnationScroll || 0) + e.reincarnationScroll;
                 state.items.lastScrollMonth = getJSTMonthString();
             }
+            if (e.firstPersonChangeTicket) state.items.firstPersonChangeTickets = (state.items.firstPersonChangeTickets || 0) + e.firstPersonChangeTicket;
+            if (e.originalFirstPersonChangeTicket) state.items.originalFirstPersonChangeTickets = (state.items.originalFirstPersonChangeTickets || 0) + e.originalFirstPersonChangeTicket;
             if (e.ketchupHeart) {
                 const heart = {
                     id: createEquipmentId('ketchup-heart'), name: 'ケチャップのこころ', type: 'pillow', rarity: 5,
@@ -3997,6 +4035,8 @@
             playSound('decide');
             showToast(`${item.name} と交換しました`);
             renderExchangeTab(tab);
+            if (e.firstPersonChangeTicket) setTimeout(() => openFirstPersonChoice('ticket'), 250);
+            if (e.originalFirstPersonChangeTicket) setTimeout(openOriginalFirstPersonChoice, 250);
         }
 
         function renderPlazaScreen() {
@@ -4373,6 +4413,55 @@
         ];
         let tutorialStepIdx = 0;
 
+        let firstPersonChangeMode = 'initial';
+
+        function openFirstPersonChoice(mode = 'initial') {
+            firstPersonChangeMode = mode;
+            const nameEl = document.getElementById('first-person-name-option');
+            if (nameEl) nameEl.innerText = state.player.userName || 'ゆうしゃ';
+            openModal('modal-first-person');
+        }
+
+        function openOriginalFirstPersonChoice() {
+            const input = document.getElementById('original-first-person-input');
+            if (input) input.value = '';
+            openModal('modal-original-first-person');
+            setTimeout(() => document.getElementById('original-first-person-input')?.focus(), 50);
+        }
+
+        function selectFirstPerson(value) {
+            const allowed = ['僕', '俺', '私', 'うち', '__NAME__'];
+            if (!allowed.includes(value)) return;
+            if (firstPersonChangeMode === 'ticket') {
+                if ((state.items.firstPersonChangeTickets || 0) <= 0) {
+                    showToast('一人称変更権を持っていません', true);
+                    return;
+                }
+                state.items.firstPersonChangeTickets -= 1;
+            }
+            state.player.firstPerson = value;
+            saveGame();
+            closeModal('modal-first-person');
+            if (firstPersonChangeMode === 'initial' && !state.tutorialDone) setTimeout(startTutorial, 250);
+            else showToast('一人称を変更しました');
+        }
+
+        function confirmOriginalFirstPerson() {
+            const input = document.getElementById('original-first-person-input');
+            const value = input ? input.value.trim() : '';
+            if (!value) { showToast('一人称を入力してください', true); return; }
+            if (value.length > 20) { showToast('一人称は20文字以内で入力してください', true); return; }
+            if ((state.items.originalFirstPersonChangeTickets || 0) <= 0) {
+                showToast('オリジナル一人称変更権を持っていません', true);
+                return;
+            }
+            state.items.originalFirstPersonChangeTickets -= 1;
+            state.player.firstPerson = value;
+            saveGame();
+            closeModal('modal-original-first-person');
+            showToast('オリジナル一人称を設定しました');
+        }
+
         function startTutorial() {
             tutorialStepIdx = 0;
             renderTutorialStep();
@@ -4511,7 +4600,11 @@
                     document.getElementById('home-player-name').innerText = state.player.userName;
                     applyPlayerIconToElement(document.getElementById('home-player-icon'), 'w-32 h-32');
                     gameStarting = false;
-                    if (!state.tutorialDone) setTimeout(startTutorial, 500);
+                    if (!state.player.firstPerson) {
+                        setTimeout(openFirstPersonChoice, 350);
+                    } else if (!state.tutorialDone) {
+                        setTimeout(startTutorial, 500);
+                    }
                 }, minimumWait);
             }).catch((e) => {
                 // 予期しない開始処理の失敗でも、次回タップできる状態へ戻す
@@ -4684,7 +4777,13 @@
             if (!speakerEl || !textEl) return;
 
             const playerName = state.player.userName || '主人公';
-            const escapedText = line.text.replace(/\{name\}/g, playerName).replace(/\n/g, '<br>');
+            const firstPerson = state.player.firstPerson === '__NAME__'
+                ? playerName
+                : (state.player.firstPerson || '僕');
+            const storyText = line.speaker === '主人公'
+                ? line.text.replace(/僕|俺|私|うち|自分/g, firstPerson)
+                : line.text;
+            const escapedText = storyText.replace(/\{name\}/g, playerName).replace(/\n/g, '<br>');
             if (line.speaker === 'narration') {
                 speakerEl.innerText = '';
                 textEl.innerHTML = `<span class="italic text-slate-300">${escapedText}</span>`;
