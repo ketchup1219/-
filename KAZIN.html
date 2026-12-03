@@ -442,14 +442,17 @@
             font-weight: 900; font-size: 11px; letter-spacing: 0.08em;
         }
         .code-dot {
-            width: 15px; height: 15px; border-radius: 50%;
+            width: 24px; height: 24px; border-radius: 50%;
             border: 2px solid #a67c2e;
             background: radial-gradient(circle, #1c1710, #0a0806);
             transition: background 0.15s, box-shadow 0.15s;
+            display: flex; align-items: center; justify-content: center;
+            color: #f0d78c; font-size: 17px; font-weight: 900; line-height: 1;
         }
         .code-dot.filled {
             background: radial-gradient(circle, #f0d78c, #a67c2e);
             box-shadow: 0 0 8px rgba(240,215,140,0.85);
+            color: #211a0d;
         }
         .keypad-btn {
             width: 100%; aspect-ratio: 1; border-radius: 50%;
@@ -657,6 +660,7 @@
 
                 <div id="content-equip" class="content-section">
                     <div id="equip-view-top" class="sub-view active">
+                        <div id="lobby-equip-return" class="hidden mb-2 text-center"><button onclick="returnToMultiLobby()" class="panel px-3 py-1.5 rounded-lg text-[10px] font-black text-amber-200 border-amber-500/50">◀ ロビーに戻る</button></div>
                         <h2 class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-500 drop-shadow mb-3 flex items-center border-b border-amber-900/40 pb-2"><span class="text-2xl mr-2">⚒️</span> EQUIPMENT & SOUL</h2>
                         <div class="flex justify-center gap-2 mb-3">
                             <div id="eq-char-btn-player" onclick="selectEquipChar('player')" class="panel p-2 flex flex-col items-center cursor-pointer transition-all border-amber-400 bg-amber-950/20 flex-1"><span id="eq-char-icon-player" class="text-lg mb-0.5">🧙‍♂️</span><span id="eq-char-label-player" class="text-[9px] font-black text-white truncate max-w-full">主人公</span></div>
@@ -970,6 +974,10 @@
                         <label class="text-[9px] text-slate-300 col-span-2">冒険経験値<input id="admin-adventure-exp" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
                     </div>
                     <div class="border-t border-white/10 pt-3 mb-3">
+                        <div class="text-[10px] font-black text-emerald-300 mb-2">キャラを入手</div>
+                        <select id="admin-character-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"></select>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-amber-300 mb-2">装備を付与</div>
                         <select id="admin-equipment-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white mb-2"></select>
                         <label class="text-[9px] text-slate-300 block">個数<input id="admin-equipment-count" type="number" min="0" value="1" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
@@ -1161,6 +1169,69 @@
                         <button onclick="executeBattleStart()" class="flex-1 btn-quest-main py-3 rounded-xl font-black text-sm text-white tracking-widest shadow-[0_0_15px_rgba(245,158,11,0.5)]">出撃！</button>
                     </div>
                 </div>
+            </div>
+            <div id="modal-quest-mode" class="modal absolute inset-0 bg-black/90 z-[180] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-purple-500/60 text-center">
+                    <h3 class="text-base font-black text-purple-300 mb-2">出撃方法を選択</h3>
+                    <p id="quest-mode-stage" class="text-[10px] text-slate-300 mb-4"></p>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <button onclick="selectQuestMode('solo')" class="panel py-4 rounded-xl font-black text-sm text-cyan-200 border-cyan-500/60">ソロ</button>
+                        <button onclick="selectQuestMode('multi')" class="panel py-4 rounded-xl font-black text-sm text-fuchsia-200 border-fuchsia-500/60">マルチ</button>
+                    </div>
+                    <button onclick="closeModal('modal-quest-mode')" class="w-full panel py-2 rounded-xl font-bold text-xs text-slate-300">キャンセル</button>
+                </div>
+            </div>
+            <div id="modal-multi-menu" class="modal absolute inset-0 bg-black/90 z-[180] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-fuchsia-500/60 text-center">
+                    <h3 class="text-base font-black text-fuchsia-300 mb-2">マルチプレイ</h3>
+                    <p class="text-[10px] text-slate-300 mb-4">募集または参加を選択してください</p>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <button onclick="openMultiHostLobby()" class="panel py-4 rounded-xl font-black text-sm text-amber-200 border-amber-500/60">募集</button>
+                        <button onclick="openMultiLobbyList()" class="panel py-4 rounded-xl font-black text-sm text-emerald-200 border-emerald-500/60">参加</button>
+                    </div>
+                    <button onclick="closeModal('modal-multi-menu')" class="w-full panel py-2 rounded-xl font-bold text-xs text-slate-300">戻る</button>
+                </div>
+            </div>
+            <div id="modal-multi-host" class="modal absolute inset-0 bg-black/90 z-[180] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-3 border-amber-500/60 text-center bg-gradient-to-b from-amber-950/80 via-slate-900/95 to-slate-950">
+                    <div class="flex items-center justify-between border-b border-amber-500/40 pb-2 mb-2">
+                        <span class="text-[9px] font-black text-amber-300">MULTI PARTY</span>
+                        <span class="text-[9px] font-black text-slate-400">プレイヤー待機ロビー</span>
+                    </div>
+                    <div class="panel p-2 mb-3 border-orange-400/50 bg-gradient-to-r from-orange-950/80 to-amber-950/60 text-left">
+                        <div class="text-[8px] font-black text-orange-300">目的地：マルチクエスト</div>
+                        <div id="multi-host-stage" class="text-sm font-black text-white truncate mt-0.5"></div>
+                        <div class="text-[8px] text-slate-400 mt-1">参加プレイヤーを待っています</div>
+                    </div>
+                    <div id="multi-host-slots" class="grid grid-cols-4 gap-1.5 mb-3"></div>
+                    <div class="grid grid-cols-3 gap-1.5 mb-3">
+                        <button onclick="disbandMultiLobby()" class="panel py-2 rounded-lg text-[9px] font-black text-sky-200 border-sky-500/50">解散する</button>
+                        <button onclick="showToast('スタンプを送信しました')" class="panel py-2 rounded-lg text-[9px] font-black text-yellow-200 border-yellow-500/50">スタンプ</button>
+                        <button onclick="openLobbyEquipment()" class="panel py-2 rounded-lg text-[9px] font-black text-orange-200 border-orange-500/50">装備確認</button>
+                    </div>
+                    <button onclick="startMultiLobbyBattle()" class="w-full btn-quest-main py-3 rounded-xl font-black text-base text-white shadow-[0_0_15px_rgba(245,158,11,0.5)]">出発する</button>
+                </div>
+            </div>
+            <div id="modal-multi-list" class="modal absolute inset-0 bg-black/90 z-[180] flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-4 border-emerald-500/60 max-h-[80vh] flex flex-col">
+                    <h3 class="text-base font-black text-emerald-300 mb-1 text-center">ロビー一覧</h3>
+                    <p class="text-[9px] text-slate-400 text-center mb-3">参加するロビーを選択してください</p>
+                    <div id="multi-lobby-list" class="overflow-y-auto space-y-2 mb-3"></div>
+                    <button onclick="closeModal('modal-multi-list')" class="w-full panel py-2 rounded-xl font-bold text-xs text-slate-300">戻る</button>
+                </div>
+            </div>
+            <div id="modal-multi-character" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-4 border-emerald-500/60">
+                    <h3 class="text-base font-black text-emerald-300 text-center mb-1">キャラを選択</h3>
+                    <p class="text-[9px] text-slate-400 text-center mb-3">ロビーに参加させるキャラを選んでください</p>
+                    <div id="multi-character-list" class="space-y-2 mb-3"></div>
+                    <button onclick="closeModal('modal-multi-character'); openMultiHostLobby()" class="w-full panel py-2 rounded-xl font-bold text-xs text-slate-300">戻る</button>
+                </div>
+            </div>
+            <div id="modal-quest-loading" class="modal absolute inset-0 bg-black/95 z-[300] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="text-5xl mb-4 animate-pulse">⚔️</div>
+                <div class="text-lg font-black text-white tracking-widest">LOADING...</div>
+                <div class="text-[10px] text-slate-400 mt-2">クエストを準備しています</div>
             </div>
         </div>
 
@@ -4415,12 +4486,20 @@
         }
         window.addEventListener('resize', updateNavButtonWidth);
 
+        let returningToMultiLobby = false;
+        let multiLobbyActive = false;
+        let multiLobbyMembers = [null, null, null];
+        let multiLobbySelectedSlot = 0;
+
         function changeContent(contentId, btnElement) {
             playSound('tap');
             if (contentId !== 'content-zukan' && zukanPlayingFile) stopZukanMusic(true);
             // 工房・クエストは前回開いていたサブ画面ではなく、最初の画面から表示する
             if (contentId === 'content-equip') switchSubView('content-equip', 'equip-view-top');
             if (contentId === 'content-quest') switchSubView('content-quest', 'quest-view-top');
+            if (contentId !== 'content-equip') returningToMultiLobby = false;
+            const lobbyEquipReturn = document.getElementById('lobby-equip-return');
+            if (lobbyEquipReturn) lobbyEquipReturn.classList.toggle('hidden', !(contentId === 'content-equip' && returningToMultiLobby));
             document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
             document.getElementById(contentId).classList.add('active');
             if (contentId === 'content-zukan') renderZukan(zukanActiveTab);
@@ -6801,7 +6880,7 @@
             const container = document.getElementById('code-dots');
             if (!container) return;
             container.innerHTML = Array.from({ length: CODE_MAX_LEN }, (_, i) =>
-                `<div class="code-dot ${i < codeDigits.length ? 'filled' : ''}"></div>`
+                `<div class="code-dot ${i < codeDigits.length ? 'filled' : ''}">${codeDigits[i] || ''}</div>`
             ).join('');
         }
 
@@ -6811,10 +6890,6 @@
             playSound('tap');
             codeDigits += digit;
             renderCodeDots();
-            const hasLongerCode = [ADMIN_CODE, ...Object.keys(CODE_REWARDS)].some(code => code.startsWith(codeDigits) && code.length > codeDigits.length);
-            if (codeDigits === ADMIN_CODE || CODE_REWARDS[codeDigits] || (!hasLongerCode && codeDigits.length >= 6)) {
-                submitCode();
-            }
         }
 
         function codeKeypadDelete() {
@@ -6912,6 +6987,14 @@
             const questSelect = document.getElementById('admin-quest-select');
             if (!equipmentSelect || !questSelect) return;
 
+            const characterSelect = document.getElementById('admin-character-select');
+            if (characterSelect) {
+                const characterChoices = Object.values(CHAR_DB).filter(char => ['sub1', 'sub2', 'sub3'].includes(char.id));
+                characterSelect.innerHTML = '<option value="">キャラを選択しない</option>' + characterChoices.map(char =>
+                    `<option value="${char.id}">${char.name}${state.recruitedChars.includes(char.id) ? '（入手済み）' : ''}</option>`
+                ).join('');
+            }
+
             const choices = [];
             const seen = new Set();
             inventory.forEach(item => {
@@ -6953,6 +7036,13 @@
             const firstPersonTickets = adminNumber('admin-first-person-tickets');
             const originalFirstPersonTickets = adminNumber('admin-original-first-person-tickets');
             const adventureExp = adminNumber('admin-adventure-exp');
+            const characterId = document.getElementById('admin-character-select')?.value || '';
+            let characterMessage = '';
+            if (characterId && CHAR_DB[characterId]) {
+                characterMessage = recruitChar(characterId)
+                    ? `${CHAR_DB[characterId].name}を仲間にしました`
+                    : `${CHAR_DB[characterId].name}はすでに仲間です`;
+            }
             state.player.coins += coins;
             state.player.gachaTickets += cores;
             state.player.grassJewels = (state.player.grassJewels || 0) + jewels;
@@ -7006,7 +7096,7 @@
             updateEquipTopDisplay();
             saveGame();
             closeModal('modal-admin-panel');
-            showToast('管理者パネルの内容を反映しました');
+            showToast(characterMessage || '管理者パネルの内容を反映しました');
         }
 
         const BASE_ELEMENTS = ['fire', 'ice', 'wind', 'earth', 'grass', 'thunder', 'huh'];
@@ -7479,7 +7569,11 @@
                 const cost = baseCost * d.costM;
                 const div = document.createElement('div');
                 div.className = `panel p-3 flex justify-between items-center cursor-pointer border-l-4 ${d.border} hover:bg-white/10`;
-                div.onclick = () => showPartySetup(`${stageName} [${d.name}]`, cost, d.rewM);
+                const questLabel = `${stageName} [${d.name}]`;
+                const supportsMultiplayer = returnView === 'quest-view-event-top' || returnView === 'quest-view-limited' || stageName.includes('EVENT') || stageName.includes('LIMITED');
+                div.onclick = () => supportsMultiplayer
+                    ? openQuestModeSelect(questLabel, cost, d.rewM)
+                    : showPartySetup(questLabel, cost, d.rewM);
                 div.innerHTML = `<div><span class="${d.color} font-black text-sm">${d.name}</span><div class="text-[9px] text-slate-400">スタミナ ${cost} / 報酬 ${d.rewM}倍</div></div><div class="text-sm font-black text-white"><img src="スタミナ.png" alt="スタミナ" class="icon-stamina"> ${cost}</div>`;
                 container.appendChild(div);
             });
@@ -7495,6 +7589,141 @@
         let partySetupSelection = { sub1: false, sub2: false, sub3: false };
         let formationSelection = { sub1: false, sub2: false, sub3: false };
         let helperSelection = { type: 'none', friendId: null };
+
+        function openQuestModeSelect(stageName, cost, rewardMult) {
+            if (state.player.stamina < cost) return showToast('スタミナが足りません', true);
+            const activeSubView = document.querySelector('#content-quest .sub-view.active');
+            state.questPrep = { stageName, cost, mult: rewardMult, dailyType: null, mode: 'solo', returnView: activeSubView ? activeSubView.id : 'quest-view-top' };
+            document.getElementById('quest-mode-stage').innerText = stageName;
+            openModal('modal-quest-mode');
+        }
+
+        function selectQuestMode(mode) {
+            playSound('tap');
+            const prep = state.questPrep || {};
+            closeModal('modal-quest-mode');
+            if (mode === 'multi') {
+                openModal('modal-multi-menu');
+                return;
+            }
+            showPartySetup(prep.stageName, prep.cost, prep.mult, null, 'solo');
+        }
+
+        function openMultiHostLobby() {
+            playSound('tap');
+            closeModal('modal-multi-menu');
+            if (!multiLobbyActive) multiLobbyMembers = [null, null, null];
+            multiLobbyActive = true;
+            document.getElementById('multi-host-stage').innerText = state.questPrep?.stageName || '';
+            renderMultiHostSlots();
+            openModal('modal-multi-host');
+        }
+
+        function disbandMultiLobby() {
+            playSound('tap');
+            multiLobbyActive = false;
+            returningToMultiLobby = false;
+            closeModal('modal-multi-host');
+            showToast('ロビーを解散しました');
+        }
+
+        function openLobbyEquipment() {
+            playSound('tap');
+            returningToMultiLobby = true;
+            closeModal('modal-multi-host');
+            changeContent('content-equip', document.querySelector('.nav-btn[onclick*="content-equip"]'));
+            updateEquipTopDisplay();
+        }
+
+        function returnToMultiLobby() {
+            playSound('tap');
+            if (!multiLobbyActive) return showToast('ロビーは解散されています', true);
+            returningToMultiLobby = false;
+            changeContent('content-quest', document.getElementById('nav-btn-quest'));
+            openMultiHostLobby();
+        }
+
+        function renderMultiHostSlots() {
+            const container = document.getElementById('multi-host-slots');
+            if (!container) return;
+            const playerIcon = state.player.userIcon || '🧙‍♂️';
+            const playerName = state.player.userName || '主人公';
+            const slots = [
+                { label: '1P リーダー', name: playerName, icon: playerIcon, color: 'border-amber-400', badge: 'bg-amber-500' },
+                { label: '2P', charId: multiLobbyMembers[0], color: 'border-sky-400', badge: 'bg-sky-500' },
+                { label: '3P', charId: multiLobbyMembers[1], color: 'border-emerald-400', badge: 'bg-emerald-500' },
+                { label: '4P', charId: multiLobbyMembers[2], color: 'border-fuchsia-400', badge: 'bg-fuchsia-500' }
+            ];
+            container.innerHTML = slots.map((slot, slotIndex) => {
+                const char = slot.charId ? CHAR_DB[slot.charId] : null;
+                const icon = char?.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-12 h-12 object-contain">` : (char?.icon || slot.icon || '＋');
+                const name = char?.name || (slotIndex === 0 ? playerName : '参加待ち');
+                const clickable = slotIndex > 0 ? `onclick="openMultiCharacterSelect(${slotIndex - 1})"` : '';
+                return `
+                <div ${clickable} class="panel p-1.5 bg-black/40 border-slate-600/60 ${slotIndex > 0 ? 'cursor-pointer hover:bg-white/10' : ''}">
+                    <div class="text-[7px] font-black text-white rounded-full ${slot.badge} px-1 py-0.5 mb-1 truncate">${slot.label}</div>
+                    <div class="h-14 flex items-center justify-center text-3xl border-2 ${slot.color} rounded-lg bg-slate-900/80 ${char ? '' : 'text-slate-600'}">${icon}</div>
+                    <div class="text-[8px] font-black text-white truncate mt-1">${name}</div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function openMultiCharacterSelect(slotIndex) {
+            if (!multiLobbyActive) return;
+            multiLobbySelectedSlot = slotIndex;
+            const list = document.getElementById('multi-character-list');
+            const choices = ['sub1', 'sub2', 'sub3'].filter(id => state.recruitedChars.includes(id));
+            list.innerHTML = choices.length ? choices.map(id => {
+                const char = CHAR_DB[id];
+                const alreadyInAnotherSlot = multiLobbyMembers.some((member, index) => member === id && index !== slotIndex);
+                return `<button onclick="selectMultiCharacter('${id}')" class="w-full panel p-2 flex items-center text-left ${alreadyInAnotherSlot ? 'opacity-40' : 'hover:bg-white/10'}" ${alreadyInAnotherSlot ? 'disabled' : ''}>
+                    <span class="w-10 h-10 flex items-center justify-center mr-2">${char.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-9 h-9 object-contain">` : char.icon}</span>
+                    <span class="text-xs font-black text-white">${char.name}</span><span class="ml-auto text-emerald-300 text-[9px]">${alreadyInAnotherSlot ? '参加中' : '追加 ▶'}</span>
+                </button>`;
+            }).join('') : '<div class="text-center text-xs text-slate-400 py-4">仲間になっているキャラがいません</div>';
+            openModal('modal-multi-character');
+        }
+
+        function selectMultiCharacter(charId) {
+            if (!CHAR_DB[charId]) return;
+            multiLobbyMembers[multiLobbySelectedSlot] = charId;
+            closeModal('modal-multi-character');
+            openMultiHostLobby();
+            playSound('decide');
+        }
+
+        function openMultiLobbyList() {
+            playSound('tap');
+            closeModal('modal-multi-menu');
+            const list = document.getElementById('multi-lobby-list');
+            const stageName = state.questPrep?.stageName || '';
+            list.innerHTML = [
+                { name: '冒険者たちのロビー', members: '1 / 3' },
+                { name: 'ゆるく攻略ロビー', members: '2 / 3' }
+            ].map((lobby, index) => `
+                <button onclick="joinMultiLobby(${index})" class="w-full panel p-3 flex items-center text-left border-emerald-500/40 hover:bg-white/10">
+                    <span class="text-2xl mr-3">👥</span><span class="flex-1"><span class="block text-xs font-black text-white">${lobby.name}</span><span class="block text-[9px] text-slate-400">${stageName} / 参加者 ${lobby.members}</span></span><span class="text-emerald-300 font-black">参加 ▶</span>
+                </button>
+            `).join('');
+            openModal('modal-multi-list');
+        }
+
+        function joinMultiLobby(index) {
+            playSound('decide');
+            const prep = state.questPrep || {};
+            closeModal('modal-multi-list');
+            showPartySetup(prep.stageName, prep.cost, prep.mult, null, 'multi');
+            showToast(`${index === 0 ? '冒険者たちのロビー' : 'ゆるく攻略ロビー'}に参加しました`);
+        }
+
+        function startMultiLobbyBattle() {
+            playSound('decide');
+            const prep = state.questPrep || {};
+            multiLobbyActive = false;
+            closeModal('modal-multi-host');
+            showPartySetup(prep.stageName, prep.cost, prep.mult, null, 'multi');
+        }
 
         // ==== デイリークエスト (曜日ごとに内容が変わる / 勝利した回数だけが1日の回数制限に数えられる) ====
         const DAILY_QUEST_COST = 15;
@@ -7573,15 +7802,20 @@
             showPartySetup(`DAILY: ${q.name}`, DAILY_QUEST_COST, 1, type);
         }
 
-        function showPartySetup(stageName, cost, rewardMult, dailyType = null) {
+        function showPartySetup(stageName, cost, rewardMult, dailyType = null, mode = 'solo') {
             if(state.player.stamina < cost) return showToast("スタミナが足りません", true);
             playSound('tap');
             
             partySetupSelection = { ...state.formation };
+            if (mode === 'multi') {
+                multiLobbyMembers.forEach(charId => {
+                    if (charId) partySetupSelection[charId] = true;
+                });
+            }
             helperSelection = { type: 'none', friendId: null };
             // 撤退した際に元のステージ一覧画面へ戻れるよう、現在アクティブなサブビューを記録しておく
             const activeSubView = document.querySelector('#content-quest .sub-view.active');
-            state.questPrep = { stageName, cost, mult: rewardMult, dailyType, returnView: activeSubView ? activeSubView.id : 'quest-view-top' };
+            state.questPrep = { stageName, cost, mult: rewardMult, dailyType, mode, returnView: activeSubView ? activeSubView.id : 'quest-view-top' };
             document.getElementById('setup-cost-display').innerHTML = `<img src="スタミナ.png" alt="スタミナ" class="icon-stamina"> ${cost}`;
             
             renderPartySetupList();
@@ -7685,15 +7919,28 @@
             }
         }
 
+        let questLoadingTimer = null;
+
+        function showQuestLoading(callback) {
+            openModal('modal-quest-loading');
+            clearTimeout(questLoadingTimer);
+            questLoadingTimer = setTimeout(() => {
+                closeModal('modal-quest-loading');
+                callback();
+            }, 700);
+        }
+
         function executeBattleStart() {
             if (state.questPrep.dailyType && dailyQuestRemaining(state.questPrep.dailyType) <= 0) return showToast('本日の挑戦回数の上限に達しました', true);
             if(state.player.stamina < state.questPrep.cost) return showToast("スタミナが足りません", true);
             state.player.stamina -= state.questPrep.cost;
             updateResources(); saveGame();
-            
             closeModal('modal-party-setup');
             playSound('decide');
-            
+            showQuestLoading(launchBattleNow);
+        }
+
+        function launchBattleNow() {
             const pStats = getPlayerTotalStats();
             battleState.party = [
                 { 
