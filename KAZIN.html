@@ -655,7 +655,7 @@
                         <div onclick="openModal('modal-profile')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-cyan-400 group"><img src="プロフィールボタン.png" alt="プロフィール" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-cyan-200">プロフィール</span></div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 mb-4">
-                        <div onclick="openModal('modal-friend')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-pink-400"><img src="フレンドボタン.png" alt="フレンド" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-pink-200">フレンド</span></div>
+                        <div onclick="openModal('modal-friend')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-pink-400 relative"><span id="friend-badge" style="display:none" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[8px] font-black rounded-full min-w-[16px] h-4 px-1 items-center justify-center z-10">0</span><img src="フレンドボタン.png" alt="フレンド" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-pink-200">フレンド</span></div>
                         <div onclick="openModal('modal-code')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-blue-400"><img src="コードボタン.png" alt="コード" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-blue-200">コード</span></div>
                         <div onclick="openModal('modal-post')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-yellow-400 relative"><span id="post-badge" class="absolute top-1 right-2 bg-red-500 text-white text-[8px] font-bold px-1 rounded-full hidden">1</span><img src="ポストボタン.png" alt="ポスト" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-yellow-200">ポスト</span></div>
                     </div>
@@ -853,6 +853,14 @@
                         <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-300"><div>ID: <span id="set-user-id" class="text-white font-mono">---</span></div><div>化石: <span id="set-user-materials" class="text-emerald-300 font-mono">0</span>個</div></div>
                     </div>
                     <div class="panel p-3 mb-3">
+                        <h3 class="font-bold mb-2 text-xs text-cyan-300 border-b border-cyan-900/60 pb-1">一人称</h3>
+                        <div class="flex justify-between items-center text-xs font-bold text-slate-300 mb-2"><span>現在の一人称</span><span id="set-first-person" class="text-cyan-200 font-black">僕</span></div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="set-fp-ticket-btn" onclick="useFirstPersonTicket()" class="panel py-2 rounded-lg text-[10px] font-black text-cyan-200 border-cyan-500/50">💬 一人称変更権 (<span id="set-fp-ticket-count">0</span>)</button>
+                            <button id="set-fp-original-btn" onclick="useOriginalFirstPersonTicket()" class="panel py-2 rounded-lg text-[10px] font-black text-amber-200 border-amber-500/50">✍️ オリジナル変更権 (<span id="set-fp-original-count">0</span>)</button>
+                        </div>
+                    </div>
+                    <div class="panel p-3 mb-3">
                         <h3 class="font-bold mb-2 text-xs text-cyan-300 border-b border-cyan-900/60 pb-1">システム設定</h3>
                         <div class="flex justify-between items-center text-xs font-bold text-slate-300 mb-1"><span>一覧の表示件数</span><select id="set-equip-limit" onchange="saveSettings()" class="bg-black/60 border border-slate-600 rounded px-2 py-1 text-white outline-none"><option value="10">10件</option><option value="20">20件</option><option value="50">50件</option><option value="9999">すべて</option></select></div>
                         <div class="flex justify-between items-center text-xs font-bold text-slate-300 mt-2"><span>フルスクリーン</span><button id="set-fullscreen-btn" onclick="toggleFullscreen()" class="px-3 py-1 rounded-full border border-slate-600 bg-black/60 text-slate-300 text-[10px] font-black min-w-[56px]">OFF</button></div>
@@ -1040,8 +1048,8 @@
                 <div class="panel w-full max-w-sm p-5 border-cyan-500/50 text-center relative overflow-hidden">
                     <div class="absolute -top-10 -right-10 text-9xl opacity-10">💬</div>
                     <div class="text-4xl mb-3">🧙‍♂️</div>
-                    <h3 class="text-base font-black text-cyan-300 mb-2">主人公の一人称を選択</h3>
-                    <p class="text-xs text-slate-300 mb-5 leading-relaxed">冒険クエストで主人公が自分を呼ぶ言い方を選んでください。</p>
+                    <h3 id="first-person-title" class="text-base font-black text-cyan-300 mb-2">主人公の一人称を選択</h3>
+                    <p id="first-person-desc" class="text-xs text-slate-300 mb-5 leading-relaxed">冒険クエストで主人公が自分を呼ぶ言い方を選んでください。</p>
                     <div class="grid grid-cols-2 gap-2">
                         <button onclick="selectFirstPerson('僕')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">僕</button>
                         <button onclick="selectFirstPerson('俺')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">俺</button>
@@ -1049,13 +1057,14 @@
                         <button onclick="selectFirstPerson('うち')" class="panel py-3 rounded-xl font-black text-sm text-cyan-100 border-cyan-500/60 hover:bg-cyan-900/50">うち</button>
                         <button onclick="selectFirstPerson('__NAME__')" class="col-span-2 panel py-3 rounded-xl font-black text-sm text-amber-200 border-amber-500/60 hover:bg-amber-900/50">自分の名前（<span id="first-person-name-option">ゆうしゃ</span>）</button>
                     </div>
+                    <button id="first-person-cancel" onclick="cancelFirstPersonChoice()" style="display:none" class="w-full panel py-2 mt-3 rounded-xl font-bold text-xs text-slate-300">あとで変更する</button>
                 </div>
             </div>
             <div id="modal-original-first-person" class="modal absolute inset-0 bg-black/90 z-[70] flex-col items-center justify-center p-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-5 border-amber-500/50 text-center relative overflow-hidden">
                     <div class="text-4xl mb-3">✍️</div>
-                    <h3 class="text-base font-black text-amber-300 mb-2">オリジナル一人称を作成</h3>
-                    <p class="text-xs text-slate-300 mb-4 leading-relaxed">主人公が自分を呼ぶ言葉を入力してください。</p>
+                    <h3 class="text-base font-black text-amber-300 mb-2">どんな一人称にしますか？</h3>
+                    <p class="text-xs text-slate-300 mb-4 leading-relaxed">オリジナル一人称変更権を使います。主人公が自分を呼ぶ言葉を、好きなように入力してください（20文字以内）。</p>
                     <input id="original-first-person-input" type="text" maxlength="20" autocomplete="off" class="w-full bg-black/60 border border-amber-500/50 rounded-xl px-3 py-3 text-center text-white font-black text-base mb-4 outline-none focus:border-amber-300" placeholder="例：拙者、わし、ボクちん">
                     <div class="flex space-x-2">
                         <button onclick="closeModal('modal-original-first-person')" class="flex-1 panel py-2.5 rounded-xl font-bold text-xs text-slate-300">キャンセル</button>
@@ -1084,6 +1093,7 @@
                     <div class="flex mb-2 mt-2 bg-black/40 rounded-lg p-1 border border-white/10">
                         <button id="friend-tab-list" onclick="switchFriendTab('list')" class="flex-1 py-1.5 rounded-md text-[10px] font-black bg-pink-900/60 text-pink-200">マイフレンド (<span id="friend-count">0</span>)</button>
                         <button id="friend-tab-add" onclick="switchFriendTab('add')" class="flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400">フレンドになる</button>
+                        <button id="friend-tab-inbox" onclick="switchFriendTab('inbox')" class="flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400">通知 (<span id="friend-inbox-count">0</span>)</button>
                     </div>
                     <div id="friend-panel-list" class="overflow-y-auto scrollbar-hide space-y-2" style="max-height: 320px;"></div>
                     <div id="friend-panel-add" class="overflow-y-auto scrollbar-hide hidden" style="max-height: 320px;">
@@ -1097,6 +1107,7 @@
                         <div id="friend-code-error" class="text-[9px] text-rose-500 font-bold h-4 mb-1 text-center"></div>
                         <button onclick="addFriendByCode()" class="w-full btn-gold py-2 rounded font-black text-xs text-amber-900">フレンド申請</button>
                     </div>
+                    <div id="friend-panel-inbox" class="overflow-y-auto scrollbar-hide hidden" style="max-height: 320px;"></div>
                     <button onclick="closeModal('modal-friend')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
@@ -1904,6 +1915,8 @@
             sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: 'カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
             sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: 'ミニハムアイコン.png', adventureImage: 'ミニハム.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
             sub3: { id: 'sub3', name: '緋色・ハム', icon: '🐹', iconImage: '緋色ハムアイコン.png', storyImage: '緋色の金権覇者ハム.png', hp: 600, atk: 100, def: 40, spd: 1.0, skills: ['friend_ult', 'guard'] },
+            // ランペイジ・イット: 冒険クエストで登場(話者アイコン: storyImage)。現時点では仲間にならない(recruitable:false)
+            rampage: { id: 'rampage', name: 'ランペイジ・イット', icon: '💪', iconImage: 'ランペイジイットアイコン.png', storyImage: 'ランペイジイット.png', recruitable: false, hp: 800, atk: 150, def: 60, spd: 0.9, skills: ['slash', 'guard'] },
             friend1: { id: 'friend1', name: '大魔道士(F)', icon: '🧙‍♀️', hp: 400, atk: 120, def: 40, spd: 0.9, skills: ['friend_ult', 'guard'] }
         };
 
@@ -2937,13 +2950,10 @@
                             { speaker: "ルナリアの隊長", text: "「我が命と引き換えにしてでも……その石は破壊する！！」" },
                             { speaker: "narration", text: "隊長は震える手で、懐から魔導銃を取り出した" },
                             { speaker: "narration", text: "その銃口が、フラフラと狙いを定めたのは……魔導石を抱える{name}の心臓だった！" },
-                            { speaker: "narration", text: "隊長は、自身の残された魔力すべてを銃の弾倉へと注ぎ込んだ。" },
+                            { speaker: "narration", text: "隊長は、自身の残された魔力すべてを銃のコアへと注ぎ込んだ。銃身が危険なほど赤熱し、限界突破の光を放ち始める。" },
                             { speaker: "narration", text: "銃身が危険なほど赤熱し、限界突破の光を放ち始める。" },
-                            { speaker: "ルナリアの隊長", text: "「ジュン・ルナリアに栄光あれ……！」" },
-                            { speaker: "ルナリアの隊長", text: "「消え去れ、忌々しいガキがぁぁぁ！！！」" },
-                            { speaker: "ルナリアの隊長", text: "「喰らえ、『滅びの爆裂疾風弾』！！！」" },
-                            { speaker: "narration", text: "銃口から、大気そのものを破壊し尽くすような超巨大な弾丸が放たれた。" },
-                            { speaker: "narration", text: "それは回避不能の速度で、一直線に{name}へと迫る。" },
+                            { speaker: "ルナリアの隊長", text: "「ジュン・ルナリアに栄光あれ……！ 消え去れ、忌々しいガキがぁぁぁ！！！ 喰らえ、『滅びの爆裂疾風弾』！！！」" },
+                            { speaker: "narration", text: "銃口から、大気そのものを焼き尽くすような超巨大な熱線が放たれた。それは回避不能の速度で、一直線に{name}へと迫る。" },
                             { speaker: "主人公", text: "「しまっ――（間に合わない……！）」" },
                             { speaker: "ランペイジ・イット", text: "「あほか、避けろガキィ！！！ ――いや、間に合わん！！」" },
                             { speaker: "narration", text: "視界が、すべてを溶かすような真っ白な光に染まる。" },
@@ -3786,6 +3796,7 @@
             updateDailyFreeGachaButton();
             updateEquipTopDisplay();
             document.getElementById('set-user-id').innerText = state.player.userId;
+            updateFirstPersonSettings();
             document.getElementById('set-equip-limit').value = state.settings.equipDisplayCount;
             updateFullscreenButton();
             if (state.settings.fullscreen && isFullscreenSupported()) {
@@ -3925,7 +3936,7 @@
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
             if (k.recruitedChars) state.recruitedChars = k.recruitedChars;
             // 緋色・ハムは現在は仲間にならないため、旧セーブに残った加入状態も解除する
-            state.recruitedChars = Array.isArray(state.recruitedChars) ? state.recruitedChars.filter(id => id !== 'sub3') : [];
+            state.recruitedChars = Array.isArray(state.recruitedChars) ? state.recruitedChars.filter(id => id !== 'sub3' && id !== 'rampage') : [];
             state.formation.sub3 = false;
             if (state.plaza.assignedChar === 'sub3') state.plaza.assignedChar = null;
             if (state.selectedEquipChar === 'sub3') state.selectedEquipChar = 'player';
@@ -4157,6 +4168,7 @@
             renderExchangeTab(tab);
             if (e.firstPersonChangeTicket) setTimeout(() => openFirstPersonChoice('ticket'), 250);
             if (e.originalFirstPersonChangeTicket) setTimeout(openOriginalFirstPersonChoice, 250);
+            updateFirstPersonSettings();
         }
 
         function renderPlazaScreen() {
@@ -4403,7 +4415,7 @@
                 document.getElementById('code-error-msg').innerText = '';
                 updateCodeLockUI();
             }
-            if (id === 'modal-friend') renderFriendModal();
+            if (id === 'modal-friend') { const fi = document.getElementById('friend-code-input'); const fe = document.getElementById('friend-code-error'); if (fi) fi.value = ''; if (fe) fe.innerText = ''; renderFriendModal(); if (typeof friendOnOpen === 'function') friendOnOpen(); }
             if (id === 'modal-post') renderPostModal();
             if (id === 'modal-mission') { checkTitleUnlocks(); ensureDailyMissionsFresh(); renderMissionTab(missionActiveTab); }
             if (id === 'modal-reincarnate') renderReincarnateModal();
@@ -4542,19 +4554,81 @@
         let tutorialStepIdx = 0;
 
         let firstPersonChangeMode = 'initial';
+        let pendingOriginalFirstPersonPrompt = false;   // 通常+オリジナルを同時に入手したとき、通常の質問のあとにオリジナルを聞く
 
+        // 入力された一人称から、画面に埋め込むと危険な文字を取り除く
+        function fpSanitize(s) {
+            return String(s == null ? '' : s).replace(/[<>&"'`\\$]/g, '').trim();
+        }
+        function fpDisplay() {
+            const fp = state.player.firstPerson;
+            if (fp === '__NAME__') return state.player.userName || 'ゆうしゃ';
+            return fp || '僕';
+        }
+
+        // 設定画面の「一人称」欄(現在の一人称/所持している変更権)を更新
+        function updateFirstPersonSettings() {
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            const n1 = state.items.firstPersonChangeTickets || 0;
+            const n2 = state.items.originalFirstPersonChangeTickets || 0;
+            set('set-first-person', fpDisplay());
+            set('set-fp-ticket-count', n1);
+            set('set-fp-original-count', n2);
+            const b1 = document.getElementById('set-fp-ticket-btn');
+            const b2 = document.getElementById('set-fp-original-btn');
+            if (b1) b1.style.opacity = n1 > 0 ? '1' : '0.45';
+            if (b2) b2.style.opacity = n2 > 0 ? '1' : '0.45';
+        }
+
+        function useFirstPersonTicket() {
+            if ((state.items.firstPersonChangeTickets || 0) <= 0) { showToast('一人称変更権を持っていません（交換所で入手できます）', true); return; }
+            openFirstPersonChoice('ticket');
+        }
+        function useOriginalFirstPersonTicket() {
+            if ((state.items.originalFirstPersonChangeTickets || 0) <= 0) { showToast('オリジナル一人称変更権を持っていません（交換所で入手できます）', true); return; }
+            openOriginalFirstPersonChoice();
+        }
+
+        // 一人称変更権を入手したときの質問「どの一人称に変更しますか？」
         function openFirstPersonChoice(mode = 'initial') {
+            const isTicket = mode === 'ticket';
+            const tickets = state.items.firstPersonChangeTickets || 0;
+            if (isTicket && tickets <= 0) { showToast('一人称変更権を持っていません', true); return; }
             firstPersonChangeMode = mode;
             const nameEl = document.getElementById('first-person-name-option');
             if (nameEl) nameEl.innerText = state.player.userName || 'ゆうしゃ';
+            const title = document.getElementById('first-person-title');
+            const desc = document.getElementById('first-person-desc');
+            const cancel = document.getElementById('first-person-cancel');
+            if (title) title.innerText = isTicket ? 'どの一人称に変更しますか？' : '主人公の一人称を選択';
+            if (desc) desc.innerText = isTicket
+                ? `一人称変更権を1枚使って、主人公の一人称を変更します。（現在: ${fpDisplay()} ／ 所持: ${tickets}枚）`
+                : '冒険クエストで主人公が自分を呼ぶ言い方を選んでください。';
+            if (cancel) cancel.style.display = isTicket ? 'block' : 'none';
             openModal('modal-first-person');
         }
 
+        // オリジナル一人称変更権を入手したときの入力画面 (好きな一人称を入力)
         function openOriginalFirstPersonChoice() {
+            const tickets = state.items.originalFirstPersonChangeTickets || 0;
+            if (tickets <= 0) { showToast('オリジナル一人称変更権を持っていません', true); return; }
             const input = document.getElementById('original-first-person-input');
             if (input) input.value = '';
             openModal('modal-original-first-person');
             setTimeout(() => document.getElementById('original-first-person-input')?.focus(), 50);
+        }
+
+        function firstPersonPendingNext() {
+            if (pendingOriginalFirstPersonPrompt) {
+                pendingOriginalFirstPersonPrompt = false;
+                setTimeout(openOriginalFirstPersonChoice, 250);
+            }
+        }
+
+        function cancelFirstPersonChoice() {
+            closeModal('modal-first-person');
+            showToast('変更権は残っています。設定画面からいつでも使えます');
+            firstPersonPendingNext();
         }
 
         function selectFirstPerson(value) {
@@ -4570,15 +4644,17 @@
             state.player.firstPerson = value;
             saveGame();
             closeModal('modal-first-person');
+            updateFirstPersonSettings();
             if (firstPersonChangeMode === 'initial' && !state.tutorialDone) setTimeout(startTutorial, 250);
-            else showToast('一人称を変更しました');
+            else showToast(`一人称を「${fpDisplay()}」に変更しました`);
+            firstPersonPendingNext();
         }
 
         function confirmOriginalFirstPerson() {
             const input = document.getElementById('original-first-person-input');
-            const value = input ? input.value.trim() : '';
+            const value = fpSanitize(input ? input.value : '');
             if (!value) { showToast('一人称を入力してください', true); return; }
-            if (value.length > 20) { showToast('一人称は20文字以内で入力してください', true); return; }
+            if (Array.from(value).length > 20) { showToast('一人称は20文字以内で入力してください', true); return; }
             if ((state.items.originalFirstPersonChangeTickets || 0) <= 0) {
                 showToast('オリジナル一人称変更権を持っていません', true);
                 return;
@@ -4587,7 +4663,8 @@
             state.player.firstPerson = value;
             saveGame();
             closeModal('modal-original-first-person');
-            showToast('オリジナル一人称を設定しました');
+            updateFirstPersonSettings();
+            showToast(`一人称を「${value}」に設定しました`);
         }
 
         function startTutorial() {
@@ -4873,6 +4950,7 @@
             if (speaker === 'カグヤ' || speaker === '少女') return { type: 'image', src: 'カグヤ.png' };
             if (speaker === 'ミニ・ハム') return { type: 'image', src: 'ミニハム.png' };
             if (speaker === '緋色・ハム') return { type: 'image', src: '緋色の金権覇者ハム.png' };
+            if (speaker === 'ランペイジ・イット') return { type: 'image', src: CHAR_DB.rampage.storyImage };
             return null;
         }
 
@@ -4917,7 +4995,7 @@
                 ? playerName
                 : (state.player.firstPerson || '僕');
             const storyText = line.speaker === '主人公'
-                ? line.text.replace(/僕|俺|私|うち|自分/g, firstPerson)
+                ? line.text.replace(/僕|俺|私|うち|自分/g, () => firstPerson)
                 : line.text;
             const escapedText = storyText.replace(/\{name\}/g, playerName).replace(/\n/g, '<br>');
             if (line.speaker === 'narration') {
@@ -4991,6 +5069,7 @@
 
         let pendingRecruitChar = null;
         function recruitChar(charId) {
+            if (CHAR_DB[charId] && CHAR_DB[charId].recruitable === false) return false;   // まだ仲間にならないキャラ
             if (state.recruitedChars.includes(charId)) return false;
             state.recruitedChars.push(charId);
             return true;
@@ -7058,6 +7137,9 @@
             state.items.ketchupHeartFragments = (state.items.ketchupHeartFragments || 0) + heartFragments;
             state.items.firstPersonChangeTickets = (state.items.firstPersonChangeTickets || 0) + firstPersonTickets;
             state.items.originalFirstPersonChangeTickets = (state.items.originalFirstPersonChangeTickets || 0) + originalFirstPersonTickets;
+            if (firstPersonTickets > 0) { pendingOriginalFirstPersonPrompt = originalFirstPersonTickets > 0; setTimeout(() => openFirstPersonChoice('ticket'), 400); }
+            else if (originalFirstPersonTickets > 0) setTimeout(openOriginalFirstPersonChoice, 400);
+            updateFirstPersonSettings();
             if (adventureExp > 0) gainAdventureExp(adventureExp, '管理者パネル');
 
             const equipmentIndex = Number(document.getElementById('admin-equipment-select')?.value || -1);
@@ -7362,43 +7444,6 @@
 
         let friendActiveTab = 'list';
 
-        function switchFriendTab(tab) {
-            playSound('tap');
-            friendActiveTab = tab;
-            document.getElementById('friend-panel-list').classList.toggle('hidden', tab !== 'list');
-            document.getElementById('friend-panel-add').classList.toggle('hidden', tab !== 'add');
-            document.getElementById('friend-tab-list').className = tab === 'list' ? 'flex-1 py-1.5 rounded-md text-[10px] font-black bg-pink-900/60 text-pink-200' : 'flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400';
-            document.getElementById('friend-tab-add').className = tab === 'add' ? 'flex-1 py-1.5 rounded-md text-[10px] font-black bg-pink-900/60 text-pink-200' : 'flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400';
-        }
-
-        function renderFriendModal() {
-            switchFriendTab(friendActiveTab || 'list');
-
-            const listEl = document.getElementById('friend-panel-list');
-            document.getElementById('friend-count').innerText = state.friends.length;
-            if(state.friends.length === 0) {
-                listEl.innerHTML = `<div class="text-center text-[10px] text-slate-400 py-6">フレンドがいません。「フレンドになる」からフレンドコードで探してみよう！</div>`;
-            } else {
-                listEl.innerHTML = state.friends.map(f => {
-                    const iconImage = f.iconImage || (f.id === 'fr_adomin' ? 'Adomin.png' : (f.id === 'fr_nabi' ? 'ナビゲーターアイコン.png' : ''));
-                    return `
-                    <div class="panel p-2 flex items-center">
-                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-pink-500/50">${iconImage ? `<img src="${iconImage}" alt="${f.name}" class="w-full h-full rounded-xl object-contain" onerror="this.replaceWith(document.createTextNode('👤'))">` : (f.icon || '👤')}</div>
-                        <div class="flex-1 text-left">
-                            <div class="text-xs font-bold text-white">${f.name}</div>
-                            <div class="text-[9px] text-slate-400 truncate">${f.comment}</div>
-                        </div>
-                        <button onclick="removeFriend('${f.id}')" class="text-[9px] font-bold text-rose-400 bg-rose-950/50 border border-rose-500/40 px-2 py-1 rounded-lg">解除</button>
-                    </div>
-                `;
-                }).join('');
-            }
-
-            document.getElementById('my-friend-code').innerText = state.player.friendCode || '----';
-            document.getElementById('friend-code-input').value = '';
-            document.getElementById('friend-code-error').innerText = '';
-        }
-
         async function copyMyFriendCode() {
             const code = state.player.friendCode;
             if (!code) {
@@ -7445,7 +7490,7 @@
             if (code === state.player.friendCode) { errEl.innerText = '自分のコードは登録できません'; playSound('error'); return; }
 
             const cand = FRIEND_POOL.find(f => f.code === code);
-            if (!cand) { errEl.innerText = '該当するフレンドが見つかりません'; playSound('error'); return; }
+            if (!cand) { friendAddRemote(code, errEl); return; }
             if (state.friends.some(f => f.id === cand.id)) { errEl.innerText = 'すでにフレンドです'; return; }
 
             state.friends.push({ ...cand });
@@ -7461,6 +7506,7 @@
         }
 
         function removeFriend(id) {
+            friendOnRemove(id);
             const f = state.friends.find(x => x.id === id);
             state.friends = state.friends.filter(x => x.id !== id);
             saveGame();
@@ -7627,7 +7673,8 @@
         //
         // 必要なFirebase側の設定:
         //   1) Authentication > Sign-in method で「匿名」を有効化
-        //   2) Realtime Database のルールを下記のようにする
+        //   2) Realtime Database のルールを設定する(フレンド機能も使うので、下のフレンド節にある「全体のルール」を使ってください。
+        //      以下はマルチ分のみ)
         //   {
         //     "rules": {
         //       "kazinLobbies": {
@@ -8483,6 +8530,429 @@
             navQuestLayer((state.questPrep && state.questPrep.returnView) || 'quest-view-top');
         }
 
+        // ================================================================
+        // フレンド (Firebase Realtime Database) ※マルチと同じFirebase接続(mpInit)を共用
+        //
+        // 仕組み:
+        //   kazinUsers/<uid>            公開プロフィール(名前/アイコン/ステータス/オンライン状態)
+        //   kazinCodes/<コード8桁>      フレンドコード → uid の対応表(コード検索用)
+        //   kazinInbox/<uid>/requests   届いたフレンド申請   (キー=申請者uid)
+        //   kazinInbox/<uid>/invites    届いたロビー招待     (キー=招待者uid)
+        //   kazinFriends/<uid>/<相手>   フレンド関係(双方に1本ずつ)
+        //   ・本物のフレンドは state.friends にも保存し(real:true)、オフラインでも助っ人に使える
+        //   ・NPCフレンド(ナビー/Adomin)は従来どおりコード入力でその場で追加
+        //
+        // Firebaseのルール(マルチ分を含む全体。同じ内容を database.rules.json にも出力しています):
+        // {
+        //   "rules": {
+        //     "kazinLobbies": {
+        //       ".read": "auth != null",
+        //       "$id": {
+        //         ".write": "auth != null && (!data.exists() ? newData.child('hostUid').val() === auth.uid : data.child('hostUid').val() === auth.uid)",
+        //         "members": { "$uid": { ".write": "auth != null && $uid === auth.uid" } },
+        //         "actions": { "$a": { ".write": "auth != null" } },
+        //         "stamps":  { "$s": { ".write": "auth != null" } }
+        //       }
+        //     },
+        //     "kazinUsers": { ".read": "auth != null", "$uid": { ".write": "auth != null && auth.uid === $uid" } },
+        //     "kazinCodes": { "$code": {
+        //       ".read": "auth != null",
+        //       ".write": "auth != null && (!data.exists() || data.val() === auth.uid)",
+        //       ".validate": "$code.matches(/^[0-9]{8}$/) && newData.isString() && newData.val() === auth.uid"
+        //     } },
+        //     "kazinInbox": { "$uid": {
+        //       "requests": { ".read": "auth != null && auth.uid === $uid", "$from": { ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)" } },
+        //       "invites":  { ".read": "auth != null && auth.uid === $uid", "$from": { ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)" } }
+        //     } },
+        //     "kazinFriends": { "$a": {
+        //       ".read": "auth != null && auth.uid === $a",
+        //       "$b": { ".write": "auth != null && (auth.uid === $a || (auth.uid === $b && (!newData.exists() || root.child('kazinInbox').child($b).child('requests').child($a).exists())))" }
+        //     } }
+        //   }
+        // }
+        // ================================================================
+        const FR = {
+            booted: false, booting: null, failed: false,
+            friendUids: {}, friendsLoaded: false,
+            profiles: {}, profOff: {},
+            requests: {}, invites: {},
+            seenReq: new Set(), seenInv: new Set(),
+            off: [], hb: null, removing: {}
+        };
+        const FR_INVITE_TTL = 5 * 60 * 1000;     // ロビー招待の有効時間
+        const FR_ONLINE_TTL = 150 * 1000;        // lastSeen がこれより古ければオフライン扱い
+
+        function frGenCode() { return Math.floor(1000 + Math.random() * 9000) + '-' + Math.floor(1000 + Math.random() * 9000); }
+        function frKey(code) { return String(code).replace('-', ''); }
+        function frSafeId(s) { return String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64); }
+
+        // 他プレイヤー由来のデータは必ず無害化してから使う
+        function frProfile(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            return {
+                name: mpClean(raw.name, 12) || 'プレイヤー',
+                icon: mpClean(raw.icon, 8) || '👤',
+                im: mpSafeImg(raw.im),
+                hp: Math.floor(mpNum(raw.hp, 1, 9999999, 100)),
+                atk: Math.floor(mpNum(raw.atk, 0, 9999999, 10)),
+                def: Math.floor(mpNum(raw.def, 0, 9999999, 0)),
+                spd: mpNum(raw.spd, 0.1, 5, 1),
+                online: !!raw.online,
+                lastSeen: Number(raw.lastSeen) || 0
+            };
+        }
+        function frIsOnline(p) { return !!(p && p.online && (mpNow() - p.lastSeen) < FR_ONLINE_TTL); }
+        function frAgo(ts) {
+            if (!ts) return 'ログイン不明';
+            const m = Math.floor((mpNow() - ts) / 60000);
+            if (m < 1) return 'たった今';
+            if (m < 60) return m + '分前';
+            if (m < 60 * 24) return Math.floor(m / 60) + '時間前';
+            return Math.floor(m / 60 / 24) + '日前';
+        }
+
+        // ---- 起動 (接続→コード登録→プロフィール公開→監視開始) ----
+        function friendBoot() {
+            if (FR.booted) return Promise.resolve(true);
+            if (FR.booting) return FR.booting;
+            FR.booting = (async () => {
+                try {
+                    await mpInit();
+                    await friendRegisterCode();
+                    await friendPublishProfile();
+                    friendAttach();
+                    FR.booted = true; FR.failed = false;
+                    return true;
+                } catch (e) {
+                    console.warn('フレンド機能の接続に失敗しました', e);
+                    FR.failed = true;
+                    return false;
+                } finally { FR.booting = null; }
+            })();
+            return FR.booting;
+        }
+
+        // フレンドコードを自分のuidに紐付けて登録 (他人が使用中なら新しいコードを発行)
+        async function friendRegisterCode() {
+            for (let tries = 0; tries < 5; tries++) {
+                let code = String(state.player.friendCode || '');
+                if (!/^\d{4}-\d{4}$/.test(code)) { state.player.friendCode = code = frGenCode(); saveGame(); }
+                const ref = mpDb.ref('kazinCodes/' + frKey(code));
+                const cur = (await ref.once('value')).val();
+                if (cur === MP.uid) return true;
+                if (cur == null) {
+                    try { await ref.set(MP.uid); return true; }
+                    catch (e) { if (/PERMISSION/i.test(String(e && (e.code || e.message)))) throw e; }
+                }
+                state.player.friendCode = frGenCode(); saveGame();   // 衝突 → 再発行
+            }
+            throw new Error('フレンドコードを登録できませんでした');
+        }
+
+        async function friendPublishProfile() {
+            await mpPrepareThumb();
+            const me = mpMyMember();
+            const ref = mpDb.ref('kazinUsers/' + MP.uid);
+            await ref.update({ name: me.name, icon: me.icon, im: me.im, hp: me.hp, atk: me.atk, def: me.def, spd: me.spd, code: state.player.friendCode || '', online: true, lastSeen: mpTS() });
+            ref.child('online').onDisconnect().set(false);
+            ref.child('lastSeen').onDisconnect().set(mpTS());
+        }
+
+        function friendAttach() {
+            const me = MP.uid;
+            const on = (q, fn) => { q.on('value', fn, err => console.warn('フレンド監視エラー', err)); FR.off.push(() => q.off('value', fn)); };
+            on(mpDb.ref('kazinFriends/' + me), s => {
+                FR.friendUids = s.val() || {};
+                FR.friendsLoaded = true;
+                friendWatchProfiles();
+                friendSyncLocal();
+                friendRefreshUI();
+            });
+            on(mpDb.ref(`kazinInbox/${me}/requests`), s => { FR.requests = s.val() || {}; friendNotifyNew(); friendRefreshUI(); });
+            on(mpDb.ref(`kazinInbox/${me}/invites`), s => { FR.invites = s.val() || {}; friendNotifyNew(); friendRefreshUI(); });
+            FR.hb = setInterval(() => {
+                mpDb.ref('kazinUsers/' + me).update({ online: true, lastSeen: mpTS() }).catch(() => {});
+                friendRefreshUI();
+            }, 60000);
+        }
+
+        // フレンド各人のプロフィールを監視 (オンライン状態・ステータスを反映)
+        function friendWatchProfiles() {
+            Object.keys(FR.friendUids).slice(0, 100).forEach(uid => {
+                if (FR.profOff[uid]) return;
+                const q = mpDb.ref('kazinUsers/' + uid);
+                const fn = s => { FR.profiles[uid] = frProfile(s.val()); friendSyncLocal(); friendRefreshUI(); };
+                q.on('value', fn, err => console.warn(err));
+                FR.profOff[uid] = () => q.off('value', fn);
+            });
+            Object.keys(FR.profOff).forEach(uid => {
+                if (!FR.friendUids[uid]) { FR.profOff[uid](); delete FR.profOff[uid]; delete FR.profiles[uid]; }
+            });
+        }
+
+        // Firebase上のフレンド一覧を state.friends(セーブ対象)へ反映
+        function friendSyncLocal() {
+            if (!FR.friendsLoaded) return;
+            let changed = false;
+            let rewarded = [];
+            try { rewarded = JSON.parse(localStorage.getItem('kazin_friend_rewarded') || '[]'); } catch (e) {}
+            Object.keys(FR.friendUids).forEach(uid => {
+                const p = FR.profiles[uid];
+                if (!p || FR.removing[uid]) return;
+                const id = 'u_' + frSafeId(uid);
+                const entry = { id, uid, real: true, name: p.name, icon: p.icon, iconImage: p.im, comment: 'ATK ' + p.atk, stats: { hp: p.hp, atk: p.atk, def: p.def, spd: p.spd } };
+                const cur = state.friends.find(f => f.id === id);
+                if (!cur) {
+                    state.friends.push(entry);
+                    changed = true;
+                    if (rewarded.indexOf(uid) < 0) {   // 同じ相手での解除→再登録でスタミナを稼げないようにする
+                        rewarded.push(uid);
+                        state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + 5);
+                        showToast(`${p.name} とフレンドになりました。スタミナ+5`);
+                    } else showToast(`${p.name} とフレンドになりました`);
+                    checkTitleUnlocks();
+                } else if (cur.name !== entry.name || cur.iconImage !== entry.iconImage || cur.icon !== entry.icon || JSON.stringify(cur.stats) !== JSON.stringify(entry.stats)) {
+                    Object.assign(cur, entry);
+                    changed = true;
+                }
+            });
+            // 相手に解除された/こちらで解除したフレンドをローカルからも消す
+            const before = state.friends.length;
+            state.friends = state.friends.filter(f => !f.real || FR.friendUids[f.uid]);
+            if (state.friends.length !== before) changed = true;
+            // 解除がFirebaseに反映されたら保護フラグを外す (すぐ再フレンドになっても反映できるように)
+            Object.keys(FR.removing).forEach(u => { if (!FR.friendUids[u]) delete FR.removing[u]; });
+            if (changed) {
+                try { localStorage.setItem('kazin_friend_rewarded', JSON.stringify(rewarded.slice(-200))); } catch (e) {}
+                updateResources(); saveGame();
+            }
+        }
+
+        // ---- 通知 (申請/招待) ----
+        function friendValidInvites() {
+            const out = {};
+            Object.keys(FR.invites).forEach(from => {
+                const v = FR.invites[from];
+                if (!v || typeof v !== 'object') return;
+                if (mpNow() - (Number(v.t) || 0) > FR_INVITE_TTL) return;
+                if (!/^[-\w]{1,60}$/.test(String(v.lobbyId || ''))) return;
+                out[from] = v;
+            });
+            return out;
+        }
+        function friendNotifyNew() {
+            const newReq = Object.keys(FR.requests).filter(u => !FR.seenReq.has(u));
+            newReq.forEach(u => FR.seenReq.add(u));
+            if (newReq.length === 1) { const p = frProfile(FR.requests[newReq[0]]); if (p) { playSound('decide'); showToast(`${p.name} さんからフレンド申請が届きました`); } }
+            else if (newReq.length > 1) { playSound('decide'); showToast(`フレンド申請が ${newReq.length} 件届いています`); }
+            const inv = friendValidInvites();
+            const newInv = Object.keys(inv).filter(u => !FR.seenInv.has(u));
+            newInv.forEach(u => FR.seenInv.add(u));
+            if (newInv.length) { const p = frProfile(inv[newInv[0]]); playSound('decide'); showToast(`${p ? p.name : 'フレンド'} さんからロビーに招待されました`); }
+        }
+        function friendUpdateBadge() {
+            const n = Object.keys(FR.requests).length + Object.keys(friendValidInvites()).length;
+            const b = document.getElementById('friend-badge');
+            if (b) { b.innerText = n > 9 ? '9+' : String(n); b.style.display = n > 0 ? 'flex' : 'none'; }
+            return n;
+        }
+        function friendRefreshUI() {
+            friendUpdateBadge();
+            const m = document.getElementById('modal-friend');
+            if (m && m.classList.contains('active')) renderFriendModal();
+        }
+        function friendOnOpen() {
+            friendBoot().then(ok => {
+                if (ok) friendPublishProfile().catch(() => {});
+                friendRefreshUI();
+            });
+        }
+
+        // ---- 申請 / 承認 / 拒否 / 解除 ----
+        async function friendSendRequest(uid) {
+            // 相手から既に申請が届いていれば、そのまま承認してフレンドになる
+            const rev = (await mpDb.ref(`kazinInbox/${MP.uid}/requests/${uid}`).once('value')).val();
+            if (rev) { await friendAccept(uid, true); return 'accepted'; }
+            await mpPrepareThumb();
+            const me = mpMyMember();
+            await mpDb.ref(`kazinInbox/${uid}/requests/${MP.uid}`).set({ name: me.name, icon: me.icon, im: me.im, code: state.player.friendCode || '', t: mpTS() });
+            return 'sent';
+        }
+
+        async function friendAddRemote(rawCode, errEl) {
+            const fail = m => { errEl.innerText = m; playSound('error'); };
+            const digits = String(rawCode).replace(/[^0-9]/g, '');
+            if (digits.length !== 8) return fail('フレンドコードの形式が違います（例: 1234-5678）');
+            const code = digits.slice(0, 4) + '-' + digits.slice(4);
+            if (code === state.player.friendCode) return fail('自分のコードは登録できません');
+            errEl.innerText = '検索中…';
+            try {
+                if (!(await friendBoot())) return fail('サーバーに接続できません。しばらくしてからもう一度お試しください');
+                const uid = (await mpDb.ref('kazinCodes/' + frKey(code)).once('value')).val();
+                if (typeof uid !== 'string' || !uid) return fail('該当するフレンドが見つかりません');
+                if (uid === MP.uid) return fail('自分のコードは登録できません');
+                if (FR.friendUids[uid]) return fail('すでにフレンドです');
+                const r = await friendSendRequest(uid);
+                errEl.innerText = '';
+                const input = document.getElementById('friend-code-input');
+                if (input) input.value = '';
+                playSound('decide');
+                showToast(r === 'accepted' ? 'フレンドになりました！' : 'フレンド申請を送りました');
+            } catch (e) { errEl.innerText = ''; mpError(e); }
+        }
+
+        async function friendAccept(fromUid, silent) {
+            try {
+                const upd = {};
+                upd[`kazinFriends/${MP.uid}/${fromUid}`] = { t: mpTS() };
+                upd[`kazinFriends/${fromUid}/${MP.uid}`] = { t: mpTS() };
+                upd[`kazinInbox/${MP.uid}/requests/${fromUid}`] = null;
+                await mpDb.ref().update(upd);   // 3か所を1回で更新 (ルール上、申請が存在する間だけ相手側に書ける)
+                if (!silent) playSound('decide');
+            } catch (e) { mpError(e); }
+        }
+        function friendDecline(fromUid) {
+            playSound('tap');
+            mpDb.ref(`kazinInbox/${MP.uid}/requests/${fromUid}`).remove().catch(mpError);
+        }
+
+        // removeFriend() の先頭から呼ばれる: 本物のフレンドなら Firebase 側の関係も双方向で削除
+        function friendOnRemove(id) {
+            const f = state.friends.find(x => x.id === id);
+            if (!f || !f.real || !f.uid || !mpDb || !MP.uid) return;
+            FR.removing[f.uid] = true;
+            setTimeout(() => { delete FR.removing[f.uid]; }, 8000);
+            const upd = {};
+            upd[`kazinFriends/${MP.uid}/${f.uid}`] = null;
+            upd[`kazinFriends/${f.uid}/${MP.uid}`] = null;
+            mpDb.ref().update(upd).catch(mpError);
+        }
+
+        // ---- ロビー招待 ----
+        async function friendInvite(uid) {
+            if (!MP.lobbyId || !MP.isHost || MP.status !== 'waiting') return showToast('ロビーを募集している間だけ招待できます', true);
+            try {
+                await mpDb.ref(`kazinInbox/${uid}/invites/${MP.uid}`).set({ lobbyId: MP.lobbyId, name: mpClean(state.player.userName, 12) || '主人公', stage: String(MP.lobbyStage || '').slice(0, 80), code: MP.code, t: mpTS() });
+                playSound('decide');
+                showToast('招待を送りました');
+            } catch (e) { mpError(e); }
+        }
+        async function friendJoinInvite(fromUid) {
+            const inv = friendValidInvites()[fromUid];
+            if (!inv) return showToast('この招待は期限切れです', true);
+            if (battleState.isBattling) return showToast('戦闘中は参加できません', true);
+            closeModal('modal-friend');
+            await joinMultiLobby(String(inv.lobbyId));
+            mpDb.ref(`kazinInbox/${MP.uid}/invites/${fromUid}`).remove().catch(() => {});
+        }
+
+        // ---- 画面 ----
+        function friendApplyTab(tab) {
+            friendActiveTab = tab;
+            ['list', 'add', 'inbox'].forEach(t => {
+                const panel = document.getElementById('friend-panel-' + t);
+                if (panel) panel.classList.toggle('hidden', tab !== t);
+                const btn = document.getElementById('friend-tab-' + t);
+                if (btn) btn.className = tab === t ? 'flex-1 py-1.5 rounded-md text-[10px] font-black bg-pink-900/60 text-pink-200' : 'flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400';
+            });
+        }
+        function switchFriendTab(tab) {
+            playSound('tap');
+            friendApplyTab(tab);
+        }
+
+        function friendIconHtml(f) {
+            const img = f.iconImage || (f.id === 'fr_adomin' ? 'Adomin.png' : (f.id === 'fr_nabi' ? 'ナビゲーターアイコン.png' : ''));
+            if (img) return `<img src="${mpEsc(img)}" alt="" data-f="${mpEsc(f.icon || '👤')}" class="w-full h-full rounded-xl object-cover" onerror="this.replaceWith(document.createTextNode(this.dataset.f))">`;
+            return mpEsc(f.icon || '👤');
+        }
+
+        function renderFriendModal() {
+            friendApplyTab(friendActiveTab || 'list');
+
+            // --- マイフレンド ---
+            const listEl = document.getElementById('friend-panel-list');
+            document.getElementById('friend-count').innerText = state.friends.length;
+            const canInvite = !!(MP.lobbyId && MP.isHost && MP.status === 'waiting');
+            if (state.friends.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-[10px] text-slate-400 py-6">フレンドがいません。「フレンドになる」からフレンドコードで探してみよう！</div>`;
+            } else {
+                listEl.innerHTML = state.friends.map(f => {
+                    const p = f.real ? FR.profiles[f.uid] : null;
+                    const online = f.real && frIsOnline(p);
+                    const sub = f.real
+                        ? `${online ? '🟢 オンライン' : '⚫ ' + frAgo(p ? p.lastSeen : 0)}　${mpEsc(f.comment || '')}`
+                        : mpEsc(f.comment || '');
+                    const inviteBtn = (f.real && online && canInvite)
+                        ? `<button data-uid="${mpEsc(f.uid)}" onclick="friendInvite(this.dataset.uid)" class="text-[9px] font-bold text-emerald-300 bg-emerald-950/50 border border-emerald-500/40 px-2 py-1 rounded-lg mr-1">招待</button>` : '';
+                    return `
+                    <div class="panel p-2 flex items-center">
+                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${online ? 'border-emerald-400' : 'border-pink-500/50'} shrink-0 overflow-hidden">${friendIconHtml(f)}</div>
+                        <div class="flex-1 text-left min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${mpEsc(f.name)}</div>
+                            <div class="text-[9px] text-slate-400 truncate">${sub}</div>
+                        </div>
+                        ${inviteBtn}
+                        <button data-id="${mpEsc(f.id)}" onclick="removeFriend(this.dataset.id)" class="text-[9px] font-bold text-rose-400 bg-rose-950/50 border border-rose-500/40 px-2 py-1 rounded-lg">解除</button>
+                    </div>`;
+                }).join('');
+            }
+
+            // --- 通知 (申請・招待) ---
+            const inv = friendValidInvites();
+            const reqUids = Object.keys(FR.requests);
+            const invUids = Object.keys(inv);
+            const n = reqUids.length + invUids.length;
+            const cnt = document.getElementById('friend-inbox-count');
+            if (cnt) cnt.innerText = n;
+            const inboxEl = document.getElementById('friend-panel-inbox');
+            if (inboxEl) {
+                const reqHtml = reqUids.map(uid => {
+                    const p = frProfile(FR.requests[uid]);
+                    if (!p) return '';
+                    return `
+                    <div class="panel p-2 flex items-center mb-1.5">
+                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-pink-500/50 shrink-0 overflow-hidden">${friendIconHtml({ iconImage: p.im, icon: p.icon })}</div>
+                        <div class="flex-1 text-left min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${mpEsc(p.name)}</div>
+                            <div class="text-[9px] text-slate-400">フレンド申請が届いています</div>
+                        </div>
+                        <button data-uid="${mpEsc(uid)}" onclick="friendAccept(this.dataset.uid)" class="text-[9px] font-black text-emerald-300 bg-emerald-950/50 border border-emerald-500/40 px-2 py-1 rounded-lg mr-1">承認</button>
+                        <button data-uid="${mpEsc(uid)}" onclick="friendDecline(this.dataset.uid)" class="text-[9px] font-bold text-slate-300 bg-slate-800 border border-slate-600 px-2 py-1 rounded-lg">拒否</button>
+                    </div>`;
+                }).join('');
+                const invHtml = invUids.map(uid => {
+                    const v = inv[uid];
+                    return `
+                    <div class="panel p-2 flex items-center mb-1.5 border-amber-500/40">
+                        <div class="text-2xl mr-3">🎮</div>
+                        <div class="flex-1 text-left min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${mpEsc(mpClean(v.name, 12))} のロビー</div>
+                            <div class="text-[9px] text-slate-400 truncate">${mpEsc(mpClean(v.stage, 80))}</div>
+                        </div>
+                        <button data-uid="${mpEsc(uid)}" onclick="friendJoinInvite(this.dataset.uid)" class="text-[9px] font-black text-amber-200 bg-amber-950/50 border border-amber-500/40 px-2 py-1 rounded-lg">参加</button>
+                    </div>`;
+                }).join('');
+                inboxEl.innerHTML = (reqHtml + invHtml) || `<div class="text-center text-[10px] text-slate-400 py-6">新しい通知はありません</div>`;
+            }
+            friendUpdateBadge();
+
+            // --- フレンドコード ---
+            document.getElementById('my-friend-code').innerText = state.player.friendCode || '----';
+        }
+
+        // 助っ人として連れていく本物のフレンドの戦闘ステータス (本人の60%)
+        function friendHelperStats(f) {
+            const s = f && f.stats;
+            if (!s) return { hp: 400, maxHp: 400, atk: 100, def: 40, spd: 0.9 };
+            const hp = Math.max(1, Math.floor(s.hp * 0.6));
+            return { hp, maxHp: hp, atk: Math.max(1, Math.floor(s.atk * 0.6)), def: Math.floor(s.def * 0.6), spd: s.spd };
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(() => { if (typeof state !== 'undefined' && state.player) friendBoot(); }, 4000);
+        });
+
         // ==== デイリークエスト (曜日ごとに内容が変わる / 勝利した回数だけが1日の回数制限に数えられる) ====
         const DAILY_QUEST_COST = 15;
         const DAILY_QUEST_TYPES = {
@@ -8661,7 +9131,7 @@
                 } else {
                     area.innerHTML = state.friends.map(f => `
                         <div onclick="selectHelperFriend('${f.id}')" class="panel p-2 flex items-center cursor-pointer mb-1.5 ${helperSelection.friendId === f.id ? 'border-purple-400 bg-purple-950/30' : 'border-slate-700 opacity-70'}">
-                            <div class="w-9 h-9 bg-slate-800 rounded-lg flex items-center justify-center text-lg mr-2 border ${helperSelection.friendId === f.id ? 'border-purple-400' : 'border-slate-600'}">${f.icon}</div>
+                            <div class="w-9 h-9 bg-slate-800 rounded-lg flex items-center justify-center text-lg mr-2 border ${helperSelection.friendId === f.id ? 'border-purple-400' : 'border-slate-600'}">${friendIconHtml(f)}</div>
                             <div class="flex-1 text-left">
                                 <div class="text-[10px] font-black text-white">${f.name} の主人公</div>
                                 <div class="text-[8px] text-slate-400">フレンドの助っ人として参戦</div>
@@ -8724,7 +9194,7 @@
                     const friendIconImage = f.iconImage || (f.id === 'fr_adomin' ? 'Adomin.png' : (f.id === 'fr_nabi' ? 'ナビゲーターアイコン.png' : ''));
                     battleState.party.push({
                         id: 'helper_friend', name: `${f.name}(F)`, icon: f.icon, iconImage: friendIconImage,
-                        hp: 400, maxHp: 400, atk: 100, def: 40, spd: 0.9,
+                        ...friendHelperStats(f),
                         isGuard: false, ct: 0,
                         skills: ['friend_ult', 'guard'].map(sId => ({ ...SKILL_DB[sId], currentCt: 0 }))
                     });
