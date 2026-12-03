@@ -13,6 +13,10 @@
     <!-- three.js + GLTFLoader (3Dガチャ演出用) -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- Firebase (マルチプレイ用 / compat版) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
     <style>
         :root {
@@ -1196,36 +1200,34 @@
                 <div class="panel w-full max-w-sm p-3 border-amber-500/60 text-center bg-gradient-to-b from-amber-950/80 via-slate-900/95 to-slate-950">
                     <div class="flex items-center justify-between border-b border-amber-500/40 pb-2 mb-2">
                         <span class="text-[9px] font-black text-amber-300">MULTI PARTY</span>
-                        <span class="text-[9px] font-black text-slate-400">プレイヤー待機ロビー</span>
+                        <span class="text-[9px] font-black text-slate-400">ロビーコード <span id="multi-host-code" class="text-amber-200">----</span></span>
                     </div>
                     <div class="panel p-2 mb-3 border-orange-400/50 bg-gradient-to-r from-orange-950/80 to-amber-950/60 text-left">
                         <div class="text-[8px] font-black text-orange-300">目的地：マルチクエスト</div>
                         <div id="multi-host-stage" class="text-sm font-black text-white truncate mt-0.5"></div>
-                        <div class="text-[8px] text-slate-400 mt-1">参加プレイヤーを待っています</div>
+                        <div id="multi-host-status" class="text-[8px] text-slate-400 mt-1">参加プレイヤーを待っています</div>
                     </div>
                     <div id="multi-host-slots" class="grid grid-cols-4 gap-1.5 mb-3"></div>
                     <div class="grid grid-cols-3 gap-1.5 mb-3">
-                        <button onclick="disbandMultiLobby()" class="panel py-2 rounded-lg text-[9px] font-black text-sky-200 border-sky-500/50">解散する</button>
-                        <button onclick="showToast('スタンプを送信しました')" class="panel py-2 rounded-lg text-[9px] font-black text-yellow-200 border-yellow-500/50">スタンプ</button>
+                        <button id="multi-leave-btn" onclick="disbandMultiLobby()" class="panel py-2 rounded-lg text-[9px] font-black text-sky-200 border-sky-500/50">解散する</button>
+                        <button onclick="toggleMultiStampRow()" class="panel py-2 rounded-lg text-[9px] font-black text-yellow-200 border-yellow-500/50">スタンプ</button>
                         <button onclick="openLobbyEquipment()" class="panel py-2 rounded-lg text-[9px] font-black text-orange-200 border-orange-500/50">装備確認</button>
                     </div>
-                    <button onclick="startMultiLobbyBattle()" class="w-full btn-quest-main py-3 rounded-xl font-black text-base text-white shadow-[0_0_15px_rgba(245,158,11,0.5)]">出発する</button>
+                    <div id="multi-stamp-row" class="hidden"></div>
+                    <button id="multi-start-btn" onclick="startMultiLobbyBattle()" class="w-full btn-quest-main py-3 rounded-xl font-black text-base text-white shadow-[0_0_15px_rgba(245,158,11,0.5)]">出発する</button>
                 </div>
             </div>
             <div id="modal-multi-list" class="modal absolute inset-0 bg-black/90 z-[180] flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-4 border-emerald-500/60 max-h-[80vh] flex flex-col">
                     <h3 class="text-base font-black text-emerald-300 mb-1 text-center">ロビー一覧</h3>
                     <p class="text-[9px] text-slate-400 text-center mb-3">参加するロビーを選択してください</p>
+                    <div class="flex gap-1.5 mb-3">
+                        <input id="multi-code-input" type="text" inputmode="numeric" maxlength="4" placeholder="ロビーコード(4桁)" class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+                        <button onclick="joinMultiLobbyByCode()" class="panel px-3 rounded-lg text-[10px] font-black text-emerald-200 border-emerald-500/50">コードで参加</button>
+                    </div>
                     <div id="multi-lobby-list" class="overflow-y-auto space-y-2 mb-3"></div>
+                    <button onclick="openMultiLobbyList()" class="w-full panel py-2 rounded-xl font-bold text-xs text-emerald-200 mb-2">一覧を更新</button>
                     <button onclick="closeModal('modal-multi-list')" class="w-full panel py-2 rounded-xl font-bold text-xs text-slate-300">戻る</button>
-                </div>
-            </div>
-            <div id="modal-multi-character" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
-                <div class="panel w-full max-w-sm p-4 border-emerald-500/60">
-                    <h3 class="text-base font-black text-emerald-300 text-center mb-1">キャラを選択</h3>
-                    <p class="text-[9px] text-slate-400 text-center mb-3">ロビーに参加させるキャラを選んでください</p>
-                    <div id="multi-character-list" class="space-y-2 mb-3"></div>
-                    <button onclick="closeModal('modal-multi-character'); openMultiHostLobby()" class="w-full panel py-2 rounded-xl font-bold text-xs text-slate-300">戻る</button>
                 </div>
             </div>
             <div id="modal-quest-loading" class="modal absolute inset-0 bg-black/95 z-[300] flex-col items-center justify-center p-4 backdrop-blur-md">
@@ -1255,6 +1257,7 @@
                     <div class="flex-1 flex flex-col items-center justify-center relative mt-1">
                         <div class="boss-name-banner mb-0.5"><span id="enemy-name" class="text-xs font-black text-white tracking-wider">---</span></div>
                         <div class="boss-hp-bar-outer"><div id="enemy-hp-bar" class="boss-hp-bar-inner" style="width:100%"></div></div>
+                        <div id="enemy-hp-text" class="hidden text-[10px] font-black text-white drop-shadow mt-0.5"></div>
 
                         <div id="enemy-message" class="absolute top-14 text-rose-400 font-black text-xs bg-black/70 px-4 py-1 rounded-full border border-rose-500/50 opacity-0 transition-opacity z-20">敵がちからをためている！</div>
 
@@ -5099,6 +5102,7 @@
         }
 
         function startStoryBattle(enemyDef) {
+            battleState.multiRole = null;
             playSound('decide');
             stopStoryBgm(true);
             startBattleBgm();
@@ -7603,28 +7607,353 @@
             const prep = state.questPrep || {};
             closeModal('modal-quest-mode');
             if (mode === 'multi') {
-                openModal('modal-multi-menu');
+                multiEnter();
                 return;
             }
             showPartySetup(prep.stageName, prep.cost, prep.mult, null, 'solo');
         }
 
-        function openMultiHostLobby() {
+        // ================================================================
+        // マルチプレイ (Firebase Realtime Database)
+        //
+        // 仕組み: ホスト権威型。
+        //   ・ホストが戦闘を計算し、約5回/秒で状態スナップショット(kazinLobbies/<id>/battleSnap)を書き込む
+        //   ・ゲストは自分のスキル操作だけを actions に送り、画面はスナップショットから描画する
+        //   ・報酬/スタミナ消費は各プレイヤーのセーブデータにそれぞれ反映(既存の battleWin を使用)
+        //   ・セーブデータ(localStorage "kaizokus")には一切触れない
+        //
+        // 必要なFirebase側の設定:
+        //   1) Authentication > Sign-in method で「匿名」を有効化
+        //   2) Realtime Database のルールを下記のようにする
+        //   {
+        //     "rules": {
+        //       "kazinLobbies": {
+        //         ".read": "auth != null",
+        //         "$id": {
+        //           ".write": "auth != null && (!data.exists() ? newData.child('hostUid').val() === auth.uid : data.child('hostUid').val() === auth.uid)",
+        //           "members": { "$uid": { ".write": "auth != null && $uid === auth.uid" } },
+        //           "actions": { "$a": { ".write": "auth != null" } },
+        //           "stamps":  { "$s": { ".write": "auth != null" } }
+        //         }
+        //       }
+        //     }
+        //   }
+        // ================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDSTydg6zf1Gf_PLW9crZ_QpQVQDtjcRu0",
+            authDomain: "game-685f2.firebaseapp.com",
+            databaseURL: "https://game-685f2-default-rtdb.firebaseio.com",
+            projectId: "game-685f2",
+            storageBucket: "game-685f2.firebasestorage.app",
+            messagingSenderId: "266871071111",
+            appId: "1:266871071111:web:ffff3b65d0234fc5abb322"
+        };
+
+        const MP_MAX_PLAYERS = 4;
+        const MP_ENEMY_HP_PER_PLAYER = 0.8;    // 1人増えるごとに敵HP +80%
+        const MP_ENEMY_ATK_PER_PLAYER = 0.15;  // 1人増えるごとに敵ATK +15%
+        const MP_STAMPS = ['👍', '😆', '🙏', '🔥', '💪', '😭', '❓', '🎉'];
+        const MP = {
+            uid: null, lobbyId: null, ref: null, isHost: false, hostUid: null,
+            members: {}, status: null, code: '', lobbyStage: '',
+            off: [], hb: null, offset: 0, seenSelf: false, battleStarted: false,
+            actionsOff: null, snapOff: null, lobbyCache: [], joining: false,
+            createdAt: 0, lastStamp: 0, thumb: '', thumbSrc: null
+        };
+        let mpDb = null;
+        let mpInitPromise = null;
+
+        // ---- 汎用ヘルパー (他プレイヤー由来の文字列は必ず無害化してから使う) ----
+        function mpEsc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+        }
+        function mpClean(s, max) {
+            return Array.from(String(s == null ? '' : s).replace(/[<>"'&`\\\r\n]/g, '')).slice(0, max).join('');
+        }
+        function mpNum(v, lo, hi, def) {
+            v = Number(v);
+            if (!isFinite(v)) return def;
+            return Math.min(hi, Math.max(lo, v));
+        }
+        function mpSafeImg(u) {
+            if (typeof u !== 'string') return '';
+            if (/^https:\/\/[^\s"'<>`\\]{1,280}$/.test(u)) return u;
+            if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]{1,12000}$/.test(u)) return u;
+            return '';
+        }
+
+        // 自分のアイコン画像を 64x64 の小さなサムネイルにして共有する (他プレイヤーの画面に表示するため)
+        async function mpPrepareThumb() {
+            const src = state.player.userIconImage || '';
+            if (MP.thumbSrc === src) return;
+            MP.thumbSrc = src; MP.thumb = '';
+            if (!src) return;
+            if (mpSafeImg(src)) { MP.thumb = src; return; }   // 既に小さいURL/画像ならそのまま
+            try {
+                if (typeof Image === 'undefined') return;
+                const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+                const cv = document.createElement('canvas');
+                cv.width = cv.height = 64;
+                const ctx = cv.getContext('2d');
+                const side = Math.min(img.naturalWidth, img.naturalHeight) || 64;
+                ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 64, 64);
+                for (const q of [0.75, 0.55, 0.35]) {
+                    const d = cv.toDataURL('image/jpeg', q);
+                    if (mpSafeImg(d)) { MP.thumb = d; break; }
+                }
+            } catch (e) { console.warn('アイコンのサムネイル作成に失敗', e); }
+        }
+        function mpNow() { return Date.now() + (MP.offset || 0); }
+        function mpTS() { return firebase.database.ServerValue.TIMESTAMP; }
+
+        // ---- Firebase 初期化 (初回のマルチ利用時に遅延実行) ----
+        function mpInit() {
+            if (mpInitPromise) return mpInitPromise;
+            mpInitPromise = (async () => {
+                if (typeof firebase === 'undefined') throw new Error('Firebase SDKを読み込めませんでした（オフラインの可能性）');
+                if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+                mpDb = firebase.database();
+                mpDb.ref('.info/serverTimeOffset').on('value', s => { MP.offset = s.val() || 0; });
+                if (firebase.auth) {
+                    const auth = firebase.auth();
+                    if (!auth.currentUser) {
+                        try { await auth.signInAnonymously(); }
+                        catch (e) { console.warn('匿名認証に失敗しました', e); }
+                    }
+                    if (auth.currentUser) MP.uid = auth.currentUser.uid;
+                }
+                if (!MP.uid) MP.uid = 'p_' + String(state.player.userId || 'x').replace(/[^A-Za-z0-9_-]/g, '') + '_' + Math.random().toString(36).slice(2, 8);
+                return true;
+            })();
+            mpInitPromise.catch(() => { mpInitPromise = null; });
+            return mpInitPromise;
+        }
+
+        function mpError(e) {
+            console.error(e);
+            const text = String((e && (e.code || '')) + ' ' + (e && e.message || ''));
+            let msg = 'マルチサーバーに接続できませんでした';
+            if (/PERMISSION_DENIED/i.test(text)) msg = 'Firebaseに拒否されました（匿名認証とルール設定を確認してください）';
+            showToast(msg, true);
+        }
+
+        // ---- プレイヤー情報 ----
+        function mpMyMember() {
+            const s = getPlayerTotalStats();
+            return {
+                name: mpClean(state.player.userName, 12) || '主人公',
+                icon: mpClean(state.player.userIcon || '🧙‍♂️', 8) || '🧙',
+                im: MP.thumb || mpSafeImg(state.player.userIconImage),
+                hp: Math.floor(mpNum(s.hp, 1, 9999999, 100)),
+                atk: Math.floor(mpNum(s.atk, 0, 9999999, 10)),
+                def: Math.floor(mpNum(s.def, 0, 9999999, 0)),
+                spd: mpNum(s.spd, 0.1, 5, 1)
+            };
+        }
+        async function mpUpdateMyStats() {
+            if (!MP.lobbyId || !MP.ref) return;
+            await mpPrepareThumb();
+            if (!MP.lobbyId || !MP.ref) return;
+            MP.ref.child('members/' + MP.uid).update(mpMyMember()).catch(() => {});
+        }
+        function mpSorted(members, hostUid) {
+            return Object.entries(members || {}).map(([uid, m]) => ({ uid, ...m })).sort((a, b) => {
+                if (a.uid === hostUid) return -1;
+                if (b.uid === hostUid) return 1;
+                return ((a.joinedAt || 0) - (b.joinedAt || 0)) || (a.uid < b.uid ? -1 : 1);
+            });
+        }
+
+        // ---- 入口 ----
+        async function multiEnter() {
+            const prep = state.questPrep || {};
+            if (MP.lobbyId) {
+                if (MP.lobbyStage === prep.stageName) { openMultiHostLobby(); return; }
+                mpLeaveLobby(true);   // 別ステージのロビーに居たら抜ける
+            }
+            showToast('サーバーに接続中…');
+            try { await mpInit(); } catch (e) { mpError(e); return; }
+            openModal('modal-multi-menu');
+        }
+
+        // ---- ロビー作成 (募集) ----
+        async function mpCreateLobby() {
+            const prep = state.questPrep || {};
+            const ref = mpDb.ref('kazinLobbies').push();
+            const code = String(Math.floor(1000 + Math.random() * 9000));
+            await mpPrepareThumb();
+            const me = mpMyMember();
+            me.joinedAt = mpTS();
+            await ref.set({
+                hostUid: MP.uid, hostName: me.name, code,
+                stageName: String(prep.stageName || '').slice(0, 80),
+                cost: Number(prep.cost) || 0, mult: Number(prep.mult) || 1,
+                status: 'waiting', createdAt: mpTS(), hostSeen: mpTS(),
+                members: { [MP.uid]: me }
+            });
+            ref.onDisconnect().remove();   // ホストが落ちたらロビーごと消える
+            MP.lobbyStage = prep.stageName || '';
+            mpAttach(ref.key, true, code, MP.uid);
+        }
+
+        function mpAttach(id, isHost, code, hostUid) {
+            MP.lobbyId = id; MP.isHost = isHost; MP.code = code || ''; MP.hostUid = hostUid;
+            MP.ref = mpDb.ref('kazinLobbies/' + id);
+            MP.members = {}; MP.status = 'waiting'; MP.seenSelf = false; MP.battleStarted = false;
+            MP.off = []; MP.createdAt = Date.now();
+            const r = MP.ref;
+            const on = (q, ev, fn) => {
+                q.on(ev, fn, err => console.warn('listen error', err));
+                MP.off.push(() => q.off(ev, fn));
+            };
+            on(r.child('hostUid'), 'value', s => { if (!s.exists() && MP.lobbyId === id) mpLobbyGone(); });
+            on(r.child('members'), 'value', s => { MP.members = s.val() || {}; mpOnMembers(); });
+            on(r.child('status'), 'value', s => { MP.status = s.val(); mpOnStatus(); });
+            on(r.child('stamps').limitToLast(1), 'child_added', s => {
+                const v = s.val();
+                if (v && Math.abs(mpNow() - (v.t || 0)) < 8000) mpShowStamp(v);
+            });
+            if (isHost) {
+                MP.hb = setInterval(() => {
+                    if (!MP.ref) return;
+                    MP.ref.child('hostSeen').set(mpTS());
+                    if (MP.status === 'waiting' && Date.now() - MP.createdAt > 10 * 60 * 1000) {
+                        mpLeaveLobby();
+                        if (document.getElementById('modal-multi-host').classList.contains('active')) closeModal('modal-multi-host');
+                        showToast('ロビーが時間切れで解散しました', true);
+                    }
+                }, 15000);
+            }
+            multiLobbyActive = true;
+        }
+
+        function mpDetach() {
+            MP.off.forEach(f => { try { f(); } catch (e) {} });
+            MP.off = [];
+            clearInterval(MP.hb); MP.hb = null;
+            if (MP.actionsOff) { try { MP.actionsOff(); } catch (e) {} MP.actionsOff = null; }
+            if (MP.snapOff) { try { MP.snapOff(); } catch (e) {} MP.snapOff = null; }
+        }
+        function mpResetState() {
+            MP.lobbyId = null; MP.ref = null; MP.isHost = false; MP.hostUid = null;
+            MP.members = {}; MP.status = null; MP.code = ''; MP.lobbyStage = '';
+            MP.seenSelf = false; MP.battleStarted = false;
+            multiLobbyActive = false; returningToMultiLobby = false;
+        }
+
+        // ロビーから抜ける (ホスト=ロビー削除 / ゲスト=自分の枠だけ削除)
+        function mpLeaveLobby() {
+            if (!MP.lobbyId) return;
+            const ref = MP.ref, wasHost = MP.isHost, uid = MP.uid;
+            mpDetach();
+            try {
+                if (wasHost) { ref.onDisconnect().cancel(); ref.remove(); }
+                else { const m = ref.child('members/' + uid); m.onDisconnect().cancel(); m.remove(); }
+            } catch (e) { console.warn(e); }
+            mpResetState();
+        }
+
+        function mpLobbyGone() {
+            const inBattle = battleState.isBattling && battleState.multiRole === 'guest';
+            if (inBattle) { multiAbortGuest('ホストとの接続が切れました'); return; }
+            mpDetach(); mpResetState();
+            if (document.getElementById('modal-multi-host').classList.contains('active')) closeModal('modal-multi-host');
+            showToast('ロビーが解散されました', true);
+        }
+
+        function mpOnMembers() {
+            if (!MP.isHost) {
+                if (MP.members[MP.uid]) MP.seenSelf = true;
+                else if (MP.seenSelf && MP.status === 'waiting') {
+                    // 退出させられた
+                    mpDetach(); mpResetState();
+                    if (document.getElementById('modal-multi-host').classList.contains('active')) closeModal('modal-multi-host');
+                    showToast('ロビーから退出しました', true);
+                    return;
+                }
+            }
+            renderMultiHostSlots();
+            if (MP.isHost && battleState.isBattling && battleState.multiRole === 'host') multiHostSyncMembers();
+        }
+
+        function mpOnStatus() {
+            renderMultiHostSlots();
+            if (!MP.isHost && MP.status === 'battle' && !MP.battleStarted) {
+                MP.battleStarted = true;
+                MP.ref.child('battleCfg').once('value').then(s => multiStartGuestBattle(s.val())).catch(mpError);
+            }
+        }
+
+        // ---- 画面: 待機ロビー ----
+        async function openMultiHostLobby() {
             playSound('tap');
             closeModal('modal-multi-menu');
-            if (!multiLobbyActive) multiLobbyMembers = [null, null, null];
-            multiLobbyActive = true;
-            document.getElementById('multi-host-stage').innerText = state.questPrep?.stageName || '';
+            if (!MP.lobbyId) {
+                try { await mpInit(); await mpCreateLobby(); }
+                catch (e) { mpError(e); return; }
+            }
             renderMultiHostSlots();
             openModal('modal-multi-host');
         }
 
+        function renderMultiHostSlots() {
+            const container = document.getElementById('multi-host-slots');
+            if (!container || !MP.lobbyId) return;
+            const list = mpSorted(MP.members, MP.hostUid);
+            const defs = [
+                { label: '1P リーダー', color: 'border-amber-400', badge: 'bg-amber-500' },
+                { label: '2P', color: 'border-sky-400', badge: 'bg-sky-500' },
+                { label: '3P', color: 'border-emerald-400', badge: 'bg-emerald-500' },
+                { label: '4P', color: 'border-fuchsia-400', badge: 'bg-fuchsia-500' }
+            ];
+            container.innerHTML = defs.map((slot, i) => {
+                const m = list[i];
+                if (!m) {
+                    return `<div class="panel p-1.5 bg-black/40 border-slate-600/60">
+                        <div class="text-[7px] font-black text-white rounded-full ${slot.badge} px-1 py-0.5 mb-1 truncate">${slot.label}</div>
+                        <div class="h-14 flex items-center justify-center text-3xl border-2 ${slot.color} rounded-lg bg-slate-900/80 text-slate-600">＋</div>
+                        <div class="text-[8px] font-black text-slate-500 truncate mt-1">参加待ち</div>
+                    </div>`;
+                }
+                const isSelf = m.uid === MP.uid;
+                const imgSrc = isSelf ? (state.player.userIconImage || mpSafeImg(m.im)) : mpSafeImg(m.im);
+                const icon = imgSrc ? `<img src="${mpEsc(imgSrc)}" alt="" data-f="${mpEsc(m.icon || '🧙')}" onerror="this.replaceWith(document.createTextNode(this.dataset.f))" class="w-12 h-12 object-cover rounded-lg">` : mpEsc(m.icon || '🧙');
+                const kickable = MP.isHost && !isSelf && MP.status === 'waiting';
+                return `<div ${kickable ? `data-uid="${mpEsc(m.uid)}" onclick="multiKick(this.dataset.uid)"` : ''} class="panel p-1.5 bg-black/40 border-slate-600/60 ${kickable ? 'cursor-pointer hover:bg-white/10' : ''}">
+                    <div class="text-[7px] font-black text-white rounded-full ${slot.badge} px-1 py-0.5 mb-1 truncate">${slot.label}${isSelf ? ' (あなた)' : ''}</div>
+                    <div class="h-14 flex items-center justify-center text-3xl border-2 ${slot.color} rounded-lg bg-slate-900/80">${icon}</div>
+                    <div class="text-[8px] font-black text-white truncate mt-1">${mpEsc(m.name)}</div>
+                    <div class="text-[7px] text-slate-400 truncate">ATK ${mpEsc(Math.floor(m.atk || 0))}</div>
+                </div>`;
+            }).join('');
+
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            set('multi-host-stage', MP.lobbyStage || '');
+            set('multi-host-code', MP.code || '----');
+            set('multi-host-status', MP.isHost ? `参加プレイヤーを待っています (${list.length}/${MP_MAX_PLAYERS}) ※2P〜4Pをタップで退出` : `ホストの出発を待っています (${list.length}/${MP_MAX_PLAYERS})`);
+            set('multi-leave-btn', MP.isHost ? '解散する' : '退出する');
+            const startBtn = document.getElementById('multi-start-btn');
+            if (startBtn) {
+                startBtn.innerText = MP.isHost ? '出発する' : 'ホストの出発を待っています…';
+                startBtn.classList.toggle('opacity-50', !MP.isHost);
+                startBtn.classList.toggle('pointer-events-none', !MP.isHost);
+            }
+        }
+
+        function multiKick(uid) {
+            if (!MP.isHost || !uid || uid === MP.uid || MP.status !== 'waiting') return;
+            const m = MP.members[uid];
+            if (!m) return;
+            if (!confirm(`${mpClean(m.name, 12)} をロビーから退出させますか？`)) return;
+            MP.ref.child('members/' + uid).remove().catch(mpError);
+        }
+
         function disbandMultiLobby() {
             playSound('tap');
-            multiLobbyActive = false;
-            returningToMultiLobby = false;
+            const wasHost = MP.isHost;
+            mpLeaveLobby();
             closeModal('modal-multi-host');
-            showToast('ロビーを解散しました');
+            showToast(wasHost ? 'ロビーを解散しました' : 'ロビーから退出しました');
         }
 
         function openLobbyEquipment() {
@@ -7637,92 +7966,518 @@
 
         function returnToMultiLobby() {
             playSound('tap');
-            if (!multiLobbyActive) return showToast('ロビーは解散されています', true);
+            if (!MP.lobbyId) return showToast('ロビーは解散されています', true);
             returningToMultiLobby = false;
             changeContent('content-quest', document.getElementById('nav-btn-quest'));
+            mpUpdateMyStats();   // 装備を変えた後の最新ステータスを反映
             openMultiHostLobby();
         }
 
-        function renderMultiHostSlots() {
-            const container = document.getElementById('multi-host-slots');
-            if (!container) return;
-            const playerIcon = state.player.userIcon || '🧙‍♂️';
-            const playerName = state.player.userName || '主人公';
-            const slots = [
-                { label: '1P リーダー', name: playerName, icon: playerIcon, color: 'border-amber-400', badge: 'bg-amber-500' },
-                { label: '2P', charId: multiLobbyMembers[0], color: 'border-sky-400', badge: 'bg-sky-500' },
-                { label: '3P', charId: multiLobbyMembers[1], color: 'border-emerald-400', badge: 'bg-emerald-500' },
-                { label: '4P', charId: multiLobbyMembers[2], color: 'border-fuchsia-400', badge: 'bg-fuchsia-500' }
-            ];
-            container.innerHTML = slots.map((slot, slotIndex) => {
-                const char = slot.charId ? CHAR_DB[slot.charId] : null;
-                const icon = char?.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-12 h-12 object-contain">` : (char?.icon || slot.icon || '＋');
-                const name = char?.name || (slotIndex === 0 ? playerName : '参加待ち');
-                const clickable = slotIndex > 0 ? `onclick="openMultiCharacterSelect(${slotIndex - 1})"` : '';
-                return `
-                <div ${clickable} class="panel p-1.5 bg-black/40 border-slate-600/60 ${slotIndex > 0 ? 'cursor-pointer hover:bg-white/10' : ''}">
-                    <div class="text-[7px] font-black text-white rounded-full ${slot.badge} px-1 py-0.5 mb-1 truncate">${slot.label}</div>
-                    <div class="h-14 flex items-center justify-center text-3xl border-2 ${slot.color} rounded-lg bg-slate-900/80 ${char ? '' : 'text-slate-600'}">${icon}</div>
-                    <div class="text-[8px] font-black text-white truncate mt-1">${name}</div>
-                </div>
-                `;
-            }).join('');
+        // ---- スタンプ ----
+        function toggleMultiStampRow() {
+            playSound('tap');
+            const row = document.getElementById('multi-stamp-row');
+            if (!row) return;
+            if (!row.innerHTML.trim()) {
+                row.innerHTML = '<div class="grid grid-cols-8 gap-1 mb-3">' + MP_STAMPS.map(e => `<button onclick="sendMultiStamp('${e}')" class="panel py-1 text-lg">${e}</button>`).join('') + '</div>';
+            }
+            row.classList.toggle('hidden');
+        }
+        function sendMultiStamp(emoji) {
+            if (!MP.lobbyId || !MP.ref || MP_STAMPS.indexOf(emoji) < 0) return;
+            if (Date.now() - MP.lastStamp < 1500) return;
+            MP.lastStamp = Date.now();
+            MP.ref.child('stamps').push({ u: MP.uid, n: mpClean(state.player.userName, 12) || '主人公', e: emoji, t: mpTS() }).catch(() => {});
+        }
+        function mpShowStamp(v) {
+            const emoji = MP_STAMPS.indexOf(v.e) >= 0 ? v.e : '💬';
+            showToast(`${mpClean(v.n, 12)}: ${emoji}`);
+            const host = document.getElementById('app-container');
+            if (!host) return;
+            const el = document.createElement('div');
+            el.textContent = emoji;
+            el.style.cssText = 'position:absolute;left:50%;top:28%;font-size:3.2rem;z-index:500;pointer-events:none;margin-left:-1.6rem;animation:popUpDamage 1.4s ease-out forwards;';
+            host.appendChild(el);
+            setTimeout(() => el.remove(), 1500);
         }
 
-        function openMultiCharacterSelect(slotIndex) {
-            if (!multiLobbyActive) return;
-            multiLobbySelectedSlot = slotIndex;
-            const list = document.getElementById('multi-character-list');
-            const choices = ['sub1', 'sub2', 'sub3'].filter(id => state.recruitedChars.includes(id));
-            list.innerHTML = choices.length ? choices.map(id => {
-                const char = CHAR_DB[id];
-                const alreadyInAnotherSlot = multiLobbyMembers.some((member, index) => member === id && index !== slotIndex);
-                return `<button onclick="selectMultiCharacter('${id}')" class="w-full panel p-2 flex items-center text-left ${alreadyInAnotherSlot ? 'opacity-40' : 'hover:bg-white/10'}" ${alreadyInAnotherSlot ? 'disabled' : ''}>
-                    <span class="w-10 h-10 flex items-center justify-center mr-2">${char.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-9 h-9 object-contain">` : char.icon}</span>
-                    <span class="text-xs font-black text-white">${char.name}</span><span class="ml-auto text-emerald-300 text-[9px]">${alreadyInAnotherSlot ? '参加中' : '追加 ▶'}</span>
-                </button>`;
-            }).join('') : '<div class="text-center text-xs text-slate-400 py-4">仲間になっているキャラがいません</div>';
-            openModal('modal-multi-character');
-        }
-
-        function selectMultiCharacter(charId) {
-            if (!CHAR_DB[charId]) return;
-            multiLobbyMembers[multiLobbySelectedSlot] = charId;
-            closeModal('modal-multi-character');
-            openMultiHostLobby();
-            playSound('decide');
-        }
-
-        function openMultiLobbyList() {
+        // ---- 画面: ロビー一覧 (参加) ----
+        async function openMultiLobbyList() {
             playSound('tap');
             closeModal('modal-multi-menu');
             const list = document.getElementById('multi-lobby-list');
-            const stageName = state.questPrep?.stageName || '';
-            list.innerHTML = [
-                { name: '冒険者たちのロビー', members: '1 / 3' },
-                { name: 'ゆるく攻略ロビー', members: '2 / 3' }
-            ].map((lobby, index) => `
-                <button onclick="joinMultiLobby(${index})" class="w-full panel p-3 flex items-center text-left border-emerald-500/40 hover:bg-white/10">
-                    <span class="text-2xl mr-3">👥</span><span class="flex-1"><span class="block text-xs font-black text-white">${lobby.name}</span><span class="block text-[9px] text-slate-400">${stageName} / 参加者 ${lobby.members}</span></span><span class="text-emerald-300 font-black">参加 ▶</span>
-                </button>
-            `).join('');
+            list.innerHTML = '<div class="text-center text-xs text-slate-400 py-4">ロビーを検索中…</div>';
             openModal('modal-multi-list');
+            try {
+                await mpInit();
+                const snap = await mpDb.ref('kazinLobbies').limitToLast(50).once('value');
+                const now = mpNow(), rows = [];
+                snap.forEach(ch => {
+                    const l = ch.val();
+                    if (!l || l.status !== 'waiting') return;
+                    if (now - (l.hostSeen || 0) > 60000) return;     // 放置されたロビーは出さない
+                    if (l.hostUid === MP.uid) return;
+                    const n = Object.keys(l.members || {}).length;
+                    if (n >= MP_MAX_PLAYERS) return;
+                    rows.push({ id: ch.key, ...l, n });
+                });
+                const cur = (state.questPrep || {}).stageName;
+                rows.sort((a, b) => ((b.stageName === cur) - (a.stageName === cur)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+                MP.lobbyCache = rows;
+                list.innerHTML = rows.length ? rows.map(l => `
+                    <button data-id="${mpEsc(l.id)}" onclick="joinMultiLobby(this.dataset.id)" class="w-full panel p-3 flex items-center text-left border-emerald-500/40 hover:bg-white/10">
+                        <span class="text-2xl mr-3">👥</span>
+                        <span class="flex-1 min-w-0">
+                            <span class="block text-xs font-black text-white truncate">${mpEsc(mpClean(l.hostName, 12))} のロビー</span>
+                            <span class="block text-[9px] text-slate-400 truncate">${mpEsc(l.stageName)}</span>
+                            <span class="block text-[9px] text-slate-500">参加者 ${l.n} / ${MP_MAX_PLAYERS}　コード ${mpEsc(l.code)}</span>
+                        </span>
+                        <span class="text-emerald-300 font-black">参加 ▶</span>
+                    </button>`).join('')
+                    : '<div class="text-center text-xs text-slate-400 py-6">参加できるロビーがありません。<br>「募集」でロビーを作ってみよう！</div>';
+            } catch (e) {
+                mpError(e);
+                list.innerHTML = '<div class="text-center text-xs text-rose-300 py-6">ロビーを読み込めませんでした</div>';
+            }
         }
 
-        function joinMultiLobby(index) {
+        function joinMultiLobbyByCode() {
+            const code = (document.getElementById('multi-code-input').value || '').trim();
+            if (!/^\d{4}$/.test(code)) return showToast('4桁のロビーコードを入力してください', true);
+            const hit = (MP.lobbyCache || []).find(l => String(l.code) === code);
+            if (!hit) return showToast('該当するロビーが見つかりません（一覧を更新してください）', true);
+            joinMultiLobby(hit.id);
+        }
+
+        async function joinMultiLobby(lobbyId) {
+            if (MP.joining || !lobbyId) return;
+            MP.joining = true;
             playSound('decide');
-            const prep = state.questPrep || {};
-            closeModal('modal-multi-list');
-            showPartySetup(prep.stageName, prep.cost, prep.mult, null, 'multi');
-            showToast(`${index === 0 ? '冒険者たちのロビー' : 'ゆるく攻略ロビー'}に参加しました`);
+            try {
+                await mpInit();
+                const ref = mpDb.ref('kazinLobbies/' + lobbyId);
+                const l = (await ref.once('value')).val();
+                if (!l || l.status !== 'waiting') return showToast('このロビーには参加できません', true);
+                if (mpNow() - (l.hostSeen || 0) > 60000) return showToast('このロビーは応答がありません', true);
+                if (l.hostUid === MP.uid) return showToast('自分のロビーです', true);
+                if (Object.keys(l.members || {}).length >= MP_MAX_PLAYERS) return showToast('ロビーは満員です', true);
+                const cost = Number(l.cost) || 0;
+                if (state.player.stamina < cost) return showToast('スタミナが足りません', true);
+                if (/\[伝説級\]/.test(l.stageName || '') && !state.ketchupEvent?.legendaryUnlocked) return showToast('伝説級はまだ解放されていません', true);
+
+                if (MP.lobbyId) mpLeaveLobby();
+                await mpPrepareThumb();
+                const me = mpMyMember();
+                me.joinedAt = mpTS();
+                const mRef = ref.child('members/' + MP.uid);
+                await mRef.set(me);
+                mRef.onDisconnect().remove();
+
+                // 同時参加で5人目以降になっていたら自分が降りる
+                const after = (await ref.child('members').once('value')).val() || {};
+                const idx = mpSorted(after, l.hostUid).findIndex(m => m.uid === MP.uid);
+                if (idx < 0 || idx >= MP_MAX_PLAYERS) {
+                    await mRef.remove(); mRef.onDisconnect().cancel();
+                    return showToast('ロビーは満員でした', true);
+                }
+
+                const prev = state.questPrep || {};
+                state.questPrep = { stageName: l.stageName, cost, mult: Number(l.mult) || 1, dailyType: null, mode: 'multi', returnView: prev.returnView || 'quest-view-top' };
+                MP.lobbyStage = l.stageName || '';
+                mpAttach(lobbyId, false, l.code, l.hostUid);
+                closeModal('modal-multi-list');
+                renderMultiHostSlots();
+                openModal('modal-multi-host');
+                showToast(`${mpClean(l.hostName, 12)} のロビーに参加しました`);
+            } catch (e) { mpError(e); }
+            finally { MP.joining = false; }
         }
 
+        // ---- 出発 (ホスト) ----
         function startMultiLobbyBattle() {
-            playSound('decide');
+            if (!MP.lobbyId || !MP.isHost || battleState.isBattling) return;
             const prep = state.questPrep || {};
-            multiLobbyActive = false;
+            if (state.player.stamina < (prep.cost || 0)) return showToast('スタミナが足りません', true);
+            const list = mpSorted(MP.members, MP.hostUid).slice(0, MP_MAX_PLAYERS);
+            if (!list.length || list[0].uid !== MP.uid) return;
+            playSound('decide');
+
+            const n = list.length;
+            const stage = String(prep.stageName || '');
+            const isBoss = stage.includes('BOSS');
+            const fest = stage.includes('LIMITED: ケチャップイベント') || stage.includes('LIMITED: ケチャップふぇす') || stage.includes('LIMITED: ケチャップフェス');
+            const base = { hp: fest ? 22500 : (isBoss ? 16875 : 5400), atk: fest ? 810 : (isBoss ? 675 : 270), spd: fest ? 0.75 : (isBoss ? 0.7 : 0.9) };
+            const hpMul = 1 + MP_ENEMY_HP_PER_PLAYER * (n - 1);
+            const atkMul = 1 + MP_ENEMY_ATK_PER_PLAYER * (n - 1);
+            const cfg = {
+                stage, mult: Number(prep.mult) || 1, fest,
+                enemy: {
+                    name: fest ? 'ケチャップ' : (isBoss ? 'ドラゴン' : 'モンスター'),
+                    icon: isBoss ? '🐉' : (Math.random() > 0.5 ? '👹' : '👾'),
+                    im: fest ? 'ケチャップ.png' : '',
+                    maxHp: Math.round(base.hp * hpMul), atk: Math.round(base.atk * atkMul), spd: base.spd,
+                    sn: fest ? '紅桜抜刀斬' : '', sc: fest ? 0.25 : 0
+                },
+                party: list.map(m => ({
+                    u: m.uid, n: mpClean(m.name, 12) || '主人公', i: mpClean(m.icon, 8) || '🧙', im: mpSafeImg(m.im),
+                    hp: Math.floor(mpNum(m.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(m.atk, 0, 9999999, 10)),
+                    def: Math.floor(mpNum(m.def, 0, 9999999, 0)), spd: mpNum(m.spd, 0.1, 5, 1)
+                }))
+            };
+
+            state.player.stamina -= prep.cost;
+            updateResources(); saveGame();
+            MP.battleStarted = true;
+            MP.ref.update({ status: 'battle', battleCfg: cfg, battleSnap: null, actions: null }).catch(mpError);
             closeModal('modal-multi-host');
-            showPartySetup(prep.stageName, prep.cost, prep.mult, null, 'multi');
+            showQuestLoading(() => multiBeginBattle(cfg, 'host'));
+        }
+
+        // ---- 出発 (ゲスト: ホストの開始を検知) ----
+        function multiStartGuestBattle(cfg) {
+            if (!cfg || !Array.isArray(cfg.party) || !cfg.enemy) { mpLobbyGone(); return; }
+            if (battleState.isBattling) return;
+            if (!cfg.party.some(p => p.u === MP.uid)) {
+                showToast('このバトルには参加できませんでした', true);
+                mpLeaveLobby();
+                if (document.getElementById('modal-multi-host').classList.contains('active')) closeModal('modal-multi-host');
+                return;
+            }
+            const cost = (state.questPrep && state.questPrep.cost) || 0;
+            state.player.stamina = Math.max(0, state.player.stamina - cost);
+            updateResources(); saveGame();
+            closeModal('modal-multi-host');
+            playSound('decide');
+            showQuestLoading(() => multiBeginBattle(cfg, 'guest'));
+        }
+
+        // ---- 戦闘開始 (ホスト/ゲスト共通) ----
+        function multiBeginBattle(cfg, role) {
+            const b = battleState;
+            b.multiRole = role; b.multiSeq = 0; b.multiLastSeq = 0; b.multiEvents = []; b.multiLastPush = 0; b.multiResDone = false; b.multiSyncWarned = false; b.multiLastSnapAt = Date.now(); b.multiNoSnapWarned = false;
+            b.party = cfg.party.map(p => {
+                const hp = Math.floor(mpNum(p.hp, 1, 99999999, 100));
+                return {
+                    id: 'mp_' + p.u, ownerUid: p.u, isSelfMulti: p.u === MP.uid,
+                    name: mpClean(p.n, 12) || '主人公', icon: mpClean(p.i, 8) || '🧙', iconImage: mpSafeImg(p.im),
+                    hp, maxHp: hp, atk: Math.floor(mpNum(p.atk, 0, 99999999, 10)), def: Math.floor(mpNum(p.def, 0, 99999999, 0)), spd: mpNum(p.spd, 0.1, 5, 1),
+                    isGuard: false, ct: 0,
+                    skills: ['slash', 'fire', 'guard'].map(id => ({ ...SKILL_DB[id], currentCt: 0 }))
+                };
+            });
+            const e = cfg.enemy;
+            const eHp = Math.floor(mpNum(e.maxHp, 1, 999999999, 5400));
+            b.enemy = {
+                name: mpClean(e.name, 20) || 'モンスター', icon: mpClean(e.icon, 8) || '👾', iconImage: mpClean(e.im, 60),
+                hp: eHp, maxHp: eHp, atk: mpNum(e.atk, 0, 99999999, 270), spd: mpNum(e.spd, 0.1, 5, 0.9),
+                skillName: mpClean(e.sn, 20), skillChance: mpNum(e.sc, 0, 1, 0), ct: 0, isCharging: false
+            };
+            b.stageName = cfg.stage; b.rewardMult = Number(cfg.mult) || 1;
+            b.isBattling = true; b.lastResult = null; b.isStoryBattle = false;
+
+            document.getElementById('battle-stage-name').innerText = b.stageName;
+            document.getElementById('enemy-name').innerText = b.enemy.name;
+            document.getElementById('enemy-sprite').innerHTML = b.enemy.iconImage
+                ? `<img src="${b.enemy.iconImage}" alt="${b.enemy.name}" class="w-56 h-56 object-contain" onerror="this.replaceWith(document.createTextNode('${b.enemy.icon}'))">`
+                : b.enemy.icon;
+            document.getElementById('battle-log').classList.remove('show');
+            startBattleBgm(cfg.fest ? KETCHUP_BATTLE_BGM_URL : BATTLE_BGM_URL);
+            switchLayer('view-battle');
+            buildBattleUI();
+
+            // 自分のキャラを強調 / 他人のキャラのスキル欄は薄く表示 (操作不可)
+            b.party.forEach((c, i) => {
+                const ring = document.getElementById('char-icon-' + i);
+                const col = document.getElementById('skill-col-' + i);
+                if (c.isSelfMulti) { if (ring) { ring.style.outline = '3px solid #fde047'; ring.style.outlineOffset = '2px'; } }
+                else if (col) col.style.opacity = '0.45';
+            });
+
+            b.lastTime = performance.now();
+            if (role === 'host') {
+                mpListenActions();
+                b.animationFrameId = requestAnimationFrame(battleLoop);
+            } else {
+                mpListenSnap();
+                b.animationFrameId = requestAnimationFrame(multiGuestLoop);
+            }
+            showToast(role === 'host' ? 'マルチバトル開始！自分のキャラのスキルだけ操作できます' : 'マルチバトル開始！');
+        }
+
+        // マルチ戦: 敵HPは全員共通。バーの下に数値を出して、減っていることを確認しやすくする
+        function multiUpdateEnemyHpText() {
+            const el = document.getElementById('enemy-hp-text');
+            if (!el) return;
+            const b = battleState;
+            const on = !!b.multiRole && !!b.enemy;
+            el.classList.toggle('hidden', !on);
+            if (on) el.innerText = `敵HP（全員共通） ${Math.max(0, Math.ceil(b.enemy.hp)).toLocaleString()} / ${Math.round(b.enemy.maxHp).toLocaleString()}`;
+        }
+
+        // ---- スキル操作の振り分け (useSkill から呼ばれる) ----
+        // true を返したときだけ、その端末(ホスト)で useSkill を実行する
+        function multiGateSkill(cIdx, sIdx) {
+            const c = battleState.party[cIdx];
+            if (!c || c.hp <= 0) return false;
+            if (c.ownerUid !== MP.uid) { showToast('他のプレイヤーのキャラは操作できません', true); return false; }
+            if (battleState.multiRole === 'guest') {
+                const sk = c.skills[sIdx];
+                if (!sk || sk.currentCt < sk.maxCt) return false;
+                sk.currentCt = 0;   // 即時フィードバック (正式な値は次のスナップショットで上書きされる)
+                const btn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
+                if (btn) btn.classList.remove('ready');
+                playSound('tap');
+                if (MP.ref) MP.ref.child('actions').push({ u: MP.uid, c: cIdx, s: sIdx, t: mpTS() }).catch(multiSyncError);
+                return false;
+            }
+            return true;
+        }
+
+        // ---- ホスト側 ----
+        function mpListenActions() {
+            const q = MP.ref.child('actions');
+            const fn = snap => {
+                const a = snap.val();
+                snap.ref.remove().catch(() => {});
+                if (!a || !battleState.isBattling || battleState.multiRole !== 'host') return;
+                const ci = a.c | 0, si = a.s | 0;
+                const c = battleState.party[ci];
+                if (!c || c.ownerUid !== a.u || !MP.members[a.u]) return;
+                if (si < 0 || si >= c.skills.length) return;
+                useSkill(ci, si, true);
+            };
+            q.on('child_added', fn);
+            MP.actionsOff = () => q.off('child_added', fn);
+        }
+
+        function multiEmit(ev) {
+            const b = battleState;
+            if (b.multiRole !== 'host') return;
+            ev.q = ++b.multiSeq;
+            b.multiEvents.push(ev);
+            if (b.multiEvents.length > 14) b.multiEvents.shift();
+        }
+
+        function multiSyncError(e) {
+            console.warn('マルチ同期エラー', e);
+            if (battleState.multiSyncWarned) return;
+            battleState.multiSyncWarned = true;
+            showToast('同期に失敗しました。Firebaseのルールとオンラインかを確認してください', true);
+        }
+
+        function multiHostTick(ts) {
+            const b = battleState;
+            if (ts - b.multiLastPush < 200) return;
+            b.multiLastPush = ts;
+            multiPushSnapshot(null, MP.ref);
+        }
+
+        function multiPushSnapshot(res, ref) {
+            const b = battleState;
+            if (!ref || !b.enemy) return;
+            const snap = {
+                q: b.multiSeq,
+                e: [Math.max(0, Math.round(b.enemy.hp)), +b.enemy.ct.toFixed(2)],
+                p: b.party.map(c => [Math.max(0, Math.round(c.hp)), +c.ct.toFixed(2), c.isGuard ? 1 : 0, c.skills.map(s => +s.currentCt.toFixed(2))]),
+                ev: b.multiEvents.slice()
+            };
+            if (res) snap.res = res;
+            ref.child('battleSnap').set(snap).catch(multiSyncError);
+        }
+
+        function multiHostSyncMembers() {
+            let changed = false;
+            battleState.party.forEach(c => {
+                if (c.ownerUid !== MP.uid && c.hp > 0 && !MP.members[c.ownerUid]) {
+                    c.hp = 0; changed = true;
+                    showToast(`${c.name} が切断しました`, true);
+                }
+            });
+            if (changed && battleState.party.every(c => c.hp <= 0)) battleLose();
+        }
+
+        // 戦闘終了 (battleWin / battleLose から呼ばれる)
+        function multiOnBattleEnd(res) {
+            const role = battleState.multiRole;
+            battleState.multiRole = null;
+            if (!MP.lobbyId || !MP.ref) return;
+            const ref = MP.ref, uid = MP.uid;
+            if (role === 'host') {
+                multiPushSnapshot(res, ref);
+                mpDetach(); mpResetState();
+                setTimeout(() => { ref.remove().catch(() => {}); }, 10000);   // ゲストが結果を受け取る猶予
+            } else if (role === 'guest') {
+                mpDetach(); mpResetState();
+                const m = ref.child('members/' + uid);
+                m.onDisconnect().cancel(); m.remove().catch(() => {});
+            }
+        }
+
+        // 撤退 (executeEscape から呼ばれる)
+        function multiOnEscape() {
+            const role = battleState.multiRole;
+            battleState.multiRole = null;
+            if (!MP.lobbyId || !MP.ref) return;
+            const ref = MP.ref, uid = MP.uid;
+            if (role === 'host') {
+                multiPushSnapshot('abort', ref);
+                mpDetach(); mpResetState();
+                setTimeout(() => { ref.remove().catch(() => {}); }, 6000);
+            } else {
+                mpDetach(); mpResetState();
+                const m = ref.child('members/' + uid);
+                m.onDisconnect().cancel(); m.remove().catch(() => {});
+            }
+        }
+
+        // ---- ゲスト側 ----
+        function mpListenSnap() {
+            const q = MP.ref.child('battleSnap');
+            const fn = s => multiApplySnapshot(s.val());
+            q.on('value', fn);
+            MP.snapOff = () => q.off('value', fn);
+        }
+
+        function multiApplySnapshot(s) {
+            const b = battleState;
+            if (!s || !b.isBattling || b.multiRole !== 'guest' || b.multiResDone) return;
+            b.multiLastSnapAt = Date.now(); b.multiNoSnapWarned = false;
+            if (s.e) { b.enemy.hp = mpNum(s.e[0], 0, 999999999, b.enemy.hp); b.enemy.ct = mpNum(s.e[1], 0, 10, 0); }
+            (s.p || []).forEach((a, i) => {
+                const c = b.party[i];
+                if (!c || !a) return;
+                c.hp = mpNum(a[0], 0, c.maxHp, c.hp);
+                c.ct = mpNum(a[1], 0, 10, 0);
+                c.isGuard = !!a[2];
+                (a[3] || []).forEach((v, j) => { if (c.skills[j]) c.skills[j].currentCt = mpNum(v, 0, c.skills[j].maxCt, 0); });
+            });
+            (s.ev || []).forEach(ev => {
+                if (ev && ev.q > b.multiLastSeq) { b.multiLastSeq = ev.q; multiApplyEvent(ev); }
+            });
+            updateBattleUI();
+            if (s.res === 'win') {
+                b.multiResDone = true;
+                b.enemy.hp = 0; updateBattleUI();
+                playEnemyDefeatEffect();
+                gainAdventureExp(30, 'enemy');
+                battleWin();
+            } else if (s.res === 'lose') {
+                b.multiResDone = true;
+                battleLose();
+            } else if (s.res === 'abort') {
+                multiAbortGuest('ホストが撤退しました');
+            }
+        }
+
+        function multiApplyEvent(ev) {
+            const b = battleState, en = b.enemy;
+            const c = b.party[ev.c];
+            const pulse = idx => {
+                const icon = document.getElementById('char-icon-' + idx);
+                if (icon) { icon.classList.remove('char-action-anim'); void icon.offsetWidth; icon.classList.add('char-action-anim'); }
+            };
+            const hitEnemy = (d, crit) => {
+                const el = document.getElementById('enemy-sprite');
+                if (el) { el.classList.remove('epic-shake'); void el.offsetWidth; el.classList.add('epic-shake'); }
+                showDamagePopup('enemy-dmg-area', d, crit ? 'crit' : 'normal');
+            };
+            const flashEl = (op, ms) => {
+                const f = document.getElementById('damage-flash');
+                if (f) { f.style.opacity = op; setTimeout(() => f.style.opacity = '0', ms); }
+            };
+            switch (ev.k) {
+                case 'auto':
+                    if (!c) return;
+                    pulse(ev.c); playSound('attack');
+                    showBattleLog(`${c.name}の　こうげき！`, `${en.name}に　${ev.d}のダメージ！`);
+                    hitEnemy(ev.d, false);
+                    break;
+                case 'skill': {
+                    if (!c) return;
+                    const sk = c.skills[ev.s] || { name: 'スキル' };
+                    pulse(ev.c); playSound('skill'); flashEl('0.5', 100);
+                    showBattleLog(`${c.name}の　${sk.name}！`, `${en.name}に　${ev.d}のダメージ！`);
+                    hitEnemy(ev.d, !!ev.x);
+                    break;
+                }
+                case 'guard': {
+                    if (!c) return;
+                    const sk = c.skills[ev.s] || { name: 'ガード' };
+                    playSound('guard');
+                    showDamagePopup('char-icon-' + ev.c, 'GUARD', 'heal');
+                    showBattleLog(`${c.name}の　${sk.name}！`, `${c.name}は　みをまもっている！`);
+                    break;
+                }
+                case 'heal': {
+                    if (!c) return;
+                    const sk = c.skills[ev.s] || { name: 'かいふく' };
+                    playSound('heal');
+                    showDamagePopup('char-icon-' + ev.c, ev.v, 'heal');
+                    showBattleLog(`${c.name}の　${sk.name}！`, `${c.name}のHPが　${ev.v}かいふく！`);
+                    break;
+                }
+                case 'eatk': {
+                    const t = b.party[ev.t];
+                    if (ev.sk) playKetchupSkillSound(); else playSound('hit');
+                    flashEl(ev.sk ? '1' : '0.8', ev.sk ? 260 : 150);
+                    showDamagePopup('char-icon-' + ev.t, ev.d, ev.sk ? 'crit' : 'normal');
+                    showBattleLog(`${en.name}の　${ev.sk ? en.skillName : 'こうげき'}！`, `${t ? t.name : ''}に　${ev.d}のダメージ！`);
+                    break;
+                }
+            }
+        }
+
+        // ゲスト用の描画ループ (戦闘計算はせず、スナップショット間のゲージを補間するだけ)
+        function multiGuestLoop(ts) {
+            const b = battleState;
+            if (!b.isBattling || b.multiRole !== 'guest') return;
+            const dt = Math.min(0.5, (ts - b.lastTime) / 1000);
+            b.lastTime = ts;
+            if (!b.multiNoSnapWarned && Date.now() - b.multiLastSnapAt > 6000) {
+                b.multiNoSnapWarned = true;
+                showToast('ホストからの同期が止まっています（ホストが別タブ/バックグラウンドの可能性）', true);
+            }
+            const en = b.enemy;
+            const msg = document.getElementById('enemy-message');
+            if (en.hp > 0) {
+                en.ct = Math.min(5, en.ct + en.spd * dt);
+                if (msg) msg.style.opacity = en.ct > 3 ? '1' : '0';
+            }
+            b.party.forEach((c, ci) => {
+                if (c.hp <= 0) return;
+                c.ct = Math.min(3, c.ct + c.spd * dt);
+                c.skills.forEach((sk, si) => {
+                    if (sk.currentCt < sk.maxCt) sk.currentCt = Math.min(sk.maxCt, sk.currentCt + dt);
+                    const pct = (sk.currentCt / sk.maxCt) * 100;
+                    const g = document.getElementById(`skill-gauge-${ci}-${si}`);
+                    if (g) g.style.background = `conic-gradient(from -45deg, transparent 0%, transparent ${pct}%, rgba(0,0,0,0.75) ${pct}%, rgba(0,0,0,0.75) 100%)`;
+                    const btn = document.getElementById(`skill-btn-${ci}-${si}`);
+                    if (btn) btn.classList.toggle('ready', sk.currentCt >= sk.maxCt);
+                });
+            });
+            updateBattleUI();
+            b.animationFrameId = requestAnimationFrame(multiGuestLoop);
+        }
+
+        // ホスト撤退/切断でバトルが成立しなくなった場合 (スタミナは返却)
+        function multiAbortGuest(msg) {
+            const b = battleState;
+            if (b.multiRole !== 'guest' || b.multiResDone) return;
+            b.multiResDone = true;
+            b.isBattling = false;
+            cancelAnimationFrame(b.animationFrameId);
+            stopBattleBgm();
+            const cost = (state.questPrep && state.questPrep.cost) || 0;
+            state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + cost);
+            updateResources(); saveGame();
+            const ref = MP.ref, uid = MP.uid;
+            mpDetach(); mpResetState();
+            if (ref) { try { const m = ref.child('members/' + uid); m.onDisconnect().cancel(); m.remove().catch(() => {}); } catch (e) {} }
+            b.multiRole = null;
+            showToast(msg + '（スタミナを返却しました）', true);
+            switchLayer('view-main');
+            changeContent('content-quest', document.getElementById('nav-btn-quest'));
+            navQuestLayer((state.questPrep && state.questPrep.returnView) || 'quest-view-top');
         }
 
         // ==== デイリークエスト (曜日ごとに内容が変わる / 勝利した回数だけが1日の回数制限に数えられる) ====
@@ -7941,6 +8696,7 @@
         }
 
         function launchBattleNow() {
+            battleState.multiRole = null;
             const pStats = getPlayerTotalStats();
             battleState.party = [
                 { 
@@ -8043,7 +8799,7 @@
             battleState.party.forEach((char, cIdx) => {
                 const colorName = BATTLE_CARD_COLORS[cIdx % BATTLE_CARD_COLORS.length];
 
-                const heroIconContent = (char.id === 'player' && state.player.userIconImage)
+                const heroIconContent = ((char.id === 'player' || char.isSelfMulti) && state.player.userIconImage)
                     ? `<img src="${state.player.userIconImage}" class="w-full h-full rounded-full object-cover">`
                     : (char.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(document.createTextNode('🧭'))">` : char.icon);
 
@@ -8093,6 +8849,7 @@
             
             const dt = (timestamp - battleState.lastTime) / 1000;
             battleState.lastTime = timestamp;
+            if (battleState.multiRole === 'host') multiHostTick(timestamp);
 
             if (battleState.enemy.hp > 0) {
                 battleState.enemy.ct += battleState.enemy.spd * dt;
@@ -8141,6 +8898,7 @@
         function updateBattleUI() {
             const ePct = Math.max(0, (battleState.enemy.hp / battleState.enemy.maxHp) * 100);
             document.getElementById('enemy-hp-bar').style.width = `${ePct}%`;
+            if (typeof multiUpdateEnemyHpText === 'function') multiUpdateEnemyHpText();
 
             battleState.party.forEach((char, cIdx) => {
                 const hpPct = Math.max(0, (char.hp / char.maxHp) * 100);
@@ -8187,10 +8945,12 @@
             playSound('attack');
             const dmg = Math.max(1, Math.floor(char.atk * (0.8 + Math.random()*0.4)));
             showBattleLog(`${char.name}の　こうげき！`, `${battleState.enemy.name}に　${dmg}のダメージ！`);
+            multiEmit({ k: 'auto', c: cIdx, d: dmg });
             applyDamageToEnemy(dmg, false);
         }
 
-        function useSkill(cIdx, sIdx) {
+        function useSkill(cIdx, sIdx, fromRemote) {
+            if (battleState.multiRole && !fromRemote && !multiGateSkill(cIdx, sIdx)) return;
             const char = battleState.party[cIdx];
             if(char.hp <= 0) return;
             
@@ -8206,12 +8966,14 @@
                 char.isGuard = true;
                 showDamagePopup('char-icon-'+cIdx, 'GUARD', 'heal');
                 showBattleLog(`${char.name}の　${skill.name}！`, `${char.name}は　みをまもっている！`);
+                multiEmit({ k: 'guard', c: cIdx, s: sIdx });
             } 
             else if (skill.type === 'heal') {
                 const healVal = Math.floor(char.maxHp * skill.power);
                 char.hp = Math.min(char.maxHp, char.hp + healVal);
                 showDamagePopup('char-icon-'+cIdx, healVal, 'heal');
                 showBattleLog(`${char.name}の　${skill.name}！`, `${char.name}のHPが　${healVal}かいふく！`);
+                multiEmit({ k: 'heal', c: cIdx, s: sIdx, v: healVal });
             }
             else {
                 const icon = document.getElementById(`char-icon-${cIdx}`);
@@ -8224,6 +8986,7 @@
                 const isCrit = Math.random() < 0.2;
                 const finalDmg = isCrit ? dmg * 2 : dmg;
                 showBattleLog(`${char.name}の　${skill.name}！`, `${battleState.enemy.name}に　${finalDmg}のダメージ！`);
+                multiEmit({ k: 'skill', c: cIdx, s: sIdx, d: finalDmg, x: isCrit ? 1 : 0 });
                 applyDamageToEnemy(finalDmg, isCrit);
             }
         }
@@ -8291,6 +9054,7 @@
             showDamagePopup(`char-icon-${realIdx}`, dmg, useSkill ? 'crit' : 'normal');
             showBattleLog(`${battleState.enemy.name}の　${useSkill ? battleState.enemy.skillName : 'こうげき'}！`, `${target.name}に　${dmg}のダメージ！`);
 
+            multiEmit({ k: 'eatk', t: realIdx, d: dmg, sk: useSkill ? 1 : 0 });
             if(battleState.party.every(c => c.hp <= 0)) {
                 battleLose();
             }
@@ -8315,6 +9079,7 @@
         function battleWin() {
             if(!battleState.isBattling) return;
             battleState.isBattling = false;
+            if (battleState.multiRole) multiOnBattleEnd('win');
             cancelAnimationFrame(battleState.animationFrameId);
             stopBattleBgm();
             playClearSound();
@@ -8395,6 +9160,7 @@
         function battleLose() {
             if(!battleState.isBattling) return;
             battleState.isBattling = false;
+            if (battleState.multiRole) multiOnBattleEnd('lose');
             cancelAnimationFrame(battleState.animationFrameId);
             stopBattleBgm();
             playSound('error');
@@ -8464,6 +9230,7 @@
         function executeEscape() {
             closeModal('modal-confirm');
             battleState.isBattling = false;
+            if (battleState.multiRole) multiOnEscape();
             cancelAnimationFrame(battleState.animationFrameId);
             stopBattleBgm();
             playSound('error');
