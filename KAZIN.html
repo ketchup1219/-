@@ -559,12 +559,91 @@
         .skill-gem-name { font-size: 7px; font-weight: 900; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.9); line-height: 1.15; max-width: 50px; text-align: center; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .skill-gem-lv { font-size: 7px; font-weight: 900; color: #fde68a; line-height: 1; margin-top: 2px; }
         .skill-gem-btn .skill-gauge-overlay { position: absolute; inset: 0; background: conic-gradient(from -45deg, transparent 0%, transparent 0%, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.78) 100%); pointer-events: none; }
+
+        /* ==== 接触コードプロトコル ==== */
+        #contact-overlay { position: absolute; inset: 0; z-index: 250; display: none; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: #050505; color: #e5e7eb; }
+        #contact-overlay.active { display: flex; animation: contactFadeIn 0.35s ease-out; }
+        @keyframes contactFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .contact-scanlines { position: absolute; inset: 0; pointer-events: none; opacity: 0.14; background: repeating-linear-gradient(180deg, transparent 0 5px, rgba(255,255,255,0.08) 6px, transparent 7px); mix-blend-mode: screen; }
+        .contact-header { position: absolute; top: 1.5rem; left: 1rem; right: 1rem; text-align: center; letter-spacing: 0.24em; font: 900 0.72rem/1 'Orbitron', monospace; color: #94a3b8; }
+        .contact-header span { color: #ef4444; }
+        .contact-stage { position: relative; width: min(88vw, 370px); height: min(62vh, 520px); display: flex; align-items: center; justify-content: center; perspective: 1000px; }
+        .contact-aura { position: absolute; width: 75%; height: 75%; border-radius: 50%; background: radial-gradient(circle, rgba(127,29,29,0.26), transparent 68%); filter: blur(12px); }
+        .contact-door-frame { position: relative; width: 76%; height: 82%; padding: 10px; border: 5px solid #3f3f46; border-radius: 12px 12px 4px 4px; background: linear-gradient(135deg, #27272a, #09090b 55%, #3f3f46); box-shadow: 0 0 0 2px #18181b, 0 20px 60px rgba(0,0,0,0.85), inset 0 0 24px rgba(255,255,255,0.08); transform-style: preserve-3d; }
+        .contact-door { position: relative; width: 100%; height: 100%; overflow: hidden; border: 3px solid #71717a; border-radius: 6px 6px 2px 2px; background: #111113; transform-style: preserve-3d; }
+        .contact-door-leaf { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(135deg, #3f3f46 0%, #18181b 44%, #09090b 100%); border: 2px solid #52525b; transition: transform 1.7s cubic-bezier(.2,.8,.15,1), filter 0.35s ease; backface-visibility: hidden; }
+        .contact-door-leaf::before, .contact-door-leaf::after { content: ''; position: absolute; border: 2px solid rgba(161,161,170,0.45); box-shadow: inset 0 0 14px rgba(0,0,0,0.75); }
+        .contact-door-leaf::before { inset: 12% 12%; }
+        .contact-door-leaf::after { inset: 25% 25%; border-color: rgba(113,113,122,0.5); }
+        .contact-door-left { left: 0; transform-origin: left center; border-right-width: 1px; }
+        .contact-door-right { right: 0; transform-origin: right center; border-left-width: 1px; }
+        .contact-door.is-opening .contact-door-left { transform: rotateY(-104deg); }
+        .contact-door.is-opening .contact-door-right { transform: rotateY(104deg); }
+        .contact-door.is-knocking { animation: contactDoorShake 0.22s ease-in-out; }
+        .contact-door.is-error { animation: contactDoorError 0.55s ease-in-out; filter: sepia(1) saturate(5) hue-rotate(300deg); }
+        @keyframes contactDoorShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-0.5deg); } 75% { transform: translateX(5px) rotate(0.5deg); } }
+        @keyframes contactDoorError { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+        .contact-light { position: absolute; inset: 6%; border-radius: 4px; background: radial-gradient(ellipse at center, rgba(254,249,195,0.98), rgba(250,204,21,0.65) 25%, rgba(245,158,11,0.12) 60%, transparent 75%); opacity: 0; transform: scaleX(0.15); transition: opacity 1.1s ease, transform 1.7s ease; filter: blur(3px); }
+        .contact-door.is-opening #contact-light { opacity: 1; transform: scaleX(1); }
+        #contact-door-hit { position: absolute; inset: 0; z-index: 5; cursor: pointer; border: 0; background: transparent; }
+        .contact-ripple { position: absolute; width: 18px; height: 18px; border: 2px solid rgba(248,250,252,0.9); border-radius: 50%; pointer-events: none; opacity: 0; z-index: 8; }
+        .contact-ripple.active { animation: contactRipple 0.7s ease-out forwards; }
+        @keyframes contactRipple { 0% { opacity: 0.9; transform: scale(0.4); } 100% { opacity: 0; transform: scale(9); } }
+        .contact-status { position: absolute; left: 1rem; right: 1rem; bottom: 5.1rem; min-height: 2.5rem; text-align: center; font: 900 0.68rem/1.5 'M PLUS Rounded 1p', sans-serif; color: #a1a1aa; letter-spacing: 0.08em; }
+        .contact-status.alert { color: #f87171; }
+        .contact-status.ok { color: #fde68a; }
+        .contact-sequence { display: none; }
+        .contact-sequence .contact-token { padding: 0.25rem 0.42rem; border: 1px solid #3f3f46; border-radius: 4px; transition: color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+        .contact-sequence .contact-token.active { color: #fef08a; border-color: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.45); }
+        .contact-sequence .contact-token.done { color: #4ade80; border-color: #166534; }
+        .contact-actions { position: absolute; bottom: 0.85rem; display: flex; gap: 0.5rem; }
+        .contact-action-btn { padding: 0.42rem 0.8rem; border: 1px solid #3f3f46; border-radius: 999px; background: rgba(24,24,27,0.9); color: #a1a1aa; font-size: 0.65rem; font-weight: 900; }
+        .contact-secret { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; background: radial-gradient(ellipse at center, rgba(120,53,15,0.18), #050505 65%); text-align: center; }
+        .contact-secret.active { display: flex; animation: contactSecretIn 1s ease-out; }
+        @keyframes contactSecretIn { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
+        .contact-secret-card { width: min(86vw, 330px); padding: 1.4rem 1rem; border: 1px solid rgba(250,204,21,0.55); background: rgba(9,9,11,0.9); box-shadow: 0 0 35px rgba(245,158,11,0.2), inset 0 0 22px rgba(245,158,11,0.08); }
+        .contact-secret-card h2 { color: #fde68a; font: 900 1.1rem/1.3 'Orbitron', monospace; letter-spacing: 0.12em; }
     </style>
 </head>
 <body>
     <div id="app-container">
         <canvas id="bg-canvas"></canvas>
         <div id="toast-container" class="absolute top-16 left-1/2 transform -translate-x-1/2 z-[200] flex flex-col gap-2 pointer-events-none w-11/12 items-center"></div>
+
+        <!-- 接触コードプロトコル画面 -->
+        <div id="contact-overlay" aria-hidden="true">
+            <div class="contact-scanlines"></div>
+            <div class="contact-header">CLASSIFIED CHANNEL <span>／</span> CONTACT PROTOCOL</div>
+            <div class="contact-stage">
+                <div class="contact-aura"></div>
+                <div class="contact-door-frame">
+                    <div id="contact-door" class="contact-door">
+                        <div class="contact-door-leaf contact-door-left"></div>
+                        <div class="contact-door-leaf contact-door-right"></div>
+                        <div id="contact-light" class="contact-light"></div>
+                        <div id="contact-ripple" class="contact-ripple"></div>
+                        <button id="contact-door-hit" type="button" onclick="contactKnock()" aria-label="扉をノック"></button>
+                    </div>
+                </div>
+            </div>
+            <div id="contact-status" class="contact-status">接触待機中</div>
+            <div class="contact-sequence" aria-label="接触コードの進行状況">
+                <span id="contact-token-0" class="contact-token active">[ 3 ]</span><span>-</span><span id="contact-token-1" class="contact-token">( 2 )</span><span>-</span><span id="contact-token-2" class="contact-token">[ 1 ]</span><span>-</span><span id="contact-token-3" class="contact-token">( 1 )</span><span>-</span><span id="contact-token-4" class="contact-token">[ 8 ]</span>
+            </div>
+            <div class="contact-actions">
+                <button type="button" class="contact-action-btn" onclick="contactReset()">リセット</button>
+                <button type="button" class="contact-action-btn" onclick="closeContactProtocol()">設定へ戻る</button>
+            </div>
+            <div id="contact-secret" class="contact-secret">
+                <div class="contact-secret-card">
+                    <div class="text-[9px] text-emerald-400 font-black tracking-[0.25em] mb-3">AUTHENTICATION COMPLETE</div>
+                    <h2>接触確認</h2>
+                    <p class="mt-3 text-[10px] text-slate-300 leading-relaxed">扉の向こう側との接続を確認しました。<br>この回線は現在、傍受されていません。</p>
+                    <div class="mt-4 text-[9px] text-amber-200 font-mono">SIGNAL: VERIFIED / STATUS: OPEN</div>
+                    <button type="button" class="contact-action-btn mt-5" onclick="closeContactProtocol()">接触画面を閉じる</button>
+                </div>
+            </div>
+        </div>
 
         <!-- ========================================== -->
         <!-- VIEW 1: タイトル画面 -->
@@ -633,7 +712,7 @@
                         <div class="ambient-particle" style="width:4px;height:4px;top:40%;left:88%;--drift-x:-14px;animation-delay:2s;"></div>
                         <div id="home-player-icon" class="text-[8.5rem] leading-none animate-float relative z-10 filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.8)]">🧙‍♂️</div>
                         <div class="absolute bottom-2 bg-slate-950/80 px-6 py-1.5 rounded-2xl text-xs font-black border border-amber-400/40 backdrop-blur-md flex flex-col items-center z-20 shadow-[0_4px_15px_rgba(0,0,0,0.8)] relative">
-                            <span id="home-adventure-rank-icon" class="absolute -left-10 top-1/2 -translate-y-1/2 w-20 h-20 p-1.5 rounded-full bg-slate-950/85 border-2 border-cyan-400/80 shadow-[0_0_18px_rgba(34,211,238,0.8)]" title="冒険ランク"><img src="ルーキー.png" alt="ルーキー" class="w-full h-full object-contain"></span>
+                            <span id="home-adventure-rank-icon" class="absolute -left-16 top-1/2 -translate-y-1/2 w-20 h-20 p-1.5 rounded-full bg-slate-950/85 border-2 border-cyan-400/80 shadow-[0_0_18px_rgba(34,211,238,0.8)]" title="冒険ランク"><img src="ルーキー.png" alt="ルーキー" class="w-full h-full object-contain"></span>
                             <div class="flex items-center">
                                 <span id="home-player-element-icon" class="mr-2 text-base"><img src="huh元素.png" alt="huh" class="w-6 h-6 object-contain inline-block align-middle"></span>
                                 <span id="home-element-level" class="text-amber-400 font-mono mr-2">Lv.1</span>
@@ -882,6 +961,7 @@
                         <div class="flex justify-between items-center text-xs font-bold text-slate-300"><span>エフェクトクオリティ</span><select id="set-effect" onchange="saveSettings()" class="bg-black/60 border border-slate-600 rounded px-2 py-1 text-white outline-none"><option value="high">高</option><option value="mid">中</option><option value="low">低</option></select></div>
                     </div>
                     <button onclick="backToTitle()" class="w-full panel py-3 rounded-xl border-rose-500/40 text-rose-400 font-black tracking-widest hover:bg-rose-950/40">TITLE - タイトルへ戻る</button>
+                    <button onclick="openContactProtocol()" class="w-full panel py-3 mt-2 rounded-xl border-slate-500/40 text-slate-300 font-black tracking-widest hover:bg-slate-800/50">？？？</button>
                 </div>
             </div>
 
@@ -4985,13 +5065,19 @@
                 if (state.player.userIconImage) return { type: 'image', src: state.player.userIconImage };
                 return { type: 'emoji', text: state.player.userIcon || '🧙‍♂️' };
             }
-            if (speaker === '村長') return { type: 'image', src: '村長.png' };
-            if (speaker === 'エコー') return { type: 'image', src: '愛馬.png' };
-            if (speaker === 'カグヤ' || speaker === '少女') return { type: 'image', src: 'カグヤ.png' };
-            if (speaker === 'ミニ・ハム') return { type: 'image', src: 'ミニハム.png' };
-            if (speaker === '緋色・ハム') return { type: 'image', src: '緋色の金権覇者ハム.png' };
-            if (speaker === 'ランペイジ・イット') return { type: 'image', src: CHAR_DB.rampage.storyImage };
-            return null;
+            const legacyFallbacks = {
+                'エコー': '愛馬.png',
+                '少女': 'カグヤ.png',
+                'ミニ・ハム': 'ミニハム.png',
+                '緋色・ハム': '緋色金権覇者ハム.png',
+                'ランペイジ・イット': 'ランペイジイット.png'
+            };
+            const namedImage = {
+                'ミニ・ハム': 'ミニハム.png',
+                '緋色・ハム': '緋色金権覇者ハム.png',
+                'ランペイジ・イット': 'ランペイジイット.png'
+            }[speaker] || `${speaker}.png`;
+            return { type: 'image', src: namedImage, fallback: legacyFallbacks[speaker] || null, fallbackText: '👤' };
         }
 
         function renderStoryLine() {
@@ -5055,6 +5141,15 @@
                 if (avatarInfo) {
                     avatarWrap.classList.remove('hidden');
                     if (avatarInfo.type === 'image') {
+                        avatarImg.onerror = () => {
+                            if (avatarInfo.fallback && avatarImg.src.indexOf(avatarInfo.fallback) === -1) {
+                                avatarImg.src = avatarInfo.fallback;
+                                return;
+                            }
+                            avatarImg.classList.add('hidden');
+                            avatarEmoji.innerText = avatarInfo.fallbackText || '👤';
+                            avatarEmoji.classList.remove('hidden');
+                        };
                         avatarImg.src = avatarInfo.src;
                         avatarImg.classList.remove('hidden');
                         avatarEmoji.classList.add('hidden');
@@ -5270,7 +5365,14 @@
 
             document.getElementById('battle-stage-name').innerText = 'ストーリーバトル';
             document.getElementById('enemy-name').innerText = battleState.enemy.name;
-            document.getElementById('enemy-sprite').innerText = battleState.enemy.icon;
+            const storyEnemySprite = document.getElementById('enemy-sprite');
+            storyEnemySprite.innerHTML = '';
+            const storyEnemyImage = document.createElement('img');
+            storyEnemyImage.src = `${battleState.enemy.name}.png`;
+            storyEnemyImage.alt = battleState.enemy.name;
+            storyEnemyImage.className = 'w-56 h-56 object-contain';
+            storyEnemyImage.onerror = () => { storyEnemySprite.textContent = battleState.enemy.icon || '🐲'; };
+            storyEnemySprite.appendChild(storyEnemyImage);
             document.getElementById('battle-log').classList.remove('show');
 
             switchLayer('view-battle');
@@ -9316,7 +9418,12 @@
             battleState.party.forEach((char, cIdx) => {
                 const colorName = BATTLE_CARD_COLORS[cIdx % BATTLE_CARD_COLORS.length];
 
-                const heroIconContent = ((char.id === 'player' || char.isSelfMulti) && state.player.userIconImage)
+                const storyCharacterImage = char.id === 'player'
+                    ? state.player.userIconImage
+                    : ({ sub1: 'カグヤアイコン.png', sub2: 'ミニハムアイコン.png', sub3: '緋色ハムアイコン.png', rampage: 'ランペイジイットアイコン.png' }[char.id] || `${char.name}.png`);
+                const heroIconContent = battleState.isStoryBattle
+                    ? (storyCharacterImage ? `<img src="${storyCharacterImage}" alt="${char.name}" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(document.createTextNode('${char.icon || '🧭'}'))">` : (char.icon || '🧭'))
+                    : ((char.id === 'player' || char.isSelfMulti) && state.player.userIconImage)
                     ? `<img src="${state.player.userIconImage}" class="w-full h-full rounded-full object-cover">`
                     : (char.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(document.createTextNode('🧭'))">` : char.icon);
 
@@ -9774,6 +9881,176 @@
                 document.getElementById('result-ok-btn').innerText = "ステージ一覧に戻る";
                 openModal('modal-result');
             }, 500);
+        }
+
+        // ==== 接触コードプロトコル ==== 
+        const contactState = { step: 0, count: 0, locked: false, timer: null, complete: false };
+        let contactAudioCtx = null;
+
+        function contactInitAudio() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!contactAudioCtx) contactAudioCtx = new AudioCtx();
+                if (contactAudioCtx.state === 'suspended') contactAudioCtx.resume().catch(() => {});
+                return contactAudioCtx;
+            } catch (e) { return null; }
+        }
+
+        function contactKnockSound(remote = false) {
+            const ctx = contactInitAudio();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+                osc.type = remote ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(remote ? 115 : 175, now);
+                osc.frequency.exponentialRampToValueAtTime(remote ? 62 : 78, now + 0.16);
+                filter.type = 'lowpass';
+                filter.frequency.value = remote ? 360 : 650;
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(remote ? 0.48 : 0.7, now + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+                osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + 0.27);
+            } catch (e) {}
+        }
+
+        function contactSetStatus(text, mode = '') {
+            const el = document.getElementById('contact-status');
+            if (!el) return;
+            el.textContent = text;
+            el.className = `contact-status ${mode}`.trim();
+        }
+
+        function contactUpdateSequence(activeIndex = contactState.step * 2) {
+            for (let i = 0; i < 5; i++) {
+                const el = document.getElementById(`contact-token-${i}`);
+                if (!el) continue;
+                el.classList.toggle('done', i < activeIndex);
+                el.classList.toggle('active', i === activeIndex && !contactState.complete);
+            }
+        }
+
+        function contactAnimateKnock(remote = false) {
+            const door = document.getElementById('contact-door');
+            const ripple = document.getElementById('contact-ripple');
+            if (!door || !ripple) return;
+            door.classList.remove('is-knocking');
+            ripple.classList.remove('active');
+            void door.offsetWidth;
+            void ripple.offsetWidth;
+            door.classList.add('is-knocking');
+            ripple.style.left = `${38 + Math.random() * 24}%`;
+            ripple.style.top = `${38 + Math.random() * 22}%`;
+            ripple.classList.add('active');
+            contactKnockSound(remote);
+            setTimeout(() => { door.classList.remove('is-knocking'); }, 260);
+        }
+
+        function contactFail(message = '応答が一致しません。接触をリセットします。') {
+            if (contactState.timer) { clearTimeout(contactState.timer); contactState.timer = null; }
+            contactState.locked = true;
+            const door = document.getElementById('contact-door');
+            if (door) { door.classList.remove('is-error'); void door.offsetWidth; door.classList.add('is-error'); }
+            contactSetStatus(message, 'alert');
+            contactKnockSound(true);
+            setTimeout(() => {
+                if (!document.getElementById('contact-overlay')?.classList.contains('active')) return;
+                contactReset(true);
+            }, 720);
+        }
+
+        function contactEvaluate() {
+            contactState.timer = null;
+            if (contactState.locked || contactState.complete) return;
+            const expected = [3, 1, 8][contactState.step];
+            if (contactState.count !== expected) {
+                contactFail();
+                return;
+            }
+            contactState.locked = true;
+            const userToken = contactState.step * 2;
+            const responseToken = userToken + 1;
+            const responseCount = [2, 1][contactState.step];
+            contactUpdateSequence(responseToken);
+            contactSetStatus('操作をロック。向こう側からの応答を待っています…', 'ok');
+            if (contactState.step >= 2) {
+                setTimeout(contactOpenDoor, 520);
+                return;
+            }
+            setTimeout(() => {
+                for (let i = 0; i < responseCount; i++) {
+                    setTimeout(() => contactAnimateKnock(true), i * 250);
+                }
+                setTimeout(() => {
+                    if (contactState.step >= 2) return;
+                    contactState.step += 1;
+                    contactState.count = 0;
+                    contactState.locked = false;
+                    contactUpdateSequence(contactState.step * 2);
+                    contactSetStatus('応答を確認。次の接触を待機中', 'ok');
+                }, responseCount * 250 + 380);
+            }, 320);
+        }
+
+        function contactOpenDoor() {
+            contactState.complete = true;
+            contactState.locked = true;
+            contactUpdateSequence(5);
+            contactSetStatus('認証クリア。扉を開きます…', 'ok');
+            const door = document.getElementById('contact-door');
+            if (door) door.classList.add('is-opening');
+            setTimeout(() => {
+                document.getElementById('contact-secret')?.classList.add('active');
+            }, 1550);
+        }
+
+        function contactKnock() {
+            if (contactState.locked || contactState.complete) return;
+            contactInitAudio();
+            contactState.count += 1;
+            contactAnimateKnock(false);
+            const expected = [3, 1, 8][contactState.step];
+            if (contactState.count > expected) {
+                contactFail('接触が途切れました。最初からやり直してください。');
+                return;
+            }
+            if (contactState.timer) clearTimeout(contactState.timer);
+            contactSetStatus('接触を受信。続けてください…');
+            contactState.timer = setTimeout(contactEvaluate, 1000);
+        }
+
+        function contactReset(silent = false) {
+            if (contactState.timer) { clearTimeout(contactState.timer); contactState.timer = null; }
+            contactState.step = 0;
+            contactState.count = 0;
+            contactState.locked = false;
+            contactState.complete = false;
+            document.getElementById('contact-door')?.classList.remove('is-opening', 'is-error', 'is-knocking');
+            document.getElementById('contact-secret')?.classList.remove('active');
+            contactUpdateSequence(0);
+            contactSetStatus('接触待機中');
+            if (!silent) { contactInitAudio(); contactSetStatus('接触をリセットしました'); setTimeout(() => { if (!contactState.step && !contactState.complete) contactSetStatus('接触待機中'); }, 900); }
+        }
+
+        function openContactProtocol() {
+            playSound('tap');
+            contactInitAudio();
+            contactReset(true);
+            const overlay = document.getElementById('contact-overlay');
+            if (overlay) { overlay.classList.add('active'); overlay.setAttribute('aria-hidden', 'false'); }
+            if (typeof setHomeBgmActive === 'function') setHomeBgmActive(false);
+        }
+
+        function closeContactProtocol() {
+            contactReset(true);
+            const overlay = document.getElementById('contact-overlay');
+            if (overlay) { overlay.classList.remove('active'); overlay.setAttribute('aria-hidden', 'true'); }
+            const main = document.getElementById('view-main');
+            if (main?.classList.contains('active') && typeof setHomeBgmActive === 'function') setHomeBgmActive(true);
         }
     </script>
 </body>
