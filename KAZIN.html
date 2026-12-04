@@ -632,14 +632,14 @@
                         <div class="ambient-particle" style="width:5px;height:5px;top:45%;left:8%;--drift-x:16px;animation-delay:0.8s;"></div>
                         <div class="ambient-particle" style="width:4px;height:4px;top:40%;left:88%;--drift-x:-14px;animation-delay:2s;"></div>
                         <div id="home-player-icon" class="text-[8.5rem] leading-none animate-float relative z-10 filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.8)]">🧙‍♂️</div>
-                        <div class="absolute bottom-2 bg-slate-950/80 px-6 py-1.5 rounded-2xl text-xs font-black border border-amber-400/40 backdrop-blur-md flex flex-col items-center z-20 shadow-[0_4px_15px_rgba(0,0,0,0.8)]">
+                        <div class="absolute bottom-2 bg-slate-950/80 px-6 py-1.5 rounded-2xl text-xs font-black border border-amber-400/40 backdrop-blur-md flex flex-col items-center z-20 shadow-[0_4px_15px_rgba(0,0,0,0.8)] relative">
+                            <span id="home-adventure-rank-icon" class="absolute -left-8 top-1/2 -translate-y-1/2 w-14 h-14 p-1 rounded-full bg-slate-950/85 border-2 border-cyan-400/80 shadow-[0_0_14px_rgba(34,211,238,0.75)]" title="冒険ランク"><img src="ルーキー.png" alt="ルーキー" class="w-full h-full object-contain"></span>
                             <div class="flex items-center">
                                 <span id="home-player-element-icon" class="mr-2 text-base"><img src="huh元素.png" alt="huh" class="w-6 h-6 object-contain inline-block align-middle"></span>
                                 <span id="home-element-level" class="text-amber-400 font-mono mr-2">Lv.1</span>
                                 <span id="home-player-name" class="text-white">ゆうしゃ</span>
                             </div>
                             <div class="flex items-center gap-2 mt-1 border-t border-cyan-400/20 pt-1">
-                                <span id="home-adventure-rank-icon" class="w-5 h-5" title="冒険ランク"><img src="ルーキー.png" alt="ルーキー" class="w-full h-full object-contain"></span>
                                 <span id="home-adventure-level" class="text-[9px] text-cyan-200 font-black">冒険Lv.1/50</span>
                                 <span id="home-adventure-rank" class="text-[10px] text-cyan-300 font-black">ルーキー</span>
                                 <span id="home-adventure-exp" class="text-[8px] text-slate-400">EXP 0/100</span>
@@ -1678,6 +1678,22 @@
             5: ["炎の盾", "氷の盾", "雷の盾", "嵐の盾", "花の盾", "岩の盾"]
         };
         const ALL_SHIELD_NAMES = new Set(Object.values(SHIELD_NAMES_BY_RARITY).flat());
+        const ACCESSORY_NAMES_BY_RARITY = {
+            1: ["冒険者のリュック"],
+            2: [],
+            3: [],
+            4: ["火の御守り", "水の御守り", "電の御守り", "風の御守り", "草の御守り", "土の御守り"],
+            5: ["炎の御守り", "氷の御守り", "雷の御守り", "嵐の御守り", "花の御守り", "岩の御守り"]
+        };
+        const ALL_ACCESSORY_NAMES = new Set(Object.values(ACCESSORY_NAMES_BY_RARITY).flat());
+        const PILLOW_NAMES_BY_RARITY = {
+            1: [],
+            2: [],
+            3: [],
+            4: [],
+            5: ["冒険者のこころ", "ケチャップのこころ"]
+        };
+        const ALL_PILLOW_NAMES = new Set(Object.values(PILLOW_NAMES_BY_RARITY).flat());
         const KETCHUP_GACHA_ITEMS = [
             { name: '紅桜', type: 'weapon', rarity: 5, iconFile: '紅桜.png' },
             { name: 'ケチャップの海賊帽', type: 'head', rarity: 5, iconFile: 'ケチャップの狐面.png' },
@@ -1730,6 +1746,12 @@
                     if (item.name.includes(kw)) return icon;
                 }
             }
+            if (item.type === 'accessory') {
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='💍'">`;
+            }
+            if (item.type === 'pillow') {
+                return `<img src="${imageFile}" alt="${item.name}" class="equip-generated-icon w-10 h-10 object-contain inline-block align-middle" onerror="this.outerHTML='👑'">`;
+            }
             return eqIcons[item.type] || '⚔️';
         }
 
@@ -1739,12 +1761,13 @@
             { id: 3, name: "冒険家の帽子", type: "head", rarity: 1, level: 1, maxLevel: 30, hp: 5, def: 2, atk: 0, enhanceCount: 0 },
             { id: 4, name: "冒険家の服", type: "bodyUp", rarity: 1, level: 1, maxLevel: 30, hp: 10, def: 4, atk: 0, enhanceCount: 0 },
             { id: 5, name: "冒険家のズボン", type: "bodyDown", rarity: 1, level: 1, maxLevel: 30, hp: 8, def: 3, atk: 0, enhanceCount: 0 },
-            { id: 6, name: "冒険家のリュック", type: "accessory", rarity: 1, level: 1, maxLevel: 30, hp: 10, def: 0, atk: 0, enhanceCount: 0 },
-            { id: 7, name: "冒険家のこころ", type: "pillow", rarity: 1, level: 1, maxLevel: 30, hp: 15, def: 3, atk: 5, enhanceCount: 0 }
+            { id: 6, name: "冒険者のリュック", type: "accessory", rarity: 1, level: 1, maxLevel: 30, hp: 10, def: 0, atk: 0, enhanceCount: 0 },
+            { id: 7, name: "冒険者のこころ", type: "pillow", rarity: 5, level: 1, maxLevel: 30, hp: 15, def: 3, atk: 5, enhanceCount: 0 }
         ];
 
         const EQUIPMENT_TYPES = ['weapon', 'sub', 'head', 'bodyUp', 'bodyDown', 'accessory', 'pillow'];
-        const GACHA_EQUIPMENT_TYPES = EQUIPMENT_TYPES.filter(type => type !== 'pillow');
+        // アクセサリーとこころはガチャから排出しない。アクセサリーは交換・イベント等でのみ入手する。
+        const GACHA_EQUIPMENT_TYPES = EQUIPMENT_TYPES.filter(type => type !== 'pillow' && type !== 'accessory');
         let equipmentIdSequence = 0;
 
         function equipmentNumber(value, fallback = 0) {
@@ -1833,7 +1856,9 @@
                 (item.type !== 'head' || ALL_HEAD_NAMES.has(item.name)) &&
                 (item.type !== 'bodyUp' || ALL_BODY_UP_NAMES.has(item.name)) &&
                 (item.type !== 'bodyDown' || ALL_BODY_DOWN_NAMES.has(item.name)) &&
-                (item.type !== 'sub' || ALL_SHIELD_NAMES.has(item.name))
+                (item.type !== 'sub' || ALL_SHIELD_NAMES.has(item.name)) &&
+                (item.type !== 'accessory' || ALL_ACCESSORY_NAMES.has(item.name)) &&
+                (item.type !== 'pillow' || ALL_PILLOW_NAMES.has(item.name))
             ));
             if (!inventory.some(item => item && item.type === 'weapon')) {
                 inventory.unshift({ id: createEquipmentId('starter'), name: '冒険者のナイフ', type: 'weapon', rarity: 1, level: 1, maxLevel: 30, hp: 0, def: 0, atk: 8, enhanceCount: 0 });
@@ -1849,6 +1874,12 @@
             }
             if (!inventory.some(item => item && item.type === 'sub')) {
                 inventory.unshift({ id: createEquipmentId('starter-shield'), name: '板の盾', type: 'sub', rarity: 1, level: 1, maxLevel: 30, hp: 4, def: 2, atk: 0, enhanceCount: 0 });
+            }
+            if (!inventory.some(item => item && item.type === 'accessory')) {
+                inventory.unshift({ id: createEquipmentId('starter-accessory'), name: '冒険者のリュック', type: 'accessory', rarity: 1, level: 1, maxLevel: 30, hp: 10, def: 0, atk: 0, enhanceCount: 0 });
+            }
+            if (!inventory.some(item => item && item.type === 'pillow')) {
+                inventory.unshift({ id: createEquipmentId('starter-pillow'), name: '冒険者のこころ', type: 'pillow', rarity: 5, level: 1, maxLevel: 30, hp: 15, def: 3, atk: 5, enhanceCount: 0 });
             }
             const usedIds = new Set();
             inventory = (Array.isArray(inventory) ? inventory : [])
@@ -3461,6 +3492,26 @@
                 1: ["木の盾", "鍋蓋", "皮の盾"],
                 2: ["鉄の盾", "銅の盾", "銀の盾"],
                 3: ["鋼の盾", "金の盾", "ダイヤの盾"]
+            },
+            accessory: ACCESSORY_NAMES_BY_RARITY
+        };
+
+        const LEGACY_ITEM_NAME_POOL = {
+            weapon: {
+                1: [
+                    "アイアンソード", "ブロンズダガー", "ハンターボウ", "アイアンアックス", "ソルジャーランス",
+                    "ウッドスタッフ", "レザーナックル", "ブロンズメイス", "アイアンシールド", "スチールハンマー",
+                    "ショートソード", "セージロッド", "クロスボウ", "スピア", "ハンドアックス",
+                    "ボーンダガー", "アイアンクレイモア", "ウィンドワンド", "アイアンパイク", "ブロンズハルバード",
+                    "リングメイス", "ハンティングナイフ", "ライトクロスボウ", "オークスタッフ", "ハードレザーウィップ",
+                    "アイアンセスタス", "スチールカトラス", "アイアンジャベリン", "ノービスロッド", "ブロンズソード",
+                    "鉄の短剣", "見習いの剣", "狩猟用の弓", "手斧", "兵士の槍",
+                    "木の杖", "革のナックル", "青銅のメイス", "鉄の丸盾", "補修用の金槌",
+                    "ショートソード", "修行僧の杖", "簡易クロスボウ", "ロングスピア", "木こりの斧",
+                    "骨のナイフ", "クレイモア", "練習用の杖", "パイク", "ハルバード",
+                    "鉄の鈍器", "万能ナイフ", "軽量クロスボウ", "樫の木の杖", "革の鞭",
+                    "セスタス", "カトララス", "投擲用の槍", "普通のロッド", "銅の剣"
+                ]
             }
         };
 
@@ -3485,27 +3536,16 @@
                 const shieldPool = SHIELD_NAMES_BY_RARITY[rarity];
                 return shieldPool[Math.floor(Math.random() * shieldPool.length)];
             }
+            if (type === 'accessory' && ACCESSORY_NAMES_BY_RARITY[rarity]?.length) {
+                const accessoryPool = ACCESSORY_NAMES_BY_RARITY[rarity];
+                return accessoryPool[Math.floor(Math.random() * accessoryPool.length)];
+            }
             const pool = ITEM_NAME_POOL[type] && ITEM_NAME_POOL[type][rarity];
             if (pool && pool.length) return pool[Math.floor(Math.random() * pool.length)];
             return fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
         }
 
-        const ZUKAN_EXTRA_CATALOGS = {
-            accessory: {
-                1: ['冒険者のリュック', '旅人の指輪', '木の腕輪'],
-                2: ['鉄の指輪', '守りの腕輪', '青銅の首飾り'],
-                3: ['精霊の指輪', '金の腕輪', '銀の首飾り'],
-                4: ['ダイヤの指輪', 'エメラルドの腕輪', 'ルビーの首飾り'],
-                5: ['炎の指輪', '氷の指輪', '雷の腕輪']
-            },
-            pillow: {
-                1: ['冒険者のこころ', '旅人のこころ', '木の葉のこころ'],
-                2: ['鉄のこころ', '守りのこころ', '青銅のこころ'],
-                3: ['銀のこころ', '金のこころ', '精霊のこころ'],
-                4: ['炎のこころ', '水のこころ', '風のこころ'],
-                5: ['星のこころ', '嵐のこころ', '大地のこころ']
-            }
-        };
+        const ZUKAN_EXTRA_CATALOGS = {};
         let zukanActiveTab = 'weapon';
         let zukanMusicAudio = null;
         let zukanPlayingFile = '';
@@ -3547,7 +3587,7 @@
         }
 
         function getZukanCatalog(type) {
-            const maps = { weapon: WEAPON_NAMES_BY_RARITY, sub: SHIELD_NAMES_BY_RARITY, head: HEAD_NAMES_BY_RARITY, bodyUp: BODY_UP_NAMES_BY_RARITY, bodyDown: BODY_DOWN_NAMES_BY_RARITY };
+            const maps = { weapon: WEAPON_NAMES_BY_RARITY, sub: SHIELD_NAMES_BY_RARITY, head: HEAD_NAMES_BY_RARITY, bodyUp: BODY_UP_NAMES_BY_RARITY, bodyDown: BODY_DOWN_NAMES_BY_RARITY, accessory: ACCESSORY_NAMES_BY_RARITY, pillow: PILLOW_NAMES_BY_RARITY };
             const map = maps[type] || ZUKAN_EXTRA_CATALOGS[type] || {};
             const catalog = Object.keys(map).sort((a, b) => Number(a) - Number(b)).flatMap(rarity => map[rarity].map(name => ({ name, type, rarity: Number(rarity) })));
             return catalog.concat(KETCHUP_GACHA_ITEMS.filter(item => item.type === type));
@@ -5246,6 +5286,7 @@
 
         function getElementEquipmentGroup(item) {
             if (!item) return null;
+            if (item.type === 'pillow' && item.name === '冒険者のこころ') return '__all__';
             if (KETCHUP_GACHA_ITEMS.some(ketchupItem => ketchupItem.name === item.name)) return 'fire';
             const name = item.name || '';
             const groups = {
@@ -5256,6 +5297,9 @@
                 grass: ['草', '花'],
                 thunder: ['電', '雷']
             };
+            if (item.type === 'accessory') {
+                return Object.entries(groups).find(([, names]) => names.some(elementName => name.includes(elementName)))?.[0] || null;
+            }
             return Object.entries(groups).find(([, names]) => names.some(elementName => name.includes(elementName)))?.[0] || null;
         }
 
@@ -5298,7 +5342,7 @@
             const equippedElementGroups = getEquippedElementGroups(charId);
             if (equippedElementGroups.length) {
                 const elementGroup = { fire: 'fire', flame: 'fire', ice: 'ice', water: 'ice', wind: 'wind', storm: 'wind', earth: 'earth', rock: 'earth', grass: 'grass', tree: 'grass', thunder: 'thunder', electric: 'thunder' }[state.player.element];
-                const elementMultiplier = equippedElementGroups.includes(elementGroup) ? 1.2 : 0.75;
+                const elementMultiplier = equippedElementGroups.includes('__all__') || equippedElementGroups.includes(elementGroup) ? 1.2 : 0.75;
                 hp *= elementMultiplier;
                 atk *= elementMultiplier;
                 def *= elementMultiplier;
