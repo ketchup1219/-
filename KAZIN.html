@@ -238,6 +238,7 @@
             filter: drop-shadow(0 0 10px rgba(216,180,254,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.6));
             animation: crownFloat 2.6s ease-in-out infinite;
         }
+        .crown-cushion-icon .equip-generated-icon { width: 2.75rem !important; height: 2.75rem !important; object-fit: contain; }
         @keyframes crownFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
 
         .rare-3 { background: linear-gradient(135deg, #f59e0b, #dc2626); color: white; border-color: #fcd34d; box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);}
@@ -733,10 +734,11 @@
                         <div onclick="openFormationModal()" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-400 group"><img src="編成ボタン.png" alt="編成" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-emerald-200">編成</span></div>
                         <div onclick="openModal('modal-profile')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-cyan-400 group"><img src="プロフィールボタン.png" alt="プロフィール" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-cyan-200">プロフィール</span></div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 mb-4">
+                    <div class="grid grid-cols-4 gap-2 mb-4">
                         <div onclick="openModal('modal-friend')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-pink-400 relative"><span id="friend-badge" style="display:none" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[8px] font-black rounded-full min-w-[16px] h-4 px-1 items-center justify-center z-10">0</span><img src="フレンドボタン.png" alt="フレンド" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-pink-200">フレンド</span></div>
                         <div onclick="openModal('modal-code')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-blue-400"><img src="コードボタン.png" alt="コード" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-blue-200">コード</span></div>
                         <div onclick="openModal('modal-post')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-yellow-400 relative"><span id="post-badge" class="absolute top-1 right-2 bg-red-500 text-white text-[8px] font-bold px-1 rounded-full hidden">1</span><img src="ポストボタン.png" alt="ポスト" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-yellow-200">ポスト</span></div>
+                        <div onclick="openLoginBonusModal()" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-400 relative"><span id="login-bonus-badge" class="absolute top-1 right-2 bg-emerald-400 text-slate-950 text-[8px] font-black px-1 rounded-full hidden">受取</span><span class="text-3xl leading-none mb-1">🎁</span><span class="text-[9px] font-bold text-emerald-200">ログイン</span></div>
                     </div>
                     </div>
                 </div>
@@ -775,7 +777,7 @@
                                 <div class="crown-cushion-tassel crown-cushion-tassel-l"></div>
                                 <div class="crown-cushion-body"></div>
                                 <div class="crown-cushion-tassel crown-cushion-tassel-r"></div>
-                                <span class="crown-cushion-icon">👑</span>
+                                <span id="eq-top-pillow-icon" class="crown-cushion-icon">👑</span>
                             </div>
                             <span id="eq-top-pillow" class="text-xs font-black text-purple-200 truncate w-full text-center mt-0.5">未装備 (こころ)</span>
                         </div>
@@ -1165,6 +1167,21 @@
                     <p id="mission-tab-desc" class="text-[9px] text-center text-slate-400 mb-2"></p>
                     <div id="mission-list" class="overflow-y-auto scrollbar-hide space-y-2" style="max-height: 360px;"></div>
                     <button onclick="closeModal('modal-mission')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
+                </div>
+            </div>
+            <div id="modal-login-bonus" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-emerald-500/50 text-center relative overflow-hidden">
+                    <div class="absolute -top-8 -right-5 text-8xl opacity-10">🎁</div>
+                    <div class="text-4xl mb-2">🎁</div>
+                    <h3 class="text-base font-black text-emerald-300 mb-1 tracking-widest">ログインボーナス</h3>
+                    <p class="text-[10px] text-slate-400 mb-4">連続ログイン7日ごとに草ジュエルをプレゼント</p>
+                    <div class="panel p-3 mb-3 border-emerald-500/30">
+                        <div class="text-[10px] text-slate-400">現在の連続ログイン</div>
+                        <div id="login-bonus-streak" class="text-2xl font-black text-white mt-1">1日</div>
+                        <div id="login-bonus-progress" class="text-[9px] text-emerald-200 mt-1">次のボーナスまであと6日</div>
+                    </div>
+                    <div id="login-bonus-status" class="text-xs font-black text-amber-200 mb-4">7日ごとに草ジュエル×3</div>
+                    <button onclick="closeModal('modal-login-bonus')" class="w-full panel py-2.5 rounded-xl text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
             <div id="modal-friend" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
@@ -1711,6 +1728,7 @@
             elementUnlocked: [],
             recruitedChars: [],
             story: { clearedChapters: [], sceneProgress: {} },
+            loginBonus: { lastDate: '', streak: 0, lastRewardStreak: 0 },
             questPrep: { stageName: "", cost: 0, mult: 1 }
         };
 
@@ -3909,6 +3927,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadGame();
+            processLoginBonus();
             checkTitleUnlocks();
             updateStaminaRecovery();
             applyElementStyle();
@@ -4052,6 +4071,7 @@
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             if (k.gachaDailyFreeDate !== undefined) state.gachaDailyFreeDate = k.gachaDailyFreeDate || '';
+            if (k.loginBonus && typeof k.loginBonus === 'object') state.loginBonus = { ...state.loginBonus, ...k.loginBonus };
             if (k.elementProgress) state.elementProgress = { ...state.elementProgress, ...k.elementProgress };
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
             if (k.recruitedChars) state.recruitedChars = k.recruitedChars;
@@ -4124,6 +4144,7 @@
                 dailyQuest: state.dailyQuest,
                 ketchupEvent: state.ketchupEvent,
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
+                loginBonus: state.loginBonus,
                 recruitedChars: state.recruitedChars,
                 story: state.story,
                 elementProgress: state.elementProgress,
@@ -4133,6 +4154,68 @@
             try {
                 localStorage.setItem(SAVE_KEY, JSON.stringify(raw));
             } catch(e) { console.error('セーブに失敗しました', e); }
+        }
+
+        // ==== ログインボーナス: 連続7日ごとに草ジュエル×3 ==== 
+        function getLoginDateKey(date = new Date()) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getLoginDateDistance(fromKey, toKey) {
+            if (!fromKey || !toKey) return null;
+            const from = fromKey.split('-').map(Number);
+            const to = toKey.split('-').map(Number);
+            if (from.length !== 3 || to.length !== 3 || from.some(Number.isNaN) || to.some(Number.isNaN)) return null;
+            return Math.round((Date.UTC(to[0], to[1] - 1, to[2]) - Date.UTC(from[0], from[1] - 1, from[2])) / 86400000);
+        }
+
+        function updateLoginBonusDisplay() {
+            const bonus = state.loginBonus || { lastDate: '', streak: 0, lastRewardStreak: 0 };
+            const streak = Math.max(0, Number(bonus.streak) || 0);
+            const today = getLoginDateKey();
+            const streakEl = document.getElementById('login-bonus-streak');
+            const progressEl = document.getElementById('login-bonus-progress');
+            const statusEl = document.getElementById('login-bonus-status');
+            const badgeEl = document.getElementById('login-bonus-badge');
+            if (streakEl) streakEl.innerText = `${streak}日`;
+            const remaining = streak > 0 && streak % 7 === 0 ? 7 : 7 - (streak % 7 || 0);
+            if (progressEl) progressEl.innerText = `次のボーナスまであと${remaining}日`;
+            const rewardedToday = bonus.lastDate === today && streak > 0 && streak % 7 === 0 && bonus.lastRewardStreak === streak;
+            if (statusEl) statusEl.innerText = rewardedToday ? '本日のボーナスを受け取りました：草ジュエル×3' : '7日ごとに草ジュエル×3';
+            if (badgeEl) badgeEl.classList.toggle('hidden', !rewardedToday);
+        }
+
+        function processLoginBonus() {
+            if (!state.loginBonus || typeof state.loginBonus !== 'object') state.loginBonus = { lastDate: '', streak: 0, lastRewardStreak: 0 };
+            const bonus = state.loginBonus;
+            const today = getLoginDateKey();
+            if (bonus.lastDate === today) { updateLoginBonusDisplay(); return; }
+            const distance = getLoginDateDistance(bonus.lastDate, today);
+            if (distance === 1) {
+                bonus.streak = Math.max(0, Number(bonus.streak) || 0) + 1;
+            } else {
+                bonus.streak = 1;
+                bonus.lastRewardStreak = 0;
+            }
+            bonus.lastDate = today;
+            let rewarded = false;
+            if (bonus.streak > 0 && bonus.streak % 7 === 0 && bonus.lastRewardStreak !== bonus.streak) {
+                state.player.grassJewels = Math.max(0, Number(state.player.grassJewels) || 0) + 3;
+                bonus.lastRewardStreak = bonus.streak;
+                rewarded = true;
+            }
+            updateLoginBonusDisplay();
+            saveGame();
+            if (rewarded) setTimeout(() => { updateResources(); showToast(`連続ログイン${bonus.streak}日達成！草ジュエルを3個受け取りました`); }, 500);
+        }
+
+        function openLoginBonusModal() {
+            playSound('tap');
+            updateLoginBonusDisplay();
+            openModal('modal-login-bonus');
         }
 
         function updateStaminaRecovery() {
@@ -5580,10 +5663,14 @@
                 if (el) {
                     el.innerText = item ? `${item.name} (+${item.enhanceCount})` : "未装備";
                 }
-                // 装備中のアイテムに合わせてスロットのアイコンも切り替える(こころ枠は演出固定のため対象外)
+                // 装備中のアイテムに合わせて各スロットのアイコンも切り替える
                 const iconEl = document.getElementById(`eq-top-icon-${t}`);
                 if (iconEl) {
                     iconEl.innerHTML = item ? getItemIcon(item) : eqIcons[t];
+                }
+                if (t === 'pillow') {
+                    const pillowIconEl = document.getElementById('eq-top-pillow-icon');
+                    if (pillowIconEl) pillowIconEl.innerHTML = item ? getItemIcon(item) : '👑';
                 }
                 if (item && item.effect) effects.push(`${item.name}: ${item.effect}`);
             });
