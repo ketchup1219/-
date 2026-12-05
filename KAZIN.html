@@ -1154,8 +1154,11 @@
                     <label class="block text-left text-[9px] font-bold text-slate-400 mb-1">名前</label>
                     <input id="initial-profile-name" type="text" maxlength="10" class="w-full bg-black/60 border border-slate-600 text-white font-bold rounded p-2 text-sm text-center mb-3 outline-none" placeholder="ゆうしゃ">
                     <label class="block text-left text-[9px] font-bold text-slate-400 mb-1">アイコン</label>
-                    <input id="initial-profile-icon" type="text" maxlength="2" class="w-full bg-black/60 border border-slate-600 text-white font-bold rounded p-2 text-2xl text-center mb-2 outline-none" placeholder="🧙‍♂️">
-                    <div class="flex justify-center gap-2 text-2xl mb-4"><button type="button" onclick="document.getElementById('initial-profile-icon').value='🧙‍♂️'">🧙‍♂️</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🥷'">🥷</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🦸‍♂️'">🦸‍♂️</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🐱'">🐱</button></div>
+                    <div id="initial-profile-preview" class="w-20 h-20 mx-auto rounded-full bg-black/50 border border-cyan-500/40 flex items-center justify-center text-4xl overflow-hidden mb-2">🧙‍♂️</div>
+                    <input type="file" id="initial-profile-file" accept="image/*" class="hidden" onchange="handleInitialProfileIconUpload(event)">
+                    <button type="button" onclick="document.getElementById('initial-profile-file').click()" class="w-full panel py-1.5 rounded text-[10px] font-bold text-cyan-200 border-cyan-500/40 mb-2">画像をアップロード</button>
+                    <input id="initial-profile-icon" type="text" maxlength="2" oninput="renderInitialProfileIconPreview()" class="w-full bg-black/60 border border-slate-600 text-white font-bold rounded p-2 text-2xl text-center mb-2 outline-none" placeholder="🧙‍♂️">
+                    <div class="flex justify-center gap-2 text-2xl mb-4"><button type="button" onclick="document.getElementById('initial-profile-icon').value='🧙‍♂️';renderInitialProfileIconPreview()">🧙‍♂️</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🥷';renderInitialProfileIconPreview()">🥷</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🦸‍♂️';renderInitialProfileIconPreview()">🦸‍♂️</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🐱';renderInitialProfileIconPreview()">🐱</button></div>
                     <button type="button" onclick="confirmInitialProfile()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-black text-amber-900">この内容で登録</button>
                 </div>
             </div>
@@ -1450,6 +1453,25 @@
                         <div id="story-text" class="text-sm text-white leading-relaxed min-h-[4.5rem]"></div>
                         <div class="text-right text-[9px] text-slate-400 mt-1 animate-pulse">タップして続ける ▼</div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-tutorial-stage" class="view-layer bg-black">
+            <div class="absolute inset-0 overflow-hidden">
+                <div id="tutorial-story-bg" class="absolute inset-0 bg-gradient-to-b from-red-950 via-slate-900 to-black"></div>
+                <div id="tutorial-story-scene" class="absolute inset-0 flex items-center justify-center text-[10rem] opacity-15 pointer-events-none">💥</div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/40"></div>
+            </div>
+            <div class="absolute top-0 left-0 right-0 p-3 flex justify-between items-center z-20">
+                <div class="text-[10px] font-black text-rose-300 bg-black/70 px-3 py-1.5 rounded-full border border-rose-500/30 backdrop-blur-md">PROLOGUE / TUTORIAL STAGE</div>
+                <button onclick="skipTutorialStage()" class="text-[10px] font-black text-slate-300 bg-black/70 px-3 py-1.5 rounded-full border border-white/20 backdrop-blur-md">スキップ</button>
+            </div>
+            <div id="tutorial-story-textbox-area" onclick="nextTutorialStageLine()" class="absolute bottom-0 left-0 right-0 p-3 z-20 cursor-pointer flex flex-col items-center">
+                <div class="panel w-full p-4 border-rose-500/40 story-textbox">
+                    <div id="tutorial-story-speaker" class="text-xs font-black text-amber-300 mb-1.5">ナレーション</div>
+                    <div id="tutorial-story-text" class="text-sm text-white leading-relaxed min-h-[4.5rem]"></div>
+                    <div class="flex justify-between items-center text-[9px] text-slate-400 mt-1"><span id="tutorial-story-progress">1 / 8</span><span class="animate-pulse">タップして続ける ▼</span></div>
                 </div>
             </div>
         </div>
@@ -4835,7 +4857,7 @@
         const TUTORIAL_STAGE_LINES = [
             { speaker: 'ナレーション', text: '崩れ落ちる瓦礫と、鳴り響く警報音。赤黒く歪んだ空の下、最終決戦の戦場は絶望と混乱に包まれていた。', scene: '💥' },
             { speaker: 'バーン？', text: '「クソ！ 止められなかったか！ 奴らの進軍が速すぎる……！」', scene: '🔥' },
-            { speaker: '？？？', text: '「おい！ 何ぼーっとしてんだ！」', scene: '⚠️' },
+            { speaker: 'バーン？', text: '「おい！ 何ぼーっとしてんだ！」', scene: '🔥' },
             { speaker: '兵士？', text: '「バーン様、第二防衛ラインが突破されました！ このままでは本陣まで敵が向かってきます！」', scene: '🛡️' },
             { speaker: 'バーン', text: '「わかった、すぐに向かう！ お前たちは防衛線の立て直しと民の安全を急げ！」', scene: '⚔️' },
             { speaker: 'ナレーション', text: 'その瞬間、黒雲を切り裂き巨大な影が急降下してきた。主人公のすぐ横に、異形の化け物が着地する。', scene: '👹' },
@@ -4844,8 +4866,8 @@
         ];
         const TUTORIAL_STEPS = [
             { icon: '<img src="スタミナ.png" alt="スタミナ" class="w-12 h-12 object-contain mx-auto">', title: 'スタミナ', text: 'クエストに出撃するとスタミナを消費します。時間経過や回復アイテムで回復できます。' },
-            { icon: '🪙', title: 'ゲーム通貨', text: '草コインは強化や交換に使います。クエスト、ミッション、ログインボーナスなどで入手できます。' },
-            { icon: '💠', title: '草核と草ジュエル', text: '草核は通常ガチャ、草ジュエルは期間限定ガチャに使います。クエスト報酬やイベントで集めましょう。' },
+            { icon: '<img src="草コイン.png" alt="草コイン" class="w-14 h-14 object-contain mx-auto">', title: '草コイン', text: '強化や交換所で使う通貨です。クエストクリア報酬、デイリー・通常ミッション、ログインボーナスで入手できます。' },
+            { icon: '<div class="flex justify-center gap-2"><img src="草核.png" alt="草核" class="w-12 h-12 object-contain"><img src="草ジュエル.png" alt="草ジュエル" class="w-12 h-12 object-contain"></div>', title: '草核と草ジュエル', text: '草核は通常ガチャ、草ジュエルは期間限定ケチャップガチャで使います。クエスト報酬、ミッション、イベント、ログインボーナス、交換所で入手できます。' },
             { icon: '⚔️', title: '戦闘の操作', text: '通常攻撃はチャージ後に攻撃ボタン、スキルはスキルアイコンをタップして発動します。敵の攻撃前にはガードも有効です。' },
             { icon: '🎁', title: 'チュートリアル無料ガチャ', text: 'チュートリアル限定の無料1連ガチャをプレゼントします。宝箱から出た装備は工房で確認できます。' },
             { icon: '🎉', title: '準備完了！', text: '名前とアイコン、一人称を決めたら冒険者登録完了です。タイトル画面からいつでも冒険を始められます。' }
@@ -4971,17 +4993,16 @@
         function startTutorial() {
             tutorialStageIdx = 0;
             renderTutorialStageLine();
-            openModal('modal-tutorial-stage');
+            switchLayer('view-tutorial-stage');
         }
 
         function renderTutorialStageLine() {
             const line = TUTORIAL_STAGE_LINES[tutorialStageIdx];
             if (!line) return;
-            document.getElementById('tutorial-stage-scene').innerText = line.scene || '⚔️';
-            document.getElementById('tutorial-stage-speaker').innerText = line.speaker;
-            document.getElementById('tutorial-stage-text').innerText = line.text;
-            document.getElementById('tutorial-stage-progress').innerText = `${tutorialStageIdx + 1} / ${TUTORIAL_STAGE_LINES.length}`;
-            document.getElementById('tutorial-stage-next').innerText = tutorialStageIdx === TUTORIAL_STAGE_LINES.length - 1 ? '戦闘開始' : '次のセリフ';
+            document.getElementById('tutorial-story-scene').innerText = line.scene || '⚔️';
+            document.getElementById('tutorial-story-speaker').innerText = line.speaker;
+            document.getElementById('tutorial-story-text').innerText = line.text;
+            document.getElementById('tutorial-story-progress').innerText = `${tutorialStageIdx + 1} / ${TUTORIAL_STAGE_LINES.length}`;
         }
 
         function nextTutorialStageLine() {
@@ -5002,6 +5023,8 @@
         function startTutorialBattle() {
             closeModal('modal-tutorial-stage');
             if (battleState.skillCastTimer) clearTimeout(battleState.skillCastTimer);
+            battleState.skillCastTimer = null;
+            battleState.skillInProgress = false;
             const stats = getPlayerTotalStats();
             battleState.party = [{
                 id: 'player', name: state.player.userName || '主人公', element: state.player.element, icon: state.player.userIcon,
@@ -5009,7 +5032,7 @@
                 isGuard: false, ct: 0,
                 skills: [{ ...SKILL_DB.slash, currentCt: 0 }, { ...SKILL_DB.fire, currentCt: 0 }, { ...SKILL_DB.guard, currentCt: 0 }]
             }];
-            battleState.enemy = { name: 'グリッジ', icon: '👹', hp: 180, maxHp: 180, atk: 12, spd: 0.9, ct: 0, isCharging: false };
+            battleState.enemy = { name: '？？？', icon: '👹', hp: 180, maxHp: 180, atk: 12, spd: 0.9, ct: 0, isCharging: false };
             battleState.stageName = 'チュートリアルステージ';
             battleState.rewardMult = 0;
             battleState.isBattling = true;
@@ -5065,12 +5088,17 @@
                 id: null, name, type: 'weapon', rarity: 1, level: 1, maxLevel: 30,
                 hp: 0, def: 0, atk: 8, enhanceCount: 0, iconFile: `${name}.png`
             }, 'tutorial-gacha', usedIds);
-            if (item) inventory.push(item);
+            if (!item) {
+                showToast('チュートリアルガチャの準備に失敗しました', true);
+                return;
+            }
+            // チュートリアルガチャも通常ガチャと同じ3D演出・開封・結果一覧を使用する。
+            // 無料配布のため通貨は消費せず、結果アイテムだけを通常の所持品形式で追加する。
+            inventory.push(item);
             state.tutorialGachaDone = true;
             saveGame();
-            showToast(`チュートリアル無料ガチャ結果：${name}`);
             tutorialStepIdx = 5;
-            setTimeout(renderTutorialStep, 700);
+            startGachaSequence(item, [item], 'normal', { tutorial: true });
         }
 
         function finishTutorial() {
@@ -5082,7 +5110,40 @@
         function openInitialProfileSetup() {
             document.getElementById('initial-profile-name').value = state.player.userName || '';
             document.getElementById('initial-profile-icon').value = state.player.userIcon || '🧙‍♂️';
+            renderInitialProfileIconPreview();
             openModal('modal-initial-profile');
+        }
+
+        function renderInitialProfileIconPreview() {
+            const el = document.getElementById('initial-profile-preview');
+            if (!el) return;
+            if (state.player.userIconImage) {
+                el.innerHTML = `<img src="${state.player.userIconImage}" alt="アイコン" class="w-full h-full object-cover">`;
+            } else {
+                el.innerText = document.getElementById('initial-profile-icon')?.value || '🧙‍♂️';
+            }
+        }
+
+        function handleInitialProfileIconUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { showToast('画像ファイルを選択してください', true); return; }
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 128; canvas.height = 128;
+                    const ctx = canvas.getContext('2d');
+                    const size = Math.min(img.width, img.height);
+                    ctx.drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 128, 128);
+                    state.player.userIconImage = canvas.toDataURL('image/jpeg', 0.8);
+                    renderInitialProfileIconPreview();
+                    showToast('画像を設定しました');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
         }
 
         function confirmInitialProfile() {
@@ -7027,12 +7088,12 @@
         }
 
         // 1) ガチャ実行 → 2) 専用の演出画面に切り替え、3Dの箱を中央に表示 → 3) 回転+ピョコピョコ、「開ける」ボタン待ち
-        function startGachaSequence(topItem, allItems, banner = 'normal') {
+        function startGachaSequence(topItem, allItems, banner = 'normal', options = {}) {
             clearGachaTimers();
             const token = ++gachaToken;
             const maxRarity = allItems.reduce((m, it) => Math.max(m, it.rarity), 1);
             const ketchupHit = allItems.some(it => it.isKetchup || (banner === 'ketchup' && KETCHUP_GACHA_ITEMS.some(k => k.name === it.name)));
-            gachaSession = { items: allItems, idx: 0, phase: 'loading', fallback: false, maxRarity, ketchupHit, banner: banner || 'normal', lastRevealAt: 0 };
+            gachaSession = { items: allItems, idx: 0, phase: 'loading', fallback: false, maxRarity, ketchupHit, banner: banner || 'normal', lastRevealAt: 0, tutorial: !!options.tutorial };
 
             gachaResetUI();
             gachaEl('gacha-overlay').style.display = 'flex';
@@ -7216,6 +7277,7 @@
             playSound('tap');
             clearGachaTimers();
             gachaToken++;                                    // 読み込み中のコールバックを無効化
+            const wasTutorialGacha = !!(gachaSession && gachaSession.tutorial);
             gachaSession = null;
             g3dStop();
             stopGachaBgm();
@@ -7225,6 +7287,15 @@
             gachaResetUI();
             stopGachaParticles();
             updateEquipTopDisplay();
+            if (wasTutorialGacha) {
+                // 結果一覧を閉じたらチュートリアルの最後の説明へ戻す。
+                setTimeout(() => {
+                    switchLayer('view-main');
+                    tutorialStepIdx = 5;
+                    renderTutorialStep();
+                    openModal('modal-tutorial');
+                }, 250);
+            }
         }
 
         // ==== ガチャ演出用パーティクル (canvas) ====
