@@ -549,7 +549,8 @@
             overflow: hidden; opacity: 0.5; filter: saturate(0.5) brightness(0.65);
             transition: transform 0.12s, opacity 0.2s, filter 0.2s; cursor: default;
         }
-        .skill-gem-btn.ready { opacity: 1; filter: none; cursor: pointer; animation: gemReadyPulse 1.4s infinite ease-in-out; }
+ .skill-gem-btn.ready { opacity: 1; filter: none; cursor: pointer; animation: gemReadyPulse 1.4s infinite ease-in-out; }
+ .skill-gem-btn.skill-cast-lock { opacity: 0.35; filter: grayscale(0.7); cursor: wait; animation: none; }
         .skill-gem-btn:active { transform: rotate(45deg) scale(0.88); }
         @keyframes gemReadyPulse {
             0%, 100% { box-shadow: 0 0 8px var(--gem-color, #fff), 0 4px 8px rgba(0,0,0,0.55); }
@@ -558,7 +559,8 @@
         .skill-gem-inner { position: absolute; inset: 0; transform: rotate(-45deg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .skill-gem-icon { font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7)); }
         .skill-gem-name { font-size: 7px; font-weight: 900; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.9); line-height: 1.15; max-width: 50px; text-align: center; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-        .skill-gem-lv { font-size: 7px; font-weight: 900; color: #fde68a; line-height: 1; margin-top: 2px; }
+ .skill-gem-lv { font-size: 7px; font-weight: 900; color: #fde68a; line-height: 1; margin-top: 2px; }
+ .skill-gem-charge { font-size: 6.5px; font-weight: 900; color: #bae6fd; line-height: 1; margin-top: 2px; text-shadow: 0 1px 1px rgba(0,0,0,0.9); }
         .skill-gem-btn .skill-gauge-overlay { position: absolute; inset: 0; background: conic-gradient(from -45deg, transparent 0%, transparent 0%, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.78) 100%); pointer-events: none; }
 
         /* ==== 接触コードプロトコル ==== */
@@ -1169,18 +1171,18 @@
                     <button onclick="closeModal('modal-mission')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
-            <div id="modal-login-bonus" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-center p-4 backdrop-blur-md">
-                <div class="panel w-full max-w-sm p-5 border-emerald-500/50 text-center relative overflow-hidden">
-                    <div class="absolute -top-8 -right-5 text-8xl opacity-10">🎁</div>
-                    <div class="text-4xl mb-2">🎁</div>
-                    <h3 class="text-base font-black text-emerald-300 mb-1 tracking-widest">ログインボーナス</h3>
-                    <p class="text-[10px] text-slate-400 mb-4">連続ログイン7日ごとに草ジュエルをプレゼント</p>
-                    <div class="panel p-3 mb-3 border-emerald-500/30">
-                        <div class="text-[10px] text-slate-400">現在の連続ログイン</div>
-                        <div id="login-bonus-streak" class="text-2xl font-black text-white mt-1">1日</div>
-                        <div id="login-bonus-progress" class="text-[9px] text-emerald-200 mt-1">次のボーナスまであと6日</div>
+            <div id="modal-login-bonus" class="modal absolute inset-0 bg-black/95 z-50 flex-col items-center justify-start pt-8 px-3 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-4 border-emerald-500/50 text-center relative overflow-hidden">
+                    <div class="absolute -top-8 -right-5 text-8xl opacity-10">🗓️</div>
+                    <div class="flex items-center justify-center gap-2 mb-1"><span class="text-2xl">🎁</span><h3 class="text-base font-black text-emerald-300 tracking-widest">ログインボーナス</h3></div>
+                    <p class="text-[10px] text-slate-400 mb-3">毎日ログインして報酬を受け取ろう</p>
+                    <div class="panel p-3 mb-3 border-emerald-500/30 bg-slate-950/80">
+                        <div class="flex items-center justify-between mb-2"><span class="text-[10px] font-black text-emerald-200">LOGIN CALENDAR</span><span id="login-bonus-streak" class="text-sm font-black text-white">1日目</span></div>
+                        <div id="login-bonus-calendar" class="grid grid-cols-7 gap-1.5"></div>
+                        <div id="login-bonus-progress" class="text-[9px] text-emerald-200 mt-2">次のボーナスまであと6日</div>
                     </div>
-                    <div id="login-bonus-status" class="text-xs font-black text-amber-200 mb-4">7日ごとに草ジュエル×3</div>
+                    <div id="login-bonus-status" class="text-xs font-black text-amber-200 mb-1">7日ごとに草ジュエル×3＋ランダム報酬</div>
+                    <div id="login-bonus-last-reward" class="text-[10px] text-slate-300 min-h-[18px] mb-3"></div>
                     <button onclick="closeModal('modal-login-bonus')" class="w-full panel py-2.5 rounded-xl text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
@@ -1365,7 +1367,7 @@
                     <div class="flex-1 flex flex-col items-center justify-center relative mt-1">
                         <div class="boss-name-banner mb-0.5"><span id="enemy-name" class="text-xs font-black text-white tracking-wider">---</span></div>
                         <div class="boss-hp-bar-outer"><div id="enemy-hp-bar" class="boss-hp-bar-inner" style="width:100%"></div></div>
-                        <div id="enemy-hp-text" class="hidden text-[10px] font-black text-white drop-shadow mt-0.5"></div>
+                        <div id="enemy-hp-text" class="text-[10px] font-black text-white drop-shadow mt-0.5">敵HP 0 / 0</div>
 
                         <div id="enemy-message" class="absolute top-14 text-rose-400 font-black text-xs bg-black/70 px-4 py-1 rounded-full border border-rose-500/50 opacity-0 transition-opacity z-20">敵がちからをためている！</div>
 
@@ -1728,7 +1730,7 @@
             elementUnlocked: [],
             recruitedChars: [],
             story: { clearedChapters: [], sceneProgress: {} },
-            loginBonus: { lastDate: '', streak: 0, lastRewardStreak: 0 },
+            loginBonus: { lastDate: '', streak: 0, lastRewardStreak: 0, lastReward: null },
             questPrep: { stageName: "", cost: 0, mult: 1 }
         };
 
@@ -2032,12 +2034,13 @@
             }
         }
 
+        const SKILL_CHARGE_TIME_MULTIPLIER = 1.5;
         const SKILL_DB = {
-            slash: { name: '渾身斬り', icon: '⚔️', maxCt: 4.0, type: 'attack', power: 2.0, color: '#ef4444', level: 1 },
-            heal: { name: 'ヒール', icon: '✨', maxCt: 6.0, type: 'heal', power: 0.4, color: '#10b981', level: 1 },
-            fire: { name: 'メラ', icon: '🔥', maxCt: 5.0, type: 'attack', power: 1.5, color: '#f59e0b', level: 1 },
-            guard: { name: 'ぼうぎょ', icon: '🛡️', maxCt: 3.0, type: 'guard', color: '#3b82f6', level: 1 },
-            friend_ult: { name: 'ギガデイン', icon: '⚡', maxCt: 8.0, type: 'attack', power: 3.5, color: '#a855f7', level: 1 }
+            slash: { name: '渾身斬り', icon: '⚔️', maxCt: 4.0 * SKILL_CHARGE_TIME_MULTIPLIER, type: 'attack', power: 2.0, color: '#ef4444', level: 1 },
+            heal: { name: 'ヒール', icon: '✨', maxCt: 6.0 * SKILL_CHARGE_TIME_MULTIPLIER, type: 'heal', power: 0.4, color: '#10b981', level: 1 },
+            fire: { name: 'メラ', icon: '🔥', maxCt: 5.0 * SKILL_CHARGE_TIME_MULTIPLIER, type: 'attack', power: 1.5, color: '#f59e0b', level: 1 },
+            guard: { name: 'ぼうぎょ', icon: '🛡️', maxCt: 3.0 * SKILL_CHARGE_TIME_MULTIPLIER, type: 'guard', color: '#3b82f6', level: 1 },
+            friend_ult: { name: 'ギガデイン', icon: '⚡', maxCt: 8.0 * SKILL_CHARGE_TIME_MULTIPLIER, type: 'attack', power: 3.5, color: '#a855f7', level: 1 }
         };
 
         const CHAR_DB = {
@@ -3864,7 +3867,9 @@
             rewardMult: 1,
             party: [],
             enemy: null,
-            logs: []
+            logs: [],
+            skillInProgress: false,
+            skillCastTimer: null
         };
 
         // ==== ホーム画面 お知らせ欄 (イベント/おすすめガチャ/デイリークエストを5秒ごとに切替) ====
@@ -4172,24 +4177,55 @@
             return Math.round((Date.UTC(to[0], to[1] - 1, to[2]) - Date.UTC(from[0], from[1] - 1, from[2])) / 86400000);
         }
 
+        const LOGIN_RANDOM_REWARDS = [
+            { key: 'coins', name: '草コイン', amount: 1000, icon: '🪙' },
+            { key: 'gachaTickets', name: '草核', amount: 2, icon: '🌱' },
+            { key: 'materials', name: '強化素材', amount: 30, icon: '🔧' },
+            { key: 'stamina', name: 'スタミナ', amount: 30, icon: '⚡' }
+        ];
+
+        function grantLoginRandomReward() {
+            const reward = { ...LOGIN_RANDOM_REWARDS[Math.floor(Math.random() * LOGIN_RANDOM_REWARDS.length)] };
+            if (reward.key === 'stamina') state.player.stamina = Math.min(state.player.maxStamina || 100, (state.player.stamina || 0) + reward.amount);
+            else state.player[reward.key] = (Number(state.player[reward.key]) || 0) + reward.amount;
+            return reward;
+        }
+
+        function renderLoginBonusCalendar(streak, rewardedToday) {
+            const calendar = document.getElementById('login-bonus-calendar');
+            if (!calendar) return;
+            const dayInCycle = streak > 0 ? ((streak - 1) % 7) + 1 : 1;
+            calendar.innerHTML = Array.from({ length: 7 }, (_, i) => {
+                const day = i + 1;
+                const completed = streak > 0 && (day < dayInCycle || (day === dayInCycle && rewardedToday));
+                const current = day === dayInCycle && !rewardedToday;
+                const milestone = day === 7;
+                const cls = completed ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100' : current ? 'bg-amber-400/25 border-amber-300 text-amber-100 ring-1 ring-amber-300' : 'bg-slate-800/80 border-slate-600 text-slate-500';
+                return `<div class="rounded-lg border ${cls} py-1.5 flex flex-col items-center justify-center min-w-0"><span class="text-[8px] font-black">${day}日</span><span class="text-sm leading-none mt-0.5">${completed ? '✓' : milestone ? '💎' : '🎁'}</span><span class="text-[7px] mt-0.5 truncate w-full">${milestone ? '特別報酬' : 'ランダム'}</span></div>`;
+            }).join('');
+        }
+
         function updateLoginBonusDisplay() {
-            const bonus = state.loginBonus || { lastDate: '', streak: 0, lastRewardStreak: 0 };
+            const bonus = state.loginBonus || { lastDate: '', streak: 0, lastRewardStreak: 0, lastReward: null };
             const streak = Math.max(0, Number(bonus.streak) || 0);
             const today = getLoginDateKey();
             const streakEl = document.getElementById('login-bonus-streak');
             const progressEl = document.getElementById('login-bonus-progress');
             const statusEl = document.getElementById('login-bonus-status');
+            const lastRewardEl = document.getElementById('login-bonus-last-reward');
             const badgeEl = document.getElementById('login-bonus-badge');
-            if (streakEl) streakEl.innerText = `${streak}日`;
-            const remaining = streak > 0 && streak % 7 === 0 ? 7 : 7 - (streak % 7 || 0);
-            if (progressEl) progressEl.innerText = `次のボーナスまであと${remaining}日`;
             const rewardedToday = bonus.lastDate === today && streak > 0 && streak % 7 === 0 && bonus.lastRewardStreak === streak;
-            if (statusEl) statusEl.innerText = rewardedToday ? '本日のボーナスを受け取りました：草ジュエル×3' : '7日ごとに草ジュエル×3';
+            if (streakEl) streakEl.innerText = `${streak || 1}日目`;
+            const remaining = streak > 0 && streak % 7 === 0 ? 7 : 7 - (streak % 7 || 0);
+            if (progressEl) progressEl.innerText = `次の特別報酬まであと${remaining}日`;
+            if (statusEl) statusEl.innerText = rewardedToday ? '本日の報酬を受け取りました：草ジュエル×3＋ランダム報酬' : '7日ごとに草ジュエル×3＋ランダム報酬';
+            if (lastRewardEl && bonus.lastReward) lastRewardEl.innerText = `前回のランダム報酬：${bonus.lastReward.icon} ${bonus.lastReward.name} ×${bonus.lastReward.amount}`;
             if (badgeEl) badgeEl.classList.toggle('hidden', !rewardedToday);
+            renderLoginBonusCalendar(streak, rewardedToday);
         }
 
         function processLoginBonus() {
-            if (!state.loginBonus || typeof state.loginBonus !== 'object') state.loginBonus = { lastDate: '', streak: 0, lastRewardStreak: 0 };
+            if (!state.loginBonus || typeof state.loginBonus !== 'object') state.loginBonus = { lastDate: '', streak: 0, lastRewardStreak: 0, lastReward: null };
             const bonus = state.loginBonus;
             const today = getLoginDateKey();
             if (bonus.lastDate === today) { updateLoginBonusDisplay(); return; }
@@ -4199,17 +4235,19 @@
             } else {
                 bonus.streak = 1;
                 bonus.lastRewardStreak = 0;
+                bonus.lastReward = null;
             }
             bonus.lastDate = today;
             let rewarded = false;
             if (bonus.streak > 0 && bonus.streak % 7 === 0 && bonus.lastRewardStreak !== bonus.streak) {
                 state.player.grassJewels = Math.max(0, Number(state.player.grassJewels) || 0) + 3;
+                bonus.lastReward = grantLoginRandomReward();
                 bonus.lastRewardStreak = bonus.streak;
                 rewarded = true;
             }
             updateLoginBonusDisplay();
             saveGame();
-            if (rewarded) setTimeout(() => { updateResources(); showToast(`連続ログイン${bonus.streak}日達成！草ジュエルを3個受け取りました`); }, 500);
+            if (rewarded) setTimeout(() => { updateResources(); showToast(`連続ログイン${bonus.streak}日達成！草ジュエル×3と${bonus.lastReward.name}×${bonus.lastReward.amount}を獲得しました`); }, 500);
         }
 
         function openLoginBonusModal() {
@@ -4270,7 +4308,7 @@
                 
             ],
             core: [
-                { id: 'reincarnation_scroll', name: '元素転生の巻き物', desc: '主人公の属性を変更できる巻物', icon: '<img src="元素転生の巻き物.png" alt="元素転生の巻き物" class="w-8 h-8 object-contain">', cost: 15, effect: { reincarnationScroll: 1 } },
+                { id: 'reincarnation_scroll', name: '元素転生の巻物', desc: '主人公の属性を変更できる巻物', icon: '<img src="元素転生の巻物.png" alt="元素転生の巻き物" class="w-8 h-8 object-contain">', cost: 15, effect: { reincarnationScroll: 1 } },
                 { id: 'grass_jewel_exchange', name: '草ジュエル x1', desc: '草核10,000個で草ジュエル1個に交換する', icon: '<img src="草ジュエル.png" alt="草ジュエル" class="w-8 h-8 object-contain">', cost: 10000, effect: { grassJewels: 1 } },
                 { id: 'first_person_change', name: '一人称変更権', desc: '主人公の一人称を5種類から変更できる', icon: '💬', cost: 10, effect: { firstPersonChangeTicket: 1 } },
                 { id: 'original_first_person_change', name: 'オリジナル一人称変更権', desc: '主人公の一人称を自由に作成できる', icon: '✍️', cost: 100, effect: { originalFirstPersonChangeTicket: 1 } }
@@ -5402,6 +5440,9 @@
         }
 
         function startStoryBattle(enemyDef) {
+            if (battleState.skillCastTimer) clearTimeout(battleState.skillCastTimer);
+            battleState.skillCastTimer = null;
+            battleState.skillInProgress = false;
             battleState.multiRole = null;
             playSound('decide');
             stopStoryBgm(true);
@@ -8492,9 +8533,9 @@
             const el = document.getElementById('enemy-hp-text');
             if (!el) return;
             const b = battleState;
-            const on = !!b.multiRole && !!b.enemy;
+            const on = !!b.enemy;
             el.classList.toggle('hidden', !on);
-            if (on) el.innerText = `敵HP（全員共通） ${Math.max(0, Math.ceil(b.enemy.hp)).toLocaleString()} / ${Math.round(b.enemy.maxHp).toLocaleString()}`;
+            if (on) el.innerText = `${b.multiRole ? '敵HP（全員共通）' : '敵HP'} ${Math.max(0, Math.ceil(b.enemy.hp)).toLocaleString()} / ${Math.round(b.enemy.maxHp).toLocaleString()}`;
         }
 
         // ---- スキル操作の振り分け (useSkill から呼ばれる) ----
@@ -9402,6 +9443,9 @@
         }
 
         function launchBattleNow() {
+            if (battleState.skillCastTimer) clearTimeout(battleState.skillCastTimer);
+            battleState.skillCastTimer = null;
+            battleState.skillInProgress = false;
             battleState.multiRole = null;
             const pStats = getPlayerTotalStats();
             battleState.party = [
@@ -9539,13 +9583,14 @@
                     btn.className = 'skill-gem-btn';
                     btn.id = `skill-btn-${cIdx}-${sIdx}`;
                     btn.style.setProperty('--gem-color', skill.color || '#64748b');
-                    btn.onclick = () => useSkill(cIdx, sIdx);
+                btn.onclick = () => useSkill(cIdx, sIdx);
                     btn.innerHTML = `
                         <div id="skill-gauge-${cIdx}-${sIdx}" class="skill-gauge-overlay"></div>
                         <div class="skill-gem-inner">
                             <span class="skill-gem-icon">${skill.icon}</span>
                             <span class="skill-gem-name">${skill.name}</span>
                             ${skill.level ? `<span class="skill-gem-lv">Lv${skill.level}</span>` : ''}
+                            <span id="skill-charge-${cIdx}-${sIdx}" class="skill-gem-charge">0.0 / ${Number(skill.maxCt).toFixed(1)}秒</span>
                         </div>
                     `;
                     item.appendChild(btn);
@@ -9599,6 +9644,8 @@
                         const gauge = document.getElementById(`skill-gauge-${cIdx}-${sIdx}`);
                         if(gauge) gauge.style.background = `conic-gradient(from -45deg, transparent 0%, transparent ${pct}%, rgba(0,0,0,0.75) ${pct}%, rgba(0,0,0,0.75) 100%)`;
                     }
+                    const chargeText = document.getElementById(`skill-charge-${cIdx}-${sIdx}`);
+                    if (chargeText) chargeText.innerText = `${Math.min(skill.currentCt, skill.maxCt).toFixed(1)} / ${Number(skill.maxCt).toFixed(1)}秒`;
                 });
             });
 
@@ -9628,6 +9675,13 @@
                 }
                 const panel = document.getElementById(`char-panel-${cIdx}`);
                 if(panel) panel.style.opacity = char.hp <= 0 ? '0.3' : '1';
+                char.skills.forEach((skill, sIdx) => {
+                    const skillBtn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
+                    if (skillBtn) {
+                        skillBtn.disabled = !!battleState.skillInProgress || char.hp <= 0;
+                        skillBtn.classList.toggle('skill-cast-lock', !!battleState.skillInProgress);
+                    }
+                });
             });
         }
 
@@ -9661,45 +9715,63 @@
         }
 
         function useSkill(cIdx, sIdx, fromRemote) {
+            if (battleState.skillInProgress) return;
             if (battleState.multiRole && !fromRemote && !multiGateSkill(cIdx, sIdx)) return;
             const char = battleState.party[cIdx];
-            if(char.hp <= 0) return;
-            
+            if (!char || char.hp <= 0) return;
+
             const skill = char.skills[sIdx];
-            if(skill.currentCt < skill.maxCt) return;
+            if (!skill || skill.currentCt < skill.maxCt) return;
 
-            playSound(skill.type === 'heal' ? 'heal' : (skill.type === 'guard' ? 'guard' : 'skill'));
+            // 発動予約時点でチャージを消費し、他のスキルの現在チャージを25%減らす
             skill.currentCt = 0;
+            char.skills.forEach((other, otherIdx) => {
+                if (otherIdx !== sIdx) other.currentCt = Math.max(0, other.currentCt * 0.75);
+                const otherBtn = document.getElementById(`skill-btn-${cIdx}-${otherIdx}`);
+                if (otherBtn && otherIdx !== sIdx) otherBtn.classList.toggle('ready', other.currentCt >= other.maxCt);
+            });
             const btn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
-            if(btn) btn.classList.remove('ready');
+            if (btn) btn.classList.remove('ready');
+            battleState.skillInProgress = true;
+            updateBattleUI();
+            showBattleLog(`${char.name}の　${skill.name}！`, 'スキルを準備中……');
 
-            if(skill.type === 'guard') {
-                char.isGuard = true;
-                showDamagePopup('char-icon-'+cIdx, 'GUARD', 'heal');
-                showBattleLog(`${char.name}の　${skill.name}！`, `${char.name}は　みをまもっている！`);
-                multiEmit({ k: 'guard', c: cIdx, s: sIdx });
-            } 
-            else if (skill.type === 'heal') {
-                const healVal = Math.floor(char.maxHp * skill.power);
-                char.hp = Math.min(char.maxHp, char.hp + healVal);
-                showDamagePopup('char-icon-'+cIdx, healVal, 'heal');
-                showBattleLog(`${char.name}の　${skill.name}！`, `${char.name}のHPが　${healVal}かいふく！`);
-                multiEmit({ k: 'heal', c: cIdx, s: sIdx, v: healVal });
-            }
-            else {
-                const icon = document.getElementById(`char-icon-${cIdx}`);
-                if(icon) { icon.classList.remove('char-action-anim'); void icon.offsetWidth; icon.classList.add('char-action-anim'); }
-                
-                const flash = document.getElementById('damage-flash');
-                flash.style.opacity = '0.5'; setTimeout(() => flash.style.opacity = '0', 100);
+            battleState.skillCastTimer = setTimeout(() => {
+                battleState.skillCastTimer = null;
+                battleState.skillInProgress = false;
+                if (!battleState.isBattling || char.hp <= 0 || !battleState.enemy || battleState.enemy.hp <= 0) {
+                    updateBattleUI();
+                    return;
+                }
+                playSound(skill.type === 'heal' ? 'heal' : (skill.type === 'guard' ? 'guard' : 'skill'));
 
-                const dmg = Math.floor(char.atk * skill.power * (0.9 + Math.random()*0.2));
-                const isCrit = Math.random() < 0.2;
-                const finalDmg = isCrit ? dmg * 2 : dmg;
-                showBattleLog(`${char.name}の　${skill.name}！`, `${battleState.enemy.name}に　${finalDmg}のダメージ！`);
-                multiEmit({ k: 'skill', c: cIdx, s: sIdx, d: finalDmg, x: isCrit ? 1 : 0 });
-                applyDamageToEnemy(finalDmg, isCrit);
-            }
+                if(skill.type === 'guard') {
+                    char.isGuard = true;
+                    showDamagePopup('char-icon-'+cIdx, 'GUARD', 'heal');
+                    showBattleLog(`${char.name}の　${skill.name}！`, `${char.name}は　みをまもっている！`);
+                    multiEmit({ k: 'guard', c: cIdx, s: sIdx });
+                } 
+                else if (skill.type === 'heal') {
+                    const healVal = Math.floor(char.maxHp * skill.power);
+                    char.hp = Math.min(char.maxHp, char.hp + healVal);
+                    showDamagePopup('char-icon-'+cIdx, healVal, 'heal');
+                    showBattleLog(`${char.name}の　${skill.name}！`, `${char.name}のHPが　${healVal}かいふく！`);
+                    multiEmit({ k: 'heal', c: cIdx, s: sIdx, v: healVal });
+                }
+                else {
+                    const icon = document.getElementById(`char-icon-${cIdx}`);
+                    if(icon) { icon.classList.remove('char-action-anim'); void icon.offsetWidth; icon.classList.add('char-action-anim'); }
+                    const flash = document.getElementById('damage-flash');
+                    if (flash) { flash.style.opacity = '0.5'; setTimeout(() => flash.style.opacity = '0', 100); }
+                    const dmg = Math.floor(char.atk * skill.power * (0.9 + Math.random()*0.2));
+                    const isCrit = Math.random() < 0.2;
+                    const finalDmg = isCrit ? dmg * 2 : dmg;
+                    showBattleLog(`${char.name}の　${skill.name}！`, `${battleState.enemy.name}に　${finalDmg}のダメージ！`);
+                    multiEmit({ k: 'skill', c: cIdx, s: sIdx, d: finalDmg, x: isCrit ? 1 : 0 });
+                    applyDamageToEnemy(finalDmg, isCrit);
+                }
+                updateBattleUI();
+            }, 2000);
         }
 
         function applyDamageToEnemy(dmg, isCrit) {
