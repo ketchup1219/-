@@ -11,8 +11,9 @@
     <!-- Tone.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- three.js + GLTFLoader (3Dガチャ演出用) -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
     <!-- Firebase (マルチプレイ用 / compat版) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -2044,11 +2045,13 @@
         };
 
         const CHAR_DB = {
-            sub1: { id: 'sub1', name: 'カグヤ', icon: '🗡️', iconImage: 'カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
-            sub2: { id: 'sub2', name: 'ミニ・ハム', icon: '🐹', iconImage: 'ミニハムアイコン.png', adventureImage: 'ミニハム.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
-            sub3: { id: 'sub3', name: '緋色・ハム', icon: '🐹', iconImage: '緋色ハムアイコン.png', storyImage: '緋色の金権覇者ハム.png', hp: 600, atk: 100, def: 40, spd: 1.0, skills: ['friend_ult', 'guard'] },
+            sub1: { id: 'sub1', name: 'カグヤ', element: 'wind', icon: '🗡️', iconImage: 'カグヤアイコン.png', hp: 500, atk: 80, def: 50, spd: 0.8, skills: ['slash', 'guard'] },
+            sub2: { id: 'sub2', name: 'ミニ・ハム', element: 'water', icon: '🐹', iconImage: 'ミニハムアイコン.png', adventureImage: 'ミニハム.png', hp: 350, atk: 30, def: 30, spd: 1.1, skills: ['heal', 'guard'] },
+            sub3: { id: 'sub3', name: '緋色・ハム', element: 'water', icon: '🐹', iconImage: '緋色ハムアイコン.png', storyImage: '緋色の金権覇者ハム.png', hp: 600, atk: 100, def: 40, spd: 1.0, skills: ['friend_ult', 'guard'] },
             // ランペイジ・イット: 冒険クエストで登場(話者アイコン: storyImage)。現時点では仲間にならない(recruitable:false)
-            rampage: { id: 'rampage', name: 'ランペイジ・イット', icon: '💪', iconImage: 'ランペイジイットアイコン.png', storyImage: 'ランペイジイット.png', recruitable: false, hp: 800, atk: 150, def: 60, spd: 0.9, skills: ['slash', 'guard'] },
+            rampage: { id: 'rampage', name: 'ランペイジ・イット', element: 'thunder', icon: '💪', iconImage: 'ランペイジイットアイコン.png', storyImage: 'ランペイジイット.png', recruitable: false, hp: 800, atk: 150, def: 60, spd: 0.9, skills: ['slash', 'guard'] },
+            // コントラ・バーン: 炎元素。現時点では仲間にならない
+            contraburn: { id: 'contraburn', name: 'コントラ・バーン', element: 'flame', icon: '🔥', iconImage: 'コントラバーンアイコン.png', storyImage: 'コントラバーン.png', recruitable: false, hp: 900, atk: 170, def: 70, spd: 0.85, skills: ['fire', 'guard'] },
             friend1: { id: 'friend1', name: '大魔道士(F)', icon: '🧙‍♀️', hp: 400, atk: 120, def: 40, spd: 0.9, skills: ['friend_ult', 'guard'] }
         };
 
@@ -3216,7 +3219,7 @@
                             { speaker: "青髪ツインテール", text: "「急いでいる。」" },
                             { speaker: "主人公", text: "「僕たちは、行方不明になった僕のお父さんの手掛かりを探すために始まりの遺跡を目指してるんだ」" },
                             { speaker: "青髪ツインテール", text: "「それだけではない。」" },
-                            { speaker: "青髪ツインテール", text: "「始まりの遺跡の最奥には、この世界を創り出し、そして増殖し続けるすべてのグリッジを根底から消去するための巨大な古代端末機械が眠っている。」" },
+                            { speaker: "青髪ツインテール", text: "「始まりの遺跡の最奥には、この世界を創り出し、そして増殖し続けるすべてのグリッジを根底から消去するための巨大な端末機械が眠っている。」" },
                             { speaker: "主人公", text: "「(始まりの遺跡の端末……それって、まさかお父さんが世界を直すために遺したものなのかも……！)」" },
                             { speaker: "青髪ツインテール", text: "「そうだ。」" },
                             { speaker: "青髪ツインテール", text: "「私と共にこい。」" },
@@ -4080,7 +4083,7 @@
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
             if (k.recruitedChars) state.recruitedChars = k.recruitedChars;
             // 緋色・ハムは現在は仲間にならないため、旧セーブに残った加入状態も解除する
-            state.recruitedChars = Array.isArray(state.recruitedChars) ? state.recruitedChars.filter(id => id !== 'sub3' && id !== 'rampage') : [];
+            state.recruitedChars = Array.isArray(state.recruitedChars) ? state.recruitedChars.filter(id => id !== 'sub3' && id !== 'rampage' && id !== 'contraburn') : [];
             state.formation.sub3 = false;
             if (state.plaza.assignedChar === 'sub3') state.plaza.assignedChar = null;
             if (state.selectedEquipChar === 'sub3') state.selectedEquipChar = 'player';
@@ -5454,7 +5457,7 @@
             const pStats = getPlayerTotalStats();
             battleState.party = [
                 {
-                    id: 'player', name: state.player.userName, icon: state.player.userIcon,
+                    id: 'player', name: state.player.userName, element: state.player.element, icon: state.player.userIcon,
                     hp: pStats.hp, maxHp: pStats.hp, atk: pStats.atk, def: pStats.def, spd: pStats.spd,
                     isGuard: false, ct: 0,
                     skills: [
@@ -6338,6 +6341,11 @@
             if (g3d.loadPromise) return g3d.loadPromise;
             if (!g3dIsPossible()) return Promise.resolve(false);
             const loader = new THREE.GLTFLoader();
+            if (typeof THREE.DRACOLoader !== 'undefined') {
+                const dracoLoader = new THREE.DRACOLoader();
+                dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/');
+                loader.setDRACOLoader(dracoLoader);
+            }
             const one = (url, key) => new Promise((resolve, reject) => {
                 loader.load(url, gltf => { g3dPrepareModel(gltf.scene); g3d.models[key] = gltf.scene; g3d.progress[key] = 1; if (g3d.onProgress) g3d.onProgress(); resolve(true); },
                     xhr => { if (xhr && xhr.lengthComputable) { g3d.progress[key] = xhr.loaded / xhr.total; if (g3d.onProgress) g3d.onProgress(); } },
@@ -7699,7 +7707,7 @@
                 }
                 return `
                 <div onclick="toggleFormationMember('${key}')" class="panel p-2 flex items-center cursor-pointer transition-all ${formationSelection[key] ? `border-${color}-500 bg-${color}-950/30` : 'border-slate-700 opacity-60'}">
-                    <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${formationSelection[key] ? `border-${color}-500` : 'border-slate-600'}">${charData.icon}</div>
+                    <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${formationSelection[key] ? `border-${color}-500` : 'border-slate-600'}">${charData.iconImage ? `<img src="${charData.iconImage}" alt="${charData.name}" class="w-full h-full object-contain">` : charData.icon}</div>
                     <div class="flex-1">
                         <div class="text-xs font-bold text-white">${charData.name}</div>
                     </div>
@@ -9459,7 +9467,7 @@
             const pStats = getPlayerTotalStats();
             battleState.party = [
                 { 
-                    id: 'player', name: state.player.userName, icon: state.player.userIcon,
+                    id: 'player', name: state.player.userName, element: state.player.element, icon: state.player.userIcon,
                     hp: pStats.hp, maxHp: pStats.hp, atk: pStats.atk, def: pStats.def, spd: pStats.spd,
                     isGuard: false, ct: 0, 
                     skills: [
