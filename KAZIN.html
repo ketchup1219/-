@@ -1115,7 +1115,7 @@
                     </div>
                 </div>
             </div>
-                        <div id="modal-tutorial" class="modal absolute inset-0 bg-black/90 z-[60] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div id="modal-tutorial" class="modal absolute inset-0 bg-black/90 z-[60] flex-col items-center justify-center p-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-5 border-amber-500/50 text-center relative overflow-hidden">
                     <div class="absolute -top-10 -right-10 text-9xl opacity-10">📖</div>
                     <div id="tutorial-icon" class="text-5xl mb-3">🧙‍♂️</div>
@@ -1126,6 +1126,46 @@
                         <button onclick="skipTutorial()" class="flex-1 panel py-2.5 rounded-xl font-bold text-xs text-slate-400 border-slate-600">スキップ</button>
                         <button id="tutorial-next-btn" onclick="nextTutorialStep()" class="flex-1 btn-gold py-2.5 rounded-xl font-black text-xs text-amber-900">つぎへ</button>
                     </div>
+                </div>
+            </div>
+
+            <div id="modal-tutorial-stage" class="modal absolute inset-0 bg-black/95 z-[75] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-rose-500/50 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-b from-rose-950/20 via-transparent to-black/30 pointer-events-none"></div>
+                    <div class="relative z-10 text-center">
+                        <div class="text-[9px] text-rose-300 font-black tracking-[0.3em] mb-2">PROLOGUE / TUTORIAL STAGE</div>
+                        <div id="tutorial-stage-scene" class="h-32 rounded-xl border border-white/10 bg-gradient-to-br from-slate-900 via-red-950/40 to-black mb-3 flex items-center justify-center text-6xl">💥</div>
+                        <div id="tutorial-stage-speaker" class="text-xs font-black text-amber-300 mb-2">ナレーション</div>
+                        <p id="tutorial-stage-text" class="min-h-[5rem] text-sm text-white leading-relaxed font-bold mb-4"></p>
+                        <div id="tutorial-stage-progress" class="text-[9px] text-slate-500 mb-3"></div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="skipTutorialStage()" class="flex-1 panel py-2.5 rounded-xl text-xs font-bold text-slate-400">スキップ</button>
+                            <button id="tutorial-stage-next" type="button" onclick="nextTutorialStageLine()" class="flex-1 btn-gold py-2.5 rounded-xl text-xs font-black text-amber-900">次のセリフ</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="modal-initial-profile" class="modal absolute inset-0 bg-black/95 z-[80] flex-col items-center justify-center p-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-5 border-cyan-500/50 text-center">
+                    <div class="text-4xl mb-2">🧙‍♂️</div>
+                    <h3 class="text-base font-black text-cyan-300 mb-1">冒険者登録</h3>
+                    <p class="text-[10px] text-slate-400 mb-4">名前とアイコンを決めて、冒険を始めよう。</p>
+                    <label class="block text-left text-[9px] font-bold text-slate-400 mb-1">名前</label>
+                    <input id="initial-profile-name" type="text" maxlength="10" class="w-full bg-black/60 border border-slate-600 text-white font-bold rounded p-2 text-sm text-center mb-3 outline-none" placeholder="ゆうしゃ">
+                    <label class="block text-left text-[9px] font-bold text-slate-400 mb-1">アイコン</label>
+                    <input id="initial-profile-icon" type="text" maxlength="2" class="w-full bg-black/60 border border-slate-600 text-white font-bold rounded p-2 text-2xl text-center mb-2 outline-none" placeholder="🧙‍♂️">
+                    <div class="flex justify-center gap-2 text-2xl mb-4"><button type="button" onclick="document.getElementById('initial-profile-icon').value='🧙‍♂️'">🧙‍♂️</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🥷'">🥷</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🦸‍♂️'">🦸‍♂️</button><button type="button" onclick="document.getElementById('initial-profile-icon').value='🐱'">🐱</button></div>
+                    <button type="button" onclick="confirmInitialProfile()" class="w-full btn-gold py-2.5 rounded-xl text-xs font-black text-amber-900">この内容で登録</button>
+                </div>
+            </div>
+
+            <div id="modal-trailer" class="modal absolute inset-0 bg-black z-[100] flex-col items-center justify-center p-3">
+                <div class="w-full max-w-lg text-center">
+                    <div class="text-[9px] text-amber-300 font-black tracking-[0.3em] mb-2">KAZIN OFFICIAL TRAILER</div>
+                    <video id="trailer-video" class="w-full max-h-[75vh] rounded-xl border border-amber-500/40 bg-black object-contain" src="トレーラー.mp4" controls playsinline></video>
+                    <p id="trailer-missing" class="hidden text-xs text-slate-400 mt-3">トレーラー.mp4はまだ配置されていません。ゲームを開始できます。</p>
+                    <button type="button" onclick="closeTrailerAndStart()" class="mt-4 panel px-6 py-2.5 rounded-xl text-xs font-black text-amber-200">ゲームを開始</button>
                 </div>
             </div>
 
@@ -1708,6 +1748,7 @@
             friends: [],
             post: [],
             tutorialDone: false,
+            tutorialGachaDone: false,
             stats: { questClears: 0, gachaPulls: 0, ssrCount: 0, enhanceCount: 0, casinoPlays: 0, protomaPlays: 0 },
             missions: {
                 daily: { date: '', progress: { questClears: 0, enhanceCount: 0 }, claimed: [] },
@@ -1803,9 +1844,9 @@
             { name: 'ケチャップの狐面', type: 'accessory', rarity: 5, iconFile: 'ケチャップの狐面.png' },
             { name: 'ケチャップのこころ', type: 'pillow', rarity: 5, iconFile: 'ケチャップのこころ.png' }
         ];
-        const KETCHUP_EQUIPMENT_RATE = 0.05;
+        const KETCHUP_EQUIPMENT_RATE = 0.005;
         KETCHUP_GACHA_ITEMS.forEach(item => {
-            const target = item.type === 'weapon' ? ALL_WEAPON_NAMES : item.type === 'head' ? ALL_HEAD_NAMES : item.type === 'bodyUp' ? ALL_BODY_UP_NAMES : item.type === 'bodyDown' ? ALL_BODY_DOWN_NAMES : item.type === 'sub' ? ALL_SHIELD_NAMES : null;
+            const target = item.type === 'weapon' ? ALL_WEAPON_NAMES : item.type === 'head' ? ALL_HEAD_NAMES : item.type === 'bodyUp' ? ALL_BODY_UP_NAMES : item.type === 'bodyDown' ? ALL_BODY_DOWN_NAMES : item.type === 'sub' ? ALL_SHIELD_NAMES : item.type === 'accessory' ? ALL_ACCESSORY_NAMES : item.type === 'pillow' ? ALL_PILLOW_NAMES : null;
             if (target) target.add(item.name);
         });
 
@@ -1903,6 +1944,9 @@
         function normalizeEquipmentItem(raw, index, usedIds) {
             if (!raw || !EQUIPMENT_TYPES.includes(raw.type)) return null;
             const item = { ...raw };
+            // 限定装備は名前をキーに正規定義の画像を優先し、旧セーブの誤った画像指定も自動修正する。
+            const ketchupDefinition = KETCHUP_GACHA_ITEMS.find(entry => entry.name === item.name && entry.type === item.type);
+            if (ketchupDefinition) item.iconFile = ketchupDefinition.iconFile;
             let id = item.id;
             const idKey = id === undefined || id === null || id === '' ? '' : String(id);
             if (!idKey || usedIds.has(idKey)) id = createEquipmentId(index);
@@ -4078,6 +4122,7 @@
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             if (k.gachaDailyFreeDate !== undefined) state.gachaDailyFreeDate = k.gachaDailyFreeDate || '';
+            if (k.tutorialGachaDone !== undefined) state.tutorialGachaDone = !!k.tutorialGachaDone;
             if (k.loginBonus && typeof k.loginBonus === 'object') state.loginBonus = { ...state.loginBonus, ...k.loginBonus };
             if (k.elementProgress) state.elementProgress = { ...state.elementProgress, ...k.elementProgress };
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
@@ -4139,6 +4184,7 @@
                 selectedEquipChar: state.selectedEquipChar,
                 inventory: inventory,
                 tutorialDone: state.tutorialDone,
+                tutorialGachaDone: state.tutorialGachaDone,
                 stats: state.stats,
                 titles: state.titles,
                 achievementVersion: 2,
@@ -4786,15 +4832,27 @@
             }
         }
 
+        const TUTORIAL_STAGE_LINES = [
+            { speaker: 'ナレーション', text: '崩れ落ちる瓦礫と、鳴り響く警報音。赤黒く歪んだ空の下、最終決戦の戦場は絶望と混乱に包まれていた。', scene: '💥' },
+            { speaker: 'バーン？', text: '「クソ！ 止められなかったか！ 奴らの進軍が速すぎる……！」', scene: '🔥' },
+            { speaker: '？？？', text: '「おい！ 何ぼーっとしてんだ！」', scene: '⚠️' },
+            { speaker: '兵士？', text: '「バーン様、第二防衛ラインが突破されました！ このままでは本陣まで敵が向かってきます！」', scene: '🛡️' },
+            { speaker: 'バーン', text: '「わかった、すぐに向かう！ お前たちは防衛線の立て直しと民の安全を急げ！」', scene: '⚔️' },
+            { speaker: 'ナレーション', text: 'その瞬間、黒雲を切り裂き巨大な影が急降下してきた。主人公のすぐ横に、異形の化け物が着地する。', scene: '👹' },
+            { speaker: '？？？', text: '「見つけたぞ……！ 今、ここでくたばれ！！」', scene: '👾' },
+            { speaker: 'ナレーション', text: '主人公は武器を強く握りしめ、構えをとった。さあ、最初の戦いだ！', scene: '⚔️' }
+        ];
         const TUTORIAL_STEPS = [
-            { icon: '🧙‍♂️', title: 'ようこそ、冒険者よ！', text: 'ここはKAZINの世界。あなたは選ばれし勇者として、数々のクエストに挑むことになる。' },
-            { icon: '<img src="スタミナ.png" alt="スタミナ" class="w-12 h-12 object-contain mx-auto">', title: 'スタミナについて', text: '画面上部のスタミナはクエストに出撃する際に消費される。時間が経つと自動で回復するので、なくなったら少し休もう。' },
-            { icon: '⚔️', title: '装備を整えよう', text: '下のメニューの「工房」から武器や防具を装備・強化できる。ステータスをしっかり底上げしよう。' },
-            { icon: '🗺️', title: 'クエストに挑戦', text: '「クエスト」からステージを選んで戦闘に出撃しよう。編成からパーティメンバーも選べるぞ。' },
-            { icon: '💎', title: 'ガチャで武具を集めよう', text: '「宝箱」では新しい武器や防具、こころを入手できる。運が良ければ虹色に輝くSSRも出現！' },
-            { icon: '🎉', title: '準備完了！', text: 'さあ、冒険を始めよう！ 困ったときは設定やメニューの各アイコンをチェックしてね。' }
+            { icon: '<img src="スタミナ.png" alt="スタミナ" class="w-12 h-12 object-contain mx-auto">', title: 'スタミナ', text: 'クエストに出撃するとスタミナを消費します。時間経過や回復アイテムで回復できます。' },
+            { icon: '🪙', title: 'ゲーム通貨', text: '草コインは強化や交換に使います。クエスト、ミッション、ログインボーナスなどで入手できます。' },
+            { icon: '💠', title: '草核と草ジュエル', text: '草核は通常ガチャ、草ジュエルは期間限定ガチャに使います。クエスト報酬やイベントで集めましょう。' },
+            { icon: '⚔️', title: '戦闘の操作', text: '通常攻撃はチャージ後に攻撃ボタン、スキルはスキルアイコンをタップして発動します。敵の攻撃前にはガードも有効です。' },
+            { icon: '🎁', title: 'チュートリアル無料ガチャ', text: 'チュートリアル限定の無料1連ガチャをプレゼントします。宝箱から出た装備は工房で確認できます。' },
+            { icon: '🎉', title: '準備完了！', text: '名前とアイコン、一人称を決めたら冒険者登録完了です。タイトル画面からいつでも冒険を始められます。' }
         ];
         let tutorialStepIdx = 0;
+        let tutorialStageIdx = 0;
+        let tutorialGuideComplete = false;
 
         let firstPersonChangeMode = 'initial';
         let pendingOriginalFirstPersonPrompt = false;   // 通常+オリジナルを同時に入手したとき、通常の質問のあとにオリジナルを聞く
@@ -4888,7 +4946,7 @@
             saveGame();
             closeModal('modal-first-person');
             updateFirstPersonSettings();
-            if (firstPersonChangeMode === 'initial' && !state.tutorialDone) setTimeout(startTutorial, 250);
+            if (firstPersonChangeMode === 'initial' && tutorialGuideComplete) setTimeout(completeFirstTutorial, 250);
             else showToast(`一人称を「${fpDisplay()}」に変更しました`);
             firstPersonPendingNext();
         }
@@ -4911,9 +4969,62 @@
         }
 
         function startTutorial() {
-            tutorialStepIdx = 0;
-            renderTutorialStep();
-            openModal('modal-tutorial');
+            tutorialStageIdx = 0;
+            renderTutorialStageLine();
+            openModal('modal-tutorial-stage');
+        }
+
+        function renderTutorialStageLine() {
+            const line = TUTORIAL_STAGE_LINES[tutorialStageIdx];
+            if (!line) return;
+            document.getElementById('tutorial-stage-scene').innerText = line.scene || '⚔️';
+            document.getElementById('tutorial-stage-speaker').innerText = line.speaker;
+            document.getElementById('tutorial-stage-text').innerText = line.text;
+            document.getElementById('tutorial-stage-progress').innerText = `${tutorialStageIdx + 1} / ${TUTORIAL_STAGE_LINES.length}`;
+            document.getElementById('tutorial-stage-next').innerText = tutorialStageIdx === TUTORIAL_STAGE_LINES.length - 1 ? '戦闘開始' : '次のセリフ';
+        }
+
+        function nextTutorialStageLine() {
+            playSound('tap');
+            if (tutorialStageIdx < TUTORIAL_STAGE_LINES.length - 1) {
+                tutorialStageIdx++;
+                renderTutorialStageLine();
+            } else {
+                startTutorialBattle();
+            }
+        }
+
+        function skipTutorialStage() {
+            playSound('tap');
+            startTutorialBattle();
+        }
+
+        function startTutorialBattle() {
+            closeModal('modal-tutorial-stage');
+            if (battleState.skillCastTimer) clearTimeout(battleState.skillCastTimer);
+            const stats = getPlayerTotalStats();
+            battleState.party = [{
+                id: 'player', name: state.player.userName || '主人公', element: state.player.element, icon: state.player.userIcon,
+                hp: stats.hp, maxHp: stats.hp, atk: stats.atk, def: stats.def, spd: stats.spd,
+                isGuard: false, ct: 0,
+                skills: [{ ...SKILL_DB.slash, currentCt: 0 }, { ...SKILL_DB.fire, currentCt: 0 }, { ...SKILL_DB.guard, currentCt: 0 }]
+            }];
+            battleState.enemy = { name: 'グリッジ', icon: '👹', hp: 180, maxHp: 180, atk: 12, spd: 0.9, ct: 0, isCharging: false };
+            battleState.stageName = 'チュートリアルステージ';
+            battleState.rewardMult = 0;
+            battleState.isBattling = true;
+            battleState.isStoryBattle = false;
+            battleState.isTutorialBattle = true;
+            battleState.lastResult = null;
+            document.getElementById('battle-stage-name').innerText = 'チュートリアルステージ';
+            document.getElementById('enemy-name').innerText = battleState.enemy.name;
+            document.getElementById('enemy-sprite').innerText = battleState.enemy.icon;
+            document.getElementById('battle-log').classList.remove('show');
+            startBattleBgm();
+            switchLayer('view-battle');
+            buildBattleUI();
+            battleState.lastTime = performance.now();
+            battleState.animationFrameId = requestAnimationFrame(battleLoop);
         }
 
         function renderTutorialStep() {
@@ -4921,13 +5032,17 @@
             document.getElementById('tutorial-icon').innerHTML = step.icon;
             document.getElementById('tutorial-title').innerText = step.title;
             document.getElementById('tutorial-text').innerText = step.text;
-            document.getElementById('tutorial-next-btn').innerText = (tutorialStepIdx === TUTORIAL_STEPS.length - 1) ? 'はじめる！' : 'つぎへ';
+            document.getElementById('tutorial-next-btn').innerText = tutorialStepIdx === 4 && !state.tutorialGachaDone ? '無料1連を引く' : ((tutorialStepIdx === TUTORIAL_STEPS.length - 1) ? 'はじめる！' : 'つぎへ');
             const dots = document.getElementById('tutorial-dots');
             dots.innerHTML = TUTORIAL_STEPS.map((_, i) => `<span class="w-1.5 h-1.5 rounded-full ${i === tutorialStepIdx ? 'bg-amber-400' : 'bg-slate-600'}"></span>`).join('');
         }
 
         function nextTutorialStep() {
             playSound('tap');
+            if (tutorialStepIdx === 4 && !state.tutorialGachaDone) {
+                claimTutorialGacha();
+                return;
+            }
             if (tutorialStepIdx < TUTORIAL_STEPS.length - 1) {
                 tutorialStepIdx++;
                 renderTutorialStep();
@@ -4941,10 +5056,69 @@
             finishTutorial();
         }
 
+        function claimTutorialGacha() {
+            if (state.tutorialGachaDone) return;
+            const names = Array.from(ALL_WEAPON_NAMES).filter(name => !KETCHUP_GACHA_ITEMS.some(item => item.name === name));
+            const name = names[Math.floor(Math.random() * names.length)] || '冒険者のナイフ';
+            const usedIds = new Set(inventory.map(item => String(item.id)));
+            const item = normalizeEquipmentItem({
+                id: null, name, type: 'weapon', rarity: 1, level: 1, maxLevel: 30,
+                hp: 0, def: 0, atk: 8, enhanceCount: 0, iconFile: `${name}.png`
+            }, 'tutorial-gacha', usedIds);
+            if (item) inventory.push(item);
+            state.tutorialGachaDone = true;
+            saveGame();
+            showToast(`チュートリアル無料ガチャ結果：${name}`);
+            tutorialStepIdx = 5;
+            setTimeout(renderTutorialStep, 700);
+        }
+
         function finishTutorial() {
             closeModal('modal-tutorial');
+            tutorialGuideComplete = true;
+            setTimeout(openInitialProfileSetup, 250);
+        }
+
+        function openInitialProfileSetup() {
+            document.getElementById('initial-profile-name').value = state.player.userName || '';
+            document.getElementById('initial-profile-icon').value = state.player.userIcon || '🧙‍♂️';
+            openModal('modal-initial-profile');
+        }
+
+        function confirmInitialProfile() {
+            const name = document.getElementById('initial-profile-name').value.trim().replace(/[<>&"'`\\]/g, '').slice(0, 10);
+            const icon = document.getElementById('initial-profile-icon').value.trim().slice(0, 2);
+            if (!name) return showToast('名前を入力してください', true);
+            state.player.userName = name;
+            state.player.userIcon = icon || '🧙‍♂️';
+            closeModal('modal-initial-profile');
+            updateFirstPersonSettings();
+            setTimeout(() => openFirstPersonChoice('initial'), 250);
+        }
+
+        function completeFirstTutorial() {
             state.tutorialDone = true;
+            tutorialGuideComplete = false;
             saveGame();
+            updateResources();
+            setTimeout(showTrailer, 300);
+        }
+
+        function showTrailer() {
+            const video = document.getElementById('trailer-video');
+            const missing = document.getElementById('trailer-missing');
+            if (!video) return;
+            missing.classList.add('hidden');
+            video.currentTime = 0;
+            video.onerror = () => missing.classList.remove('hidden');
+            openModal('modal-trailer');
+            video.play().catch(() => {});
+        }
+
+        function closeTrailerAndStart() {
+            const video = document.getElementById('trailer-video');
+            if (video) { video.pause(); video.currentTime = 0; }
+            closeModal('modal-trailer');
         }
 
         // ==== スタミナ回復(草コイン消費) ====
@@ -5056,9 +5230,7 @@
                     document.getElementById('home-player-name').innerText = state.player.userName;
                     applyPlayerIconToElement(document.getElementById('home-player-icon'), 'w-32 h-32');
                     gameStarting = false;
-                    if (!state.player.firstPerson) {
-                        setTimeout(openFirstPersonChoice, 350);
-                    } else if (!state.tutorialDone) {
+                    if (!state.tutorialDone) {
                         setTimeout(startTutorial, 500);
                     }
                 }, minimumWait);
@@ -5193,12 +5365,14 @@
                 '少女': 'カグヤ.png',
                 'ミニ・ハム': 'ミニハム.png',
                 '緋色・ハム': '緋色金権覇者ハム.png',
-                'ランペイジ・イット': 'ランペイジイット.png'
+                'ランペイジ・イット': 'ランペイジイット.png',
+                'コントラ・バーン': 'コントラバーン.png'
             };
             const namedImage = {
                 'ミニ・ハム': 'ミニハム.png',
                 '緋色・ハム': '緋色金権覇者ハム.png',
-                'ランペイジ・イット': 'ランペイジイット.png'
+                'ランペイジ・イット': 'ランペイジイット.png',
+                'コントラ・バーン': 'コントラバーン.png'
             }[speaker] || `${speaker}.png`;
             return { type: 'image', src: namedImage, fallback: legacyFallbacks[speaker] || null, fallbackText: '👤' };
         }
@@ -5481,9 +5655,9 @@
                 '6-6': ['sub1', 'sub2'],
                 '7-1': ['sub1', 'sub2'],
                 '7-3': ['sub1', 'sub2'],
-                '7-4': ['sub1', 'sub2'],
-                '7-5': ['sub1', 'sub2'],
-                '7-6': ['sub1', 'sub2']
+                '7-4': ['sub1', 'sub2', 'contraburn'],
+                '7-5': ['sub1', 'sub2', 'contraburn'],
+                '7-6': ['sub1', 'sub2', 'contraburn']
             }[storySceneId] || [];
             fixedPartyMembers.forEach(charId => battleState.party.push(createCharData(charId)));
             battleState.enemy = { ...enemyDef, hp: enemyDef.hp * 9, maxHp: enemyDef.hp * 9, atk: enemyDef.atk * 9, ct: 0, isCharging: false };
@@ -5546,8 +5720,14 @@
             }).filter(Boolean);
         }
 
-        function getCharTotalStats(charId) {
+        function isKetchupBattleStage(stageName) {
+            const name = String(stageName || '');
+            return name.includes('LIMITED: ケチャップイベント') || name.includes('LIMITED: ケチャップふぇす') || name.includes('LIMITED: ケチャップフェス');
+        }
+
+        function getCharTotalStats(charId, options = {}) {
             const equip = state.charEquip[charId];
+            const ketchupBattle = !!options.ketchupBattle;
             let hp, atk, def, spd;
             if (charId === 'player') {
                 hp = 200; atk = 50; def = 30; spd = 1.0;
@@ -5562,8 +5742,13 @@
                         const item = getInventoryItemById(id);
                         if (item && item.type === type) {
                             const stats = refreshEquipmentStats(item);
-                            if (item.type === 'weapon') atk += stats.atk || 0;
-                            else { hp += stats.hp || 0; def += stats.def || 0; }
+                            const isKetchupEquipment = ketchupBattle && KETCHUP_GACHA_ITEMS.some(entry => entry.name === item.name && entry.type === item.type);
+                            if (item.type === 'weapon') atk += (stats.atk || 0) * (isKetchupEquipment ? 1.2 : 1);
+                            else {
+                                const ketchupMultiplier = isKetchupEquipment ? 1.2 : 1;
+                                hp += (stats.hp || 0) * ketchupMultiplier;
+                                def += (stats.def || 0) * ketchupMultiplier;
+                            }
                         }
                     }
                 });
@@ -5584,8 +5769,8 @@
             return { hp, atk, def, spd };
         }
 
-        function getPlayerTotalStats() {
-            return getCharTotalStats('player');
+        function getPlayerTotalStats(options = {}) {
+            return getCharTotalStats('player', options);
         }
 
         function checkTitleUnlocks() {
@@ -8075,7 +8260,7 @@
 
         // ---- プレイヤー情報 ----
         function mpMyMember() {
-            const s = getPlayerTotalStats();
+            const s = getPlayerTotalStats({ ketchupBattle: isKetchupBattleStage(state.questPrep?.stageName) });
             return {
                 name: mpClean(state.player.userName, 12) || '主人公',
                 icon: mpClean(state.player.userIcon || '🧙‍♂️', 8) || '🧙',
@@ -9464,7 +9649,8 @@
             battleState.skillCastTimer = null;
             battleState.skillInProgress = false;
             battleState.multiRole = null;
-            const pStats = getPlayerTotalStats();
+            const isKetchupFest = isKetchupBattleStage(state.questPrep.stageName);
+            const pStats = getPlayerTotalStats({ ketchupBattle: isKetchupFest });
             battleState.party = [
                 { 
                     id: 'player', name: state.player.userName, element: state.player.element, icon: state.player.userIcon,
@@ -9478,9 +9664,9 @@
                 }
             ];
 
-            if(partySetupSelection.sub1) battleState.party.push(createCharData('sub1'));
-            if(partySetupSelection.sub2) battleState.party.push(createCharData('sub2'));
-            if(partySetupSelection.sub3) battleState.party.push(createCharData('sub3'));
+            if(partySetupSelection.sub1) battleState.party.push(createCharData('sub1', { ketchupBattle: isKetchupFest }));
+            if(partySetupSelection.sub2) battleState.party.push(createCharData('sub2', { ketchupBattle: isKetchupFest }));
+            if(partySetupSelection.sub3) battleState.party.push(createCharData('sub3', { ketchupBattle: isKetchupFest }));
 
             if (helperSelection.type === 'friend' && helperSelection.friendId) {
                 const f = state.friends.find(x => x.id === helperSelection.friendId);
@@ -9506,7 +9692,6 @@
             }
 
             let isBoss = state.questPrep.stageName.includes('BOSS');
-            const isKetchupFest = state.questPrep.stageName.includes('LIMITED: ケチャップイベント') || state.questPrep.stageName.includes('LIMITED: ケチャップふぇす') || state.questPrep.stageName.includes('LIMITED: ケチャップフェス');
             battleState.enemy = {
                 name: isKetchupFest ? 'ケチャップ' : (isBoss ? 'ドラゴン' : 'モンスター'),
                 icon: isBoss ? '🐉' : (Math.random()>0.5?'👹':'👾'),
@@ -9541,9 +9726,9 @@
             battleState.animationFrameId = requestAnimationFrame(battleLoop);
         }
 
-        function createCharData(dbId) {
+        function createCharData(dbId, options = {}) {
             const base = CHAR_DB[dbId];
-            const stats = getCharTotalStats(dbId);
+            const stats = getCharTotalStats(dbId, options);
             return {
                 id: dbId, name: base.name, icon: base.icon, iconImage: base.adventureImage || base.iconImage,
                 hp: stats.hp, maxHp: stats.hp, atk: stats.atk, def: stats.def, spd: base.spd,
@@ -9885,6 +10070,18 @@
             playClearSound();
             playSound('win');
 
+            if (battleState.isTutorialBattle) {
+                battleState.isTutorialBattle = false;
+                battleState.lastResult = 'tutorial-win';
+                setTimeout(() => {
+                    switchLayer('view-main');
+                    tutorialStepIdx = 0;
+                    renderTutorialStep();
+                    openModal('modal-tutorial');
+                }, 900);
+                return;
+            }
+
             if (battleState.isStoryBattle) {
                 // ストーリー中の戦闘に勝った場合はリザルト画面を挟まず、そのまま物語を続ける
                 // (話・章がここで終わりなら advanceStory 側で自動的にリザルト画面が出る)
@@ -9964,6 +10161,13 @@
             cancelAnimationFrame(battleState.animationFrameId);
             stopBattleBgm();
             playSound('error');
+
+            if (battleState.isTutorialBattle) {
+                battleState.isTutorialBattle = false;
+                showToast('もう一度チュートリアル戦闘に挑戦しよう', true);
+                setTimeout(startTutorialBattle, 700);
+                return;
+            }
 
             if (battleState.isStoryBattle) {
                 battleState.lastResult = 'lose';
