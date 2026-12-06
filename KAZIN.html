@@ -4875,6 +4875,7 @@
         let tutorialStepIdx = 0;
         let tutorialStageIdx = 0;
         let tutorialGuideComplete = false;
+        let tutorialAfterBattleNarration = false;
 
         let firstPersonChangeMode = 'initial';
         let pendingOriginalFirstPersonPrompt = false;   // 通常+オリジナルを同時に入手したとき、通常の質問のあとにオリジナルを聞く
@@ -5007,6 +5008,14 @@
 
         function nextTutorialStageLine() {
             playSound('tap');
+            if (tutorialAfterBattleNarration) {
+                tutorialAfterBattleNarration = false;
+                closeModal('modal-tutorial-stage');
+                tutorialStepIdx = 0;
+                renderTutorialStep();
+                openModal('modal-tutorial');
+                return;
+            }
             if (tutorialStageIdx < TUTORIAL_STAGE_LINES.length - 1) {
                 tutorialStageIdx++;
                 renderTutorialStageLine();
@@ -5017,7 +5026,25 @@
 
         function skipTutorialStage() {
             playSound('tap');
+            if (tutorialAfterBattleNarration) {
+                tutorialAfterBattleNarration = false;
+                closeModal('modal-tutorial-stage');
+                tutorialStepIdx = 0;
+                renderTutorialStep();
+                openModal('modal-tutorial');
+                return;
+            }
             startTutorialBattle();
+        }
+
+        function showTutorialAfterBattleNarration() {
+            tutorialAfterBattleNarration = true;
+            document.getElementById('tutorial-story-scene').innerText = '🌅';
+            document.getElementById('tutorial-story-speaker').innerText = 'ナレーション';
+            document.getElementById('tutorial-story-text').innerText = 'これはまだ先のお話。';
+            document.getElementById('tutorial-story-progress').innerText = 'PROLOGUE COMPLETE';
+            document.getElementById('tutorial-stage-next').innerText = 'つぎへ';
+            document.getElementById('modal-tutorial-stage').classList.add('active');
         }
 
         function startTutorialBattle() {
@@ -10146,9 +10173,7 @@
                 battleState.lastResult = 'tutorial-win';
                 setTimeout(() => {
                     switchLayer('view-main');
-                    tutorialStepIdx = 0;
-                    renderTutorialStep();
-                    openModal('modal-tutorial');
+                    showTutorialAfterBattleNarration();
                 }, 900);
                 return;
             }
