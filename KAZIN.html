@@ -567,7 +567,8 @@
             50% { box-shadow: 0 0 20px var(--gem-color, #fff), 0 4px 12px rgba(0,0,0,0.55); }
         }
         .skill-gem-inner { position: absolute; inset: 0; transform: rotate(-45deg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .skill-gem-icon { font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7)); }
+        .skill-gem-icon-img { width: 26px; height: 26px; object-fit: contain; display: block; }
+ .skill-gem-icon { font-size: 20px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.7)); }
         .skill-gem-name { font-size: 7px; font-weight: 900; color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.9); line-height: 1.15; max-width: 50px; text-align: center; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
  .skill-gem-lv { font-size: 7px; font-weight: 900; color: #fde68a; line-height: 1; margin-top: 2px; }
  .skill-gem-charge { font-size: 6.5px; font-weight: 900; color: #bae6fd; line-height: 1; margin-top: 2px; text-shadow: 0 1px 1px rgba(0,0,0,0.9); }
@@ -5320,6 +5321,7 @@
             battleState.lastResult = null;
             document.getElementById('battle-stage-name').innerText = 'チュートリアルステージ';
             setBattleEnemyName(battleState.enemy);
+            setBattleBackground(null);
             document.getElementById('enemy-sprite').innerText = battleState.enemy.icon;
             document.getElementById('battle-log').classList.remove('show');
             startBattleBgm();
@@ -5955,6 +5957,22 @@
             return true;
         }
 
+        const KETCHUP_BATTLE_BG = 'ケチャップ戦.png';
+        function setBattleBackground(file) {
+            const arena = document.querySelector('#view-battle .battle-arena-bg');
+            if (!arena) return;
+            if (file) {
+                arena.style.backgroundImage = `url("${file}"), radial-gradient(ellipse at 50% 28%, rgba(99,102,241,0.20), transparent 62%)`;
+                arena.style.backgroundSize = 'cover';
+                arena.style.backgroundPosition = 'center';
+                arena.style.backgroundRepeat = 'no-repeat';
+            } else {
+                arena.style.backgroundImage = '';
+                arena.style.backgroundSize = '';
+                arena.style.backgroundPosition = '';
+                arena.style.backgroundRepeat = '';
+            }
+        }
         function setBattleEnemyName(enemy) {
             const nameEl = document.getElementById('enemy-name');
             if (!nameEl) return;
@@ -6020,6 +6038,7 @@
 
             document.getElementById('battle-stage-name').innerText = 'ストーリーバトル';
             setBattleEnemyName(battleState.enemy);
+            setBattleBackground(null);
             const storyEnemySprite = document.getElementById('enemy-sprite');
             storyEnemySprite.innerHTML = '';
             const storyEnemyImage = document.createElement('img');
@@ -9232,6 +9251,7 @@
             b.stageName = cfg.stage; b.rewardMult = Number(cfg.mult) || 1;
             b.isBattling = true; b.lastResult = null; b.isStoryBattle = false;
 
+setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             document.getElementById('battle-stage-name').innerText = b.stageName;
             setBattleEnemyName(b.enemy);
             document.getElementById('enemy-sprite').innerHTML = b.enemy.iconImage
@@ -10243,6 +10263,7 @@
 
             document.getElementById('battle-stage-name').innerText = battleState.stageName;
             setBattleEnemyName(battleState.enemy);
+            setBattleBackground(isKetchupFest ? KETCHUP_BATTLE_BG : null);
             document.getElementById('enemy-sprite').innerHTML = battleState.enemy.iconImage
                 ? `<img src="${battleState.enemy.iconImage}" alt="${battleState.enemy.name}" class="w-56 h-56 object-contain" onerror="this.replaceWith(document.createTextNode('${battleState.enemy.icon}'))">`
                 : battleState.enemy.icon;
@@ -10306,7 +10327,7 @@
                 btn.innerHTML = `
                     <div id="skill-gauge-${cIdx}-${sIdx}" class="skill-gauge-overlay"></div>
                     <div class="skill-gem-inner">
-                        <span class="skill-gem-icon">${skill.icon}</span>
+                        ${getSkillIconHtml(skill)}
                         <span class="skill-gem-name">${battleSafeText(skill.name)}</span>
                         ${skill.level ? `<span class="skill-gem-lv">Lv${skill.level}</span>` : ''}
                         <span id="skill-charge-${cIdx}-${sIdx}" class="skill-gem-charge">0.0 / ${Number(skill.maxCt).toFixed(1)}秒</span>
@@ -10499,6 +10520,14 @@
             applyDamageToEnemy(dmg, false);
         }
 
+        function getSkillIconHtml(skill) {
+            const elem = skill && skill.category === 'element' ? ELEMENTS[skill.element] : null;
+            if (elem && elem.img) {
+                return `<span class="skill-gem-icon"><img src="${elem.img}" alt="${elem.name}" class="skill-gem-icon-img" onerror="this.replaceWith(document.createTextNode('${elem.icon}'))"></span>`;
+            }
+            return `<span class="skill-gem-icon">${skill.icon}</span>`;
+        }
+
         function playElementSkillEffect(skill) {
             if (!skill || !skill.element) return;
             const enemy = document.getElementById('enemy-sprite');
@@ -10512,7 +10541,17 @@
 
             const glyph = document.createElement('span');
             glyph.className = 'element-skill-glyph';
-            glyph.textContent = skill.icon || '✨';
+            const glyphElem = ELEMENTS[skill.element];
+            if (glyphElem && glyphElem.img) {
+                const glyphImg = document.createElement('img');
+                glyphImg.src = glyphElem.img;
+                glyphImg.alt = glyphElem.name;
+                glyphImg.style.cssText = 'width:1em;height:1em;object-fit:contain;';
+                glyphImg.onerror = () => glyphImg.replaceWith(document.createTextNode(skill.icon || glyphElem.icon || '✨'));
+                glyph.appendChild(glyphImg);
+            } else {
+                glyph.textContent = skill.icon || '✨';
+            }
             effect.appendChild(glyph);
             for (let i = 0; i < 12; i++) {
                 const particle = document.createElement('span');
