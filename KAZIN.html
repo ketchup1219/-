@@ -616,21 +616,28 @@
         @keyframes contactSecretIn { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
         .contact-secret-card { width: min(86vw, 330px); padding: 1.4rem 1rem; border: 1px solid rgba(250,204,21,0.55); background: rgba(9,9,11,0.9); box-shadow: 0 0 35px rgba(245,158,11,0.2), inset 0 0 22px rgba(245,158,11,0.08); }
         .contact-secret-card h2 { color: #fde68a; font: 900 1.1rem/1.3 'Orbitron', monospace; letter-spacing: 0.12em; }
-        .skill-tree-map { position: relative; width: 100%; max-width: 360px; height: 360px; margin: 0 auto; padding: 8px; border: 1px solid rgba(217,70,239,.25); border-radius: 18px; background: radial-gradient(circle at center, rgba(88,28,135,.25), rgba(2,6,23,.92) 70%); overflow: hidden; }
-        .skill-tree-grid { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); width: 100%; height: 100%; gap: 4px; }
-        .skill-tree-lines { position: absolute; inset: 8px; z-index: 1; pointer-events: none; }
-        .skill-tree-line { position: absolute; background: rgba(100,116,139,.35); box-shadow: 0 0 4px rgba(100,116,139,.2); }
-        .skill-tree-line.is-active { background: #f0abfc; box-shadow: 0 0 8px rgba(232,121,249,.85); }
-        .skill-tree-node { min-width: 0; min-height: 0; margin: 3px; padding: 3px; border: 1px solid rgba(100,116,139,.35); border-radius: 10px; background: rgba(15,23,42,.9); color: #64748b; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: .2s; overflow: hidden; }
-        .skill-tree-node-label { font-size: 8px; line-height: 1.15; font-weight: 900; word-break: break-word; }
-        .skill-tree-node-cost { margin-top: 3px; font-size: 7px; color: #64748b; font-weight: 800; }
-        .skill-tree-node.is-unlocked { border-color: #e879f9; background: linear-gradient(145deg, rgba(126,34,206,.9), rgba(30,41,59,.95)); color: #fff; box-shadow: 0 0 12px rgba(217,70,239,.5); }
+        .skill-tree-viewport { position: relative; width: 100%; height: 68vh; min-height: 360px; max-height: 680px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; border: 1px solid rgba(217,70,239,.25); border-radius: 24px; background: #020617; }
+        .skill-tree-viewport:active { cursor: grabbing; }
+        .skill-tree-map { position: absolute; left: 0; top: 0; width: 640px; height: 640px; transform-origin: 0 0; will-change: transform; border: 1px solid rgba(217,70,239,.25); border-radius: 24px; background: radial-gradient(circle at center, rgba(88,28,135,.3), rgba(2,6,23,.95) 72%); overflow: hidden; container-type: inline-size; }
+        .skill-tree-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .skill-tree-ring { fill: none; stroke: rgba(217,70,239,.22); stroke-width: .35; stroke-dasharray: 1.4 1.4; }
+        .skill-tree-line { stroke: rgba(100,116,139,.5); stroke-width: .9; stroke-linecap: round; }
+        .skill-tree-line.is-active { stroke: #f0abfc; stroke-width: 1.1; filter: drop-shadow(0 0 1.2px rgba(232,121,249,.95)); }
+        .skill-tree-node { position: absolute; z-index: 2; width: 8.5%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); margin: 0; padding: 1px; border: 2px solid rgba(100,116,139,.45); border-radius: 50%; background: rgba(15,23,42,.92); color: #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: border-color .2s, background .2s; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+        .skill-tree-node-label { font-size: 9px; font-size: clamp(8px, 2.3cqw, 13px); line-height: 1.12; font-weight: 900; word-break: break-word; }
+        .skill-tree-node-cost { margin-top: 2px; font-size: 8px; font-size: clamp(7px, 1.9cqw, 10px); color: #94a3b8; font-weight: 800; }
+        .skill-tree-node.is-unlocked { border-color: #e879f9; background: linear-gradient(145deg, rgba(126,34,206,.92), rgba(30,41,59,.95)); color: #fff; box-shadow: 0 0 14px rgba(217,70,239,.55); }
         .skill-tree-node.is-unlocked .skill-tree-node-cost { color: #f5d0fe; }
-        .skill-tree-node.is-available { border-color: #67e8f9; color: #cffafe; cursor: pointer; box-shadow: 0 0 8px rgba(34,211,238,.3); }
-        .skill-tree-node.is-available:hover, .skill-tree-node.is-available:active { transform: scale(1.06); background: rgba(8,145,178,.45); }
-        .skill-tree-node.is-locked { opacity: .58; cursor: not-allowed; }
-        .skill-tree-node.core { border-color: #fbbf24; background: radial-gradient(circle, rgba(245,158,11,.85), rgba(120,53,15,.9)); color: #fff; box-shadow: 0 0 18px rgba(245,158,11,.7); }
+        .skill-tree-node.is-available { border-color: #67e8f9; color: #cffafe; cursor: pointer; box-shadow: 0 0 10px rgba(34,211,238,.4); }
+        @keyframes skillNodeBlink { 0%, 100% { box-shadow: 0 0 4px 1px rgba(253,224,71,.45); } 50% { box-shadow: 0 0 12px 4px rgba(253,224,71,.95), 0 0 24px 8px rgba(245,158,11,.55); } }
+        .skill-tree-node.is-touched, .skill-tree-node:active { border-color: #fde047; animation: skillNodeBlink .7s infinite ease-in-out; }
+        .skill-tree-node.is-locked { opacity: .6; cursor: not-allowed; }
+        .skill-tree-node.core { width: 15%; border-color: #fbbf24; background: radial-gradient(circle, rgba(245,158,11,.85), rgba(120,53,15,.92)); color: #fff; box-shadow: 0 0 20px rgba(245,158,11,.7); }
         .skill-tree-node.core .skill-tree-node-cost { color: #fef3c7; }
+            /* 画像の長押し保存・ドラッグ保存を防ぐ（録画・録音そのものは防げません） */
+        img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+        #capture-guard { position: fixed; inset: 0; z-index: 2147483647; background: #000; display: none; pointer-events: none; }
+        #capture-guard.on { display: block; }
     </style>
 </head>
 <body>
@@ -765,7 +772,7 @@
                         <div onclick="openModal('modal-friend')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-pink-400 relative"><span id="friend-badge" style="display:none" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[8px] font-black rounded-full min-w-[16px] h-4 px-1 items-center justify-center z-10">0</span><img src="フレンドボタン.png" alt="フレンド" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-pink-200">フレンド</span></div>
                         <div onclick="openModal('modal-code')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-blue-400"><img src="コードボタン.png" alt="コード" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-blue-200">コード</span></div>
                         <div onclick="openModal('modal-post')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-yellow-400 relative"><span id="post-badge" class="absolute top-1 right-2 bg-red-500 text-white text-[8px] font-bold px-1 rounded-full hidden">1</span><img src="ポストボタン.png" alt="ポスト" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-yellow-200">ポスト</span></div>
-                        <div onclick="openLoginBonusModal()" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-400 relative"><span id="login-bonus-badge" class="absolute top-1 right-2 bg-emerald-400 text-slate-950 text-[8px] font-black px-1 rounded-full hidden">受取</span><span class="text-3xl leading-none mb-1">🎁</span><span class="text-[9px] font-bold text-emerald-200">ログイン</span></div>
+                        <div onclick="openLoginBonusModal()" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-400 relative"><span id="login-bonus-badge" class="absolute top-1 right-2 bg-emerald-400 text-slate-950 text-[8px] font-black px-1 rounded-full hidden">受取</span><img src="ログインボーナスボタン.png" alt="ログイン" class="w-9 h-9 mb-0.5 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-bold text-emerald-200">ログイン</span></div>
                     </div>
                     </div>
                 </div>
@@ -2209,17 +2216,51 @@
                 category: 'weapon'
             };
         }
-        const SKILL_PANEL_NODE_LAYOUT = {
-            core: { x: 0, y: 0, parent: null, cost: 0 },
-            atk_1: { x: -1, y: 0, parent: 'core', cost: 1 },
-            hp_1: { x: 1, y: 0, parent: 'core', cost: 1 },
-            def_1: { x: 0, y: 1, parent: 'core', cost: 1 },
-            element_1: { x: 0, y: -1, parent: 'core', cost: 35 },
-            atk_2: { x: -2, y: 0, parent: 'atk_1', cost: 2 },
-            hp_2: { x: 2, y: 0, parent: 'hp_1', cost: 2 },
-            def_2: { x: 0, y: 2, parent: 'def_1', cost: 2 },
-            element_2: { x: 0, y: -2, parent: 'element_1', cost: 50 }
+        // 配置は中心(50,50)からの角度(0=真上・時計回り)と距離(%)で指定。わざと不規則にばらけさせた円形配置。
+        // 全パネルの必要SP合計 = 冒険レベル上限(120)-1 = 119 を超えないこと（現在: 元素85 + ステータス34 = 119）。
+        const SKILL_PANEL_NODE_POLAR = {
+            core: { a: 0, r: 0, parent: null, cost: 0 },
+            element_1: { a: 53, r: 19, parent: 'core', cost: 35 },
+            element_2: { a: 24, r: 26, parent: 'element_1', cost: 50 },
+            hp_1: { a: 128, r: 19, parent: 'core', cost: 1 },
+            hp_2: { a: 92, r: 22, parent: 'hp_1', cost: 1 },
+            hp_3: { a: 108, r: 31, parent: 'hp_2', cost: 1 },
+            hp_4: { a: 72, r: 29, parent: 'hp_2', cost: 1 },
+            hp_5: { a: 99, r: 43, parent: 'hp_3', cost: 1 },
+            hp_6: { a: 86, r: 37, parent: 'hp_4', cost: 1 },
+            hp_7: { a: 115, r: 45, parent: 'hp_5', cost: 1 },
+            hp_8: { a: 68, r: 44, parent: 'hp_6', cost: 1 },
+            hp_9: { a: 129, r: 45, parent: 'hp_7', cost: 1 },
+            spd_1: { a: 181, r: 19, parent: 'core', cost: 1 },
+            spd_2: { a: 174, r: 30, parent: 'spd_1', cost: 1 },
+            spd_3: { a: 199, r: 29, parent: 'spd_2', cost: 1 },
+            spd_4: { a: 181, r: 41, parent: 'spd_2', cost: 1 },
+            spd_5: { a: 207, r: 42, parent: 'spd_3', cost: 1 },
+            spd_6: { a: 163, r: 41, parent: 'spd_4', cost: 1 },
+            spd_7: { a: 221, r: 44, parent: 'spd_5', cost: 1 },
+            spd_8: { a: 145, r: 42, parent: 'spd_6', cost: 1 },
+            def_1: { a: 229, r: 16, parent: 'core', cost: 1 },
+            def_2: { a: 250, r: 27, parent: 'def_1', cost: 1 },
+            def_3: { a: 276, r: 26, parent: 'def_2', cost: 1 },
+            def_4: { a: 223, r: 29, parent: 'def_2', cost: 1 },
+            def_5: { a: 288, r: 36, parent: 'def_3', cost: 1 },
+            def_6: { a: 236, r: 38, parent: 'def_4', cost: 1 },
+            def_7: { a: 272, r: 45, parent: 'def_5', cost: 1 },
+            def_8: { a: 251, r: 43, parent: 'def_6', cost: 1 },
+            atk_1: { a: 356, r: 18, parent: 'core', cost: 1 },
+            atk_2: { a: 326, r: 24, parent: 'atk_1', cost: 1 },
+            atk_3: { a: 332, r: 38, parent: 'atk_2', cost: 1 },
+            atk_4: { a: 308, r: 32, parent: 'atk_2', cost: 1 },
+            atk_5: { a: 352, r: 37, parent: 'atk_3', cost: 1 },
+            atk_6: { a: 317, r: 44, parent: 'atk_4', cost: 1 },
+            atk_7: { a: 5, r: 45, parent: 'atk_5', cost: 1 },
+            atk_8: { a: 301, r: 45, parent: 'atk_6', cost: 1 },
+            atk_9: { a: 20, r: 44, parent: 'atk_7', cost: 1 }
         };
+        const SKILL_PANEL_NODE_LAYOUT = Object.fromEntries(Object.entries(SKILL_PANEL_NODE_POLAR).map(([id, n]) => {
+            const rad = n.a * Math.PI / 180;
+            return [id, { px: +(50 + n.r * Math.sin(rad)).toFixed(2), py: +(50 - n.r * Math.cos(rad)).toFixed(2), parent: n.parent, cost: n.cost }];
+        }));
         function createSkillPanelState() {
             return { version: 2, unlockedNodes: { core: true }, equippedElementTier: {} };
         }
@@ -2421,7 +2462,7 @@
                             { speaker: 'narration', text: '{name}は恐怖を取り払い戦うことを決意しました' },
                             { speaker: '少女', text: '「私が素早さで翻弄して隙を作る！ あなたはそこを一気に叩いて！」' },
                             { speaker: '主人公', text: '「わかった！ そこだっ……！」' },
-                            { type: 'battle', enemy: { name: 'デブグリッチ', icon: '👹', hp: 280, atk: 24.5, spd: 0.8 } },
+                            { type: 'battle', enemy: { name: 'デブグリッチ', icon: '👹', hp: 280, atk: 24.5, spd: 0.8, element: 'earth' } },
                             { speaker: 'narration', text: '2人の連携攻撃で放った渾身の一撃が、デブグリッチの核心へと突き刺さります！' }
                         ]
                     },
@@ -2545,7 +2586,7 @@
                             { speaker: 'カグヤ', text: '「挨拶代わりにしては、ちょっと手荒すぎじゃない？ ――まぁ、いいわ。旅の疲れを吹き飛ばすのに丁度いいね！」' },
                             { speaker: '主人公', text: '「カグヤ、命までは奪わないようにしよう！」' },
                             { speaker: 'narration', text: '二人は息の合った動きで、獣人たちの攻撃をいなして立ち向かいます！' },
-                            { type: 'battle', enemy: { name: '獣人の警備兵', icon: '🐺', hp: 350, atk: 30, spd: 0.9 } },
+                            { type: 'battle', enemy: { name: '獣人の警備兵', icon: '🐺', hp: 350, atk: 30, spd: 0.9, element: 'grass' } },
                             { speaker: 'narration', text: '見事戦いに勝利し、2人は獣人がなぜ人間を嫌っているのかを聞きます。' }
                         ]
                     },
@@ -2570,7 +2611,7 @@
                             { speaker: 'narration', text: 'カグヤは、両手の短剣をきらめかせながら歪んだ空間を駆け巡ります。' },
                             { speaker: '主人公', text: '「僕も続くよ！」' },
                             { speaker: 'narration', text: '華麗なる連携で、チョコのグリッジたちに立ち向かいます！' },
-                            { type: 'battle', enemy: { name: 'チョコグリッジ', icon: '🍫', hp: 500, atk: 34, spd: 1.0 } },
+                            { type: 'battle', enemy: { name: 'チョコグリッジ', icon: '🍫', hp: 500, atk: 34, spd: 1.0, element: 'huh' } },
                             { speaker: 'narration', text: 'お菓子のグリッジ共を撃破した2人は工場の最深部に向かいます' }
                         ]
                     },
@@ -2584,7 +2625,7 @@
                             { speaker: 'narration', text: '国を守るため奮起した獣人たちが合流し、盾となってボスの猛攻を防ぎます！' },
                             { speaker: '主人公', text: '「カグヤ、そこだ！」' },
                             { speaker: 'カグヤ', text: '「もらったわ！！」' },
-                            { type: 'battle', enemy: { name: 'ホイップグリッチ', icon: '🎂', hp: 1400, atk: 55, spd: 0.75 } },
+                            { type: 'battle', enemy: { name: 'ホイップグリッチ', icon: '🎂', hp: 1400, atk: 55, spd: 0.75, element: 'tree' } },
                             { speaker: 'narration', text: '{name}の指示のもと、カグヤがボスの核へと一閃を叩き込みます！' }
                         ]
                     },
@@ -2740,7 +2781,7 @@
                             { speaker: 'narration', text: 'すぐさま,ピエログリッジの手下である無数の「雑魚グリッジ」たちが襲いかかってくる。' },
                             { speaker: '雑魚グリッジ', text: '「笑え！ 笑え！ 笑いなさい！ 笑いなさい！」' },
                             { speaker: '主人公', text: '「邪魔するな……！ 僕たちの力を見せてやる！」' },
-                            { type: 'battle', enemy: { name: '雑魚グリッジ', icon: '🎭', hp: 600, atk: 40, spd: 1.1 } },
+                            { type: 'battle', enemy: { name: '雑魚グリッジ', icon: '🎭', hp: 600, atk: 40, spd: 1.1, element: 'huh' } },
                             { speaker: 'narration', text: '{name}の剣技とカグヤの強力な魔導が炸裂し,雑魚グリッジの群れを見事に一網打尽にして撃破していく！' },
                             { speaker: 'narration', text: '雑魚グリッジとの戦闘にカグヤたちがみごと勝利を収めると,いよいよテントの最深部にてピエログリッジ本人との直接対決が幕を開けた。' },
                             { speaker: 'ピエログリッジ', text: '「よくぞここまでたどり着いたな,愚かな人間どもよ！ 僕ちゃんの最高に残酷なショーを見せてやろう……！」' },
@@ -2751,7 +2792,7 @@
                             { speaker: 'カグヤ', text: '「一人であんな無茶を……！」' },
                             { speaker: 'ピエログリッジ', text: '「ははは！ 雑魚がいくら足掻こうとも,私の恐怖のサーカスからは逃れられないんだよ！」' },
                             { speaker: 'narration', text: '倒れたリーダーの代わりに,{name}とカグヤが前へと踏み出し,怒りと決意を込めてピエログリッジへと立ち向かう。' },
-                            { type: 'battle', enemy: { name: 'ピエログリッジ', icon: '🤡', hp: 1600, atk: 60, spd: 0.85 } },
+                            { type: 'battle', enemy: { name: 'ピエログリッジ', icon: '🤡', hp: 1600, atk: 60, spd: 0.85, element: 'wind' } },
                             { speaker: 'narration', text: '激闘の末,ついにコンビネーション抜群の反撃が炸裂し,ピエログリッジを見事に撃破した！' },
                             { speaker: 'レジスタンスの隊員', text: '「やった……！ やったんだ,{name}たちすごいぞ……！」' },
                             { speaker: 'レジスタンスの隊員', text: '「これでHuhランドに平和が戻る……！」' },
@@ -2786,7 +2827,7 @@
                             { speaker: 'narration', text: '短剣によって足止めされ,逃亡を完全に阻止されたピエログリッジは,歪んだ笑みを消し去り,憎悪に満ちた目で振り返る。' },
                             { speaker: 'ピエログリッジ', text: '「こうなったら……お前たちをここで完全に血祭りに上げてやる……！」' },
                             { speaker: 'narration', text: 'カグヤがピエログリッジの背中から短剣を引き抜き,Huhランドの命運を賭けた本当の最終決戦が今まさに幕を開ける――！' },
-                            { type: 'battle', enemy: { name: 'ピエログリッジ', icon: '🤡', hp: 2400, atk: 75, spd: 0.8 } },
+                            { type: 'battle', enemy: { name: 'ピエログリッジ', icon: '🤡', hp: 2400, atk: 75, spd: 0.8, element: 'wind' } },
                             { speaker: 'narration', text: '激しい死闘の末,カグヤたちのコンビネーションがピエログリッジを圧倒し,ついに勝利を掴み取った！' },
                             { speaker: 'ピエログリッジ', text: '「ぐっ……ば,馬鹿な……この僕ちゃんが……っ！」' },
                             { speaker: 'ピエログリッジ', text: '「だがしかし……！」' },
@@ -2941,7 +2982,7 @@
                              { speaker: 'narration', text: '完全に押し切られる寸前、カグヤは魔力を爆発させ、{name}のほうへと「トス」を上げました！' },
                             { speaker: '主人公', text: '「カグヤが繋いでくれた……これで、決める！！」' },
                             { speaker: 'narration', text: '{name}は大きくバックスイングを取り、光のラケットに全魔力を集中。カグヤが上げた最高のトスに向かって、渾身の力でジャンピングスマッシュを叩き込みます！' },
-                            { type: 'battle', enemy: { name: 'ゴリラグリッジ', icon: '🦍', hp: 3000, atk: 85, spd: 0.75 } },
+                            { type: 'battle', enemy: { name: 'ゴリラグリッジ', icon: '🦍', hp: 3000, atk: 85, spd: 0.75, element: 'rock' } },
                             { speaker: 'narration', text: 'ドーーーン！！！という爆音と共に、{name}の放ったレシーブは、緋色魔導国すべての魔力を巻き込んだ光の弾丸となり、ゴリラグリッジの胸のコアへと真っ直ぐ突き刺さりました！' },
                             { speaker: 'narration', text: ' 巨獣が爆発すると、軍勢は一斉に霧散していきました。' }
                         ]
@@ -3059,7 +3100,7 @@
                             { speaker: "narration", text: "「……ザザザ……！」と砂を割って姿を現したのは、巨大なサソリ型の砂の魔物――『グリッジ・スコーピオン』の大群だった！" },
                             { speaker: "narration", text: "カチカチとハサミを鳴らす魔物たちは、鋭く反り返った尾の先を{name}たちに向ける。" },
                             { speaker: "narration", text: "そして、周囲の砂を圧縮して強力な弾丸に変えた「砂の魔弾」を、ガトリングガンのような勢いで一斉に撃ち込んできた！" },
-                            { type: 'battle', enemy: {"name":"グリッジ・スコーピオン","icon":"🦂","hp":900,"atk":75,"spd":0.85} },
+                            { type: 'battle', enemy: {"name":"グリッジ・スコーピオン","icon":"🦂","hp":900,"atk":75,"spd":0.85,"element":"earth"} },
                             { speaker: "カグヤ", text: "「きゃあっ！？ くっ……この強烈な砂嵐のせいで、大気が乱れて風の障壁がうまく張れない……！？ 」" },
                             { speaker: "カグヤ", text: "「 このままじゃ蜂の巣にされちゃう！」" },
                             { speaker: "ミニ・ハム", text: "「やれやれ、こんな暑い中マジで働かせる気なの……」" },
@@ -3223,7 +3264,7 @@
                             { speaker: "ランペイジ・イット", text: "「この腐りきった世紀末の国、一から俺がぶっ壊して掃除してやろうじゃねえか！！」" },
                             { speaker: "カグヤ", text: "「よくもさっきは一方的にやってくれたわね……！ 借りはきっちり返すわ。」" },
                             { speaker: "カグヤ", text: "「ジュン・ルナリアの陰謀ごと、私の風でここでズタズタに切り裂いてあげる！」" },
-                            { type: 'battle', enemy: {"name":"レイダーの頭","icon":"🏴‍☠️","hp":3500,"atk":1800,"spd":0.7} },
+                            { type: 'battle', enemy: {"name":"レイダーの頭","icon":"🏴‍☠️","hp":3500,"atk":1800,"spd":0.7,"element":"earth"} },
                             { speaker: "narration", text: "愛用の短剣を取り戻したカグヤの魔力は完全に復活していた。" },
                             { speaker: "narration", text: "放たれた鋭い風の刃が、レイダーの頭が振り下ろした大槌の軌道を大きく逸らす。" },
                             { speaker: "narration", text: "その隙を突き、{name}とミニ・ハムの連携攻撃が、周囲のレイダーの部下たちを次々と昏倒させていく。" },
@@ -3325,7 +3366,7 @@
                             { speaker: "ミニ・ハム", text: "「わかったのん。」" },
                             { speaker: "ミニ・ハム", text: "「だるいけど、やってやるの。」" },
                             { speaker: "ランペイジ・イット", text: "「ごちゃごちゃ言ってねぇで、一気に行くぞォ！！」" },
-                            { type: 'battle', enemy: {"name":"ルナリアの隊長","icon":"🌙","hp":2500,"atk":180,"spd":0.5} },
+                            { type: 'battle', enemy: {"name":"ルナリアの隊長","icon":"🌙","hp":2500,"atk":180,"spd":0.5,"element":"fire"} },
                         ]
                     },
                     {
@@ -3457,7 +3498,7 @@
                             { speaker: "主人公", text: "「見ろ、あの空を埋め尽くすほどの巨大な龍……！ あの硬質な鱗、普通の鉄の剣や生半可な魔法じゃ完全に弾かれそうだ！」" },
                             { speaker: "カグヤ", text: "「みんな、怯むまないで！ 村の人たちが危険だし、ここで放っておけないよ！ 僕たちで龍を止めるぞー！」" },
                             { speaker: "narration", text: "激闘の幕開けであった。龍型グリッジは太く長い尾の一閃で周囲の巨樹を紙屑のように薙ぎ払い、地響きと共に{name}たちを威圧する。ミニ・ハムはあまりの迫力に恐怖し、太い木の幹の後ろへと滑り込みながらも、必死に声を張り上げて指示を飛ばす。" },
-                            { type: 'battle', enemy: {"name":"龍グリッジ","icon":"🐉","hp":1800,"atk":115,"spd":0.75} },
+                            { type: 'battle', enemy: {"name":"龍グリッジ","icon":"🐉","hp":1800,"atk":115,"spd":0.75,"element":"flame"} },
                             { speaker: "ミニ・ハム", text: "「ひゃあああっ、あんな巨大な尾の一撃を直撃したら俺のフワフワな毛皮がペチャンコに消し飛ぶのん！ {name}、正面から打ち合うのは危険なのん！ 奴の素早い動きをなんとかして封じるのん！」" },
                             { speaker: "主人公", text: "「動きを封じる……よし！ 今だ……！ カグヤ、あいつは足元の雲に乗って飛んでいる！風の魔法で雲を操って!!」" },
                             { speaker: "カグヤ", text: "「なんかわかんないけど任せて！ 風よあの龍の雲を操って、龍を捕獲しろ！！」" },
@@ -3528,7 +3569,7 @@
                             { speaker: "narration", text: "幻影が消え去った直後、拠点の最奥から地鳴りのような猛烈な咆哮と共に、雷光を纏った恐るべき「虎のグリッジ」が姿を現す。" },
                             { speaker: "虎グリッジ", text: "「グルォォォォ……ッ！！」" },
                             { speaker: "主人公", text: "「本命の虎のグリッジだ！ くびねっこに欠片が嵌まり込んでる！ みんな、行くぞ！」" },
-                            { type: 'battle', enemy: {"name":"虎グリッジ","icon":"🐯","hp":1600,"atk":125,"spd":0.9} },
+                            { type: 'battle', enemy: {"name":"虎グリッジ","icon":"🐯","hp":1600,"atk":125,"spd":0.9,"element":"electric"} },
                             { speaker: "コントラ・バーン", text: "「手短に終わらせる。一気に決めるぞ！」" },
                             { speaker: "narration", text: "虎グリッジの目にも留まらぬ俊敏な突進に対し、カグヤが風の壁で軌道を逸らし、コントラ・バーンが大剣で正面から受け止める。その隙を突いて{name}が魔導石の光を宿した一撃を叩き込み、激闘の末に見事打ち破った！" },
                             { speaker: "カグヤ", text: "「やったわ！ 無事に虎のグリッジを倒したわね！」" },
@@ -3546,7 +3587,7 @@
                             { speaker: "カグヤ", text: "「お祭りを台無しにするなんて許せないわ！ よし、みんなであの鳥グリッジを撃退しよう！」" },
                             { speaker: "鳥グリッジ", text: "「キィィィ──ッ！！」" },
                             { speaker: "narration", text: "鳥グリッジは上空高くから超音速で急降下し、鋭い刃のような羽を撒き散らしながら襲いかかってくる。" },
-                            { type: 'battle', enemy: {"name":"鳥グリッジ","icon":"🦅","hp":1500,"atk":110,"spd":1.05} },
+                            { type: 'battle', enemy: {"name":"鳥グリッジ","icon":"🦅","hp":1500,"atk":110,"spd":1.05,"element":"wind"} },
                             { speaker: "ミニ・ハム", text: "「ふぇぇ、上空からの急降下攻撃は直線的だけど威力が凄まじいのん！ 翼の関節か足元を狙って叩き落とすのんよ！」" },
                             { speaker: "カグヤ", text: "「言われなくてもわかってるわ！ 私の風魔法で逆風を起こして、飛行バランスを狂わせてあげるわ！」" },
                             { speaker: "コントラ・バーン", text: "「落ちてきた隙があれば、私が一刀両断にしてやる」" },
@@ -3597,7 +3638,7 @@
                             { speaker: "カグヤ", text: "「ナイス！！」" },
                             { speaker: "ミニ・ハム", text: "「なんで亀が魔導石の使い方を知ってるん？」" },
                             { speaker: "narration", text: "カメさまが巨体で蛇たちの攻撃を一身に受け止めて引きつけた一瞬の隙を突き、{name}とカグヤは魔導石の光を増幅させて核の移動先を完全に先読みした。" },
-                            { type: 'battle', enemy: {"name":"蛇グリッジ","icon":"🐍","hp":2300,"atk":135,"spd":0.8} },
+                            { type: 'battle', enemy: {"name":"蛇グリッジ","icon":"🐍","hp":2300,"atk":135,"spd":0.8,"element":"tree"} },
                             { speaker: "主人公", text: "「ここが核だぁぁぁーーっ！！」" },
                             { speaker: "narration", text: "集中砲火の聖なる光線と刃が蛇の体内の核を貫くと、倍々に増殖していた蛇グリッジ群は一斉に断末魔の叫びを上げ、光の塵となって消滅した。" },
                             { speaker: "北村の村長", text: "「おおお……！ カメさまのおかげで、そして旅人のお前たちの加勢のおかげで村が救われた……！ 感謝の言葉もない。」" },
@@ -5270,7 +5311,7 @@
                 isGuard: false, ct: 0,
                 skills: getBattleSkills('player', state.player.element)
             }];
-            battleState.enemy = { name: '？？？', icon: '👹', hp: 180, maxHp: 180, atk: 12, spd: 0.9, ct: 0, isCharging: false };
+            battleState.enemy = { name: '？？？', icon: '👹', element: 'huh', hp: 180, maxHp: 180, atk: 12, spd: 0.9, ct: 0, isCharging: false };
             battleState.stageName = 'チュートリアルステージ';
             battleState.rewardMult = 0;
             battleState.isBattling = true;
@@ -5278,7 +5319,7 @@
             battleState.isTutorialBattle = true;
             battleState.lastResult = null;
             document.getElementById('battle-stage-name').innerText = 'チュートリアルステージ';
-            document.getElementById('enemy-name').innerText = battleState.enemy.name;
+            setBattleEnemyName(battleState.enemy);
             document.getElementById('enemy-sprite').innerText = battleState.enemy.icon;
             document.getElementById('battle-log').classList.remove('show');
             startBattleBgm();
@@ -5914,6 +5955,20 @@
             return true;
         }
 
+        function setBattleEnemyName(enemy) {
+            const nameEl = document.getElementById('enemy-name');
+            if (!nameEl) return;
+            nameEl.innerText = enemy.name;
+            const elem = ELEMENTS[enemy.element];
+            if (!elem) return;
+            const img = document.createElement('img');
+            img.src = elem.img;
+            img.alt = elem.name;
+            img.title = `${elem.name}元素`;
+            img.className = 'inline-block w-4 h-4 ml-1 align-middle object-contain';
+            img.onerror = () => img.replaceWith(document.createTextNode(elem.icon));
+            nameEl.appendChild(img);
+        }
         function getAdventureEnemyImageFile(enemyName) {
             const imageNameMap = { 'コントラ・バーン': 'コントラバーン.png' };
             return imageNameMap[enemyName] || `${enemyName}.png`;
@@ -5964,7 +6019,7 @@
             battleState.storyBattleEnemyDef = enemyDef;
 
             document.getElementById('battle-stage-name').innerText = 'ストーリーバトル';
-            document.getElementById('enemy-name').innerText = battleState.enemy.name;
+            setBattleEnemyName(battleState.enemy);
             const storyEnemySprite = document.getElementById('enemy-sprite');
             storyEnemySprite.innerHTML = '';
             const storyEnemyImage = document.createElement('img');
@@ -6061,12 +6116,12 @@
                 def *= elementMultiplier;
                 spd *= elementMultiplier;
             }
-            if (isSkillPanelNodeUnlocked(charId, 'atk_1')) atk *= 1.05;
-            if (isSkillPanelNodeUnlocked(charId, 'atk_2')) atk *= 1.05;
-            if (isSkillPanelNodeUnlocked(charId, 'hp_1')) hp *= 1.05;
-            if (isSkillPanelNodeUnlocked(charId, 'hp_2')) hp *= 1.05;
-            if (isSkillPanelNodeUnlocked(charId, 'def_1')) def *= 1.05;
-            if (isSkillPanelNodeUnlocked(charId, 'def_2')) def *= 1.05;
+            [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(t => {
+                if (isSkillPanelNodeUnlocked(charId, `atk_${t}`)) atk *= 1.02;
+                if (isSkillPanelNodeUnlocked(charId, `hp_${t}`)) hp *= 1.02;
+                if (isSkillPanelNodeUnlocked(charId, `def_${t}`)) def *= 1.02;
+                if (isSkillPanelNodeUnlocked(charId, `spd_${t}`)) spd *= 1.02;
+            });
             return { hp, atk, def, spd };
         }
 
@@ -6204,7 +6259,92 @@
             updateEquipTopDisplay();
             showToast('スキルパネルをリセットしました。SPが返還されました');
         }
+        let skillPanelTouchedNode = null;
+        const SKILL_TREE_BASE = 640;
+        let skillPanelView = null;
+        function getSkillTreeViewport() { return document.getElementById('skill-tree-viewport'); }
+        function applySkillTreeView() {
+            const vp = getSkillTreeViewport(), map = document.getElementById('skill-tree-map');
+            if (!vp || !map || !skillPanelView) return;
+            const v = skillPanelView, size = SKILL_TREE_BASE * v.s, m = 40;
+            const loX = Math.min(vp.clientWidth - size - m, m), hiX = Math.max(vp.clientWidth - size - m, m);
+            const loY = Math.min(vp.clientHeight - size - m, m), hiY = Math.max(vp.clientHeight - size - m, m);
+            v.x = Math.max(loX, Math.min(hiX, v.x));
+            v.y = Math.max(loY, Math.min(hiY, v.y));
+            map.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
+            const label = document.getElementById('skill-zoom-label');
+            if (label) label.textContent = `ズーム ${Math.round(v.s * 100)}%`;
+        }
+        function fitSkillTreeView() {
+            const vp = getSkillTreeViewport();
+            if (!vp || !vp.clientWidth) return;
+            const w = vp.clientWidth, h = vp.clientHeight;
+            const s = Math.max(0.5, Math.min(3, w * 1.5 / SKILL_TREE_BASE));
+            skillPanelView = { s, x: (w - SKILL_TREE_BASE * s) / 2, y: (h - SKILL_TREE_BASE * s) / 2 };
+            applySkillTreeView();
+        }
+        function zoomSkillTreeAt(cx, cy, factor) {
+            if (!skillPanelView) return;
+            const v = skillPanelView, ns = Math.max(0.5, Math.min(3.5, v.s * factor)), f = ns / v.s;
+            v.x = cx - (cx - v.x) * f;
+            v.y = cy - (cy - v.y) * f;
+            v.s = ns;
+            applySkillTreeView();
+        }
+        function changeSkillPanelZoom(factor) {
+            const vp = getSkillTreeViewport();
+            if (vp) zoomSkillTreeAt(vp.clientWidth / 2, vp.clientHeight / 2, factor);
+        }
+        function resetSkillPanelView() { skillPanelView = null; fitSkillTreeView(); }
+        function bindSkillTreeGestures(vp) {
+            const pts = new Map();
+            let dragged = false, sx = 0, sy = 0, lastDist = 0, lastMid = null;
+            const rectPt = e => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+            const pair = () => { const [a, b] = [...pts.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }; };
+            vp.addEventListener('pointerdown', e => {
+                pts.set(e.pointerId, rectPt(e));
+                if (pts.size === 1) { dragged = false; sx = e.clientX; sy = e.clientY; }
+                else if (pts.size === 2) { dragged = true; const g = pair(); lastDist = g.dist; lastMid = g.mid; }
+            });
+            vp.addEventListener('pointermove', e => {
+                if (!pts.has(e.pointerId) || !skillPanelView) return;
+                const prev = pts.get(e.pointerId), cur = rectPt(e);
+                if (pts.size === 1) {
+                    if (!dragged) {
+                        if (Math.hypot(e.clientX - sx, e.clientY - sy) < 8) return;
+                        dragged = true;
+                        try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+                    }
+                    skillPanelView.x += cur.x - prev.x;
+                    skillPanelView.y += cur.y - prev.y;
+                    pts.set(e.pointerId, cur);
+                    applySkillTreeView();
+                } else if (pts.size >= 2) {
+                    pts.set(e.pointerId, cur);
+                    const g = pair();
+                    if (lastMid) { skillPanelView.x += g.mid.x - lastMid.x; skillPanelView.y += g.mid.y - lastMid.y; }
+                    if (lastDist > 0) zoomSkillTreeAt(g.mid.x, g.mid.y, g.dist / lastDist);
+                    else applySkillTreeView();
+                    lastDist = g.dist; lastMid = g.mid;
+                }
+            });
+            const end = e => {
+                pts.delete(e.pointerId);
+                if (pts.size < 2) { lastDist = 0; lastMid = null; }
+                if (pts.size === 1) { const [id] = [...pts.keys()]; pts.set(id, pts.get(id)); }
+            };
+            vp.addEventListener('pointerup', end);
+            vp.addEventListener('pointercancel', end);
+            vp.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+            vp.addEventListener('wheel', e => {
+                e.preventDefault();
+                const c = rectPt(e);
+                zoomSkillTreeAt(c.x, c.y, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+            }, { passive: false });
+        }
         function openSkillPanel() {
+            skillPanelTouchedNode = null;
+            skillPanelView = null;
             playSound('tap');
             switchSubView('content-equip', 'equip-view-skill');
             renderSkillPanel();
@@ -6222,12 +6362,13 @@
             const total = getSkillPanelTotalPoints();
             const stats = getCharTotalStats(charId);
             const nodeInfo = {
-                atk_1: ['攻撃力+5%', '攻撃力アップ（小）'], atk_2: ['攻撃力+5%', '攻撃力アップ（大）'],
-                hp_1: ['HP+5%', 'HPアップ（小）'], hp_2: ['HP+5%', 'HPアップ（大）'],
-                def_1: ['守備力+5%', '守備力アップ（小）'], def_2: ['守備力+5%', '守備力アップ（大）'],
                 element_1: [`${ELEMENTAL_SKILL_ICONS[element] || '✨'} ${names[1] || '追加元素スキル'}`, `${elementName}・第2スキルを習得`],
                 element_2: [`${ELEMENTAL_SKILL_ICONS[element] || '✨'} ${names[2] || '上位元素スキル'}`, `${elementName}・第3スキルを習得`]
             };
+            const statInfo = { atk: ['攻撃', '攻撃力'], hp: ['HP', 'HP'], def: ['守備', '守備力'], spd: ['速度', '素早さ'] };
+            Object.entries(statInfo).forEach(([key, [shortName, longName]]) => {
+                [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(t => { nodeInfo[`${key}_${t}`] = [`${shortName}+2%`, `${longName}アップ（${t}段目）`]; });
+            });
             const nodeIds = Object.keys(SKILL_PANEL_NODE_LAYOUT).filter(id => id !== 'core');
             const nodeButtons = nodeIds.map(id => {
                 const layout = SKILL_PANEL_NODE_LAYOUT[id];
@@ -6237,18 +6378,21 @@
                 const [label, desc] = nodeInfo[id];
                 const canUnlock = adjacent && affordable && !unlocked;
                 const title = `${desc} / 必要SP: ${layout.cost} / ${unlocked ? '解放済み' : adjacent ? (affordable ? 'クリックで解放' : 'SP不足') : '隣接パネルを先に解放'}`;
-                return `<button type="button" title="${title}" onclick="${!unlocked ? `unlockSkillPanelNode('${charId}','${id}')` : ''}" class="skill-tree-node ${unlocked ? 'is-unlocked' : ''} ${canUnlock ? 'is-available' : ''} ${!adjacent && !unlocked ? 'is-locked' : ''}" style="grid-column:${layout.x + 3};grid-row:${layout.y + 3}"><span class="skill-tree-node-label">${label}</span><span class="skill-tree-node-cost">${unlocked ? '解放済み' : `SP ${layout.cost}`}</span></button>`;
+                return `<button type="button" title="${title}" onclick="selectSkillPanelNode('${charId}','${id}')" class="skill-tree-node ${skillPanelTouchedNode === id ? 'is-touched' : ''} ${unlocked ? 'is-unlocked' : ''} ${canUnlock ? 'is-available' : ''} ${!adjacent && !unlocked ? 'is-locked' : ''}" style="left:${layout.px}%;top:${layout.py}%"><span class="skill-tree-node-label">${String(label).replace('+', '<br>+')}</span><span class="skill-tree-node-cost">${unlocked ? '解放済み' : `SP ${layout.cost}`}</span></button>`;
             }).join('');
             const lines = nodeIds.map(id => {
                 const n = SKILL_PANEL_NODE_LAYOUT[id];
                 const p = SKILL_PANEL_NODE_LAYOUT[n.parent];
                 const unlocked = data.unlockedNodes[id] && data.unlockedNodes[n.parent];
-                const horizontal = n.y === p.y;
-                const left = 50 + Math.min(n.x, p.x) * 20;
-                const top = 50 + Math.min(n.y, p.y) * 20;
-                return `<div class="skill-tree-line ${unlocked ? 'is-active' : ''}" style="left:${left}%;top:${top}%;width:${horizontal ? '20%' : '3px'};height:${horizontal ? '3px' : '20%'};transform:${horizontal ? 'translateY(-50%)' : 'translateX(-50%)'}"></div>`;
+                return `<line class="skill-tree-line ${unlocked ? 'is-active' : ''}" x1="${p.px}" y1="${p.py}" x2="${n.px}" y2="${n.py}"></line>`;
             }).join('');
-            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">中央のコアから隣接するパネルを順番に解放できます。マスにカーソルを合わせると詳細を確認できます。</div><div class="skill-tree-map"><div class="skill-tree-lines">${lines}</div><div class="skill-tree-grid">${nodeButtons}<div class="skill-tree-node core is-unlocked" style="grid-column:3;grid-row:3"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div><div class="mt-3 text-[10px] text-amber-200">現在装備中の元素スキル: ${names[tier] || 'なし'}</div>`;
+            const rings = '<circle class="skill-tree-ring" cx="50" cy="50" r="18"></circle><circle class="skill-tree-ring" cx="50" cy="50" r="31"></circle><circle class="skill-tree-ring" cx="50" cy="50" r="43"></circle>';
+            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div><div class="mt-3 text-[10px] text-amber-200">現在装備中の元素スキル: ${names[tier] || 'なし'}</div>`;
+            const treeViewport = getSkillTreeViewport();
+            if (treeViewport) {
+                bindSkillTreeGestures(treeViewport);
+                if (skillPanelView) applySkillTreeView(); else fitSkillTreeView();
+            }
         }
         function updateEquipTopDisplay() {
             if (state.selectedEquipChar && state.selectedEquipChar !== 'player' && !state.recruitedChars.includes(state.selectedEquipChar)) {
@@ -9024,6 +9168,7 @@
                     name: fest ? 'ケチャップ' : (isBoss ? 'ドラゴン' : 'モンスター'),
                     icon: isBoss ? '🐉' : (Math.random() > 0.5 ? '👹' : '👾'),
                     im: fest ? 'ケチャップ.png' : '',
+                    el: fest ? 'fire' : '',
                     maxHp: Math.round(base.hp * hpMul), atk: Math.round(base.atk * atkMul), spd: base.spd,
                     sn: fest ? '紅桜抜刀斬' : '', sc: fest ? 0.25 : 0
                 },
@@ -9080,7 +9225,7 @@
             const e = cfg.enemy;
             const eHp = Math.floor(mpNum(e.maxHp, 1, 999999999, 5400));
             b.enemy = {
-                name: mpClean(e.name, 20) || 'モンスター', icon: mpClean(e.icon, 8) || '👾', iconImage: mpClean(e.im, 60),
+                name: mpClean(e.name, 20) || 'モンスター', icon: mpClean(e.icon, 8) || '👾', iconImage: mpClean(e.im, 60), element: ELEMENTS[e.el] ? e.el : undefined,
                 hp: eHp, maxHp: eHp, atk: mpNum(e.atk, 0, 99999999, 270), spd: mpNum(e.spd, 0.1, 5, 0.9),
                 skillName: mpClean(e.sn, 20), skillChance: mpNum(e.sc, 0, 1, 0), ct: 0, isCharging: false
             };
@@ -9088,7 +9233,7 @@
             b.isBattling = true; b.lastResult = null; b.isStoryBattle = false;
 
             document.getElementById('battle-stage-name').innerText = b.stageName;
-            document.getElementById('enemy-name').innerText = b.enemy.name;
+            setBattleEnemyName(b.enemy);
             document.getElementById('enemy-sprite').innerHTML = b.enemy.iconImage
                 ? `<img src="${b.enemy.iconImage}" alt="${b.enemy.name}" class="w-56 h-56 object-contain" onerror="this.replaceWith(document.createTextNode('${b.enemy.icon}'))">`
                 : b.enemy.icon;
@@ -10078,6 +10223,7 @@
             let isBoss = state.questPrep.stageName.includes('BOSS');
             battleState.enemy = {
                 name: isKetchupFest ? 'ケチャップ' : (isBoss ? 'ドラゴン' : 'モンスター'),
+            element: isKetchupFest ? 'fire' : undefined,
                 icon: isBoss ? '🐉' : (Math.random()>0.5?'👹':'👾'),
                 iconImage: isKetchupFest ? 'ケチャップ.png' : (isBoss ? 'ドラゴン.png' : 'モンスター.png'),
                 hp: isKetchupFest ? 22500 : (isBoss ? 16875 : 5400),
@@ -10096,7 +10242,7 @@
             battleState.lastResult = null;
 
             document.getElementById('battle-stage-name').innerText = battleState.stageName;
-            document.getElementById('enemy-name').innerText = battleState.enemy.name;
+            setBattleEnemyName(battleState.enemy);
             document.getElementById('enemy-sprite').innerHTML = battleState.enemy.iconImage
                 ? `<img src="${battleState.enemy.iconImage}" alt="${battleState.enemy.name}" class="w-56 h-56 object-contain" onerror="this.replaceWith(document.createTextNode('${battleState.enemy.icon}'))">`
                 : battleState.enemy.icon;
@@ -10895,5 +11041,38 @@
             if (main?.classList.contains('active') && typeof setHomeBgmActive === 'function') setHomeBgmActive(true);
         }
     </script>
+<div id="capture-guard"></div>
+<script>
+(function () {
+    const guard = document.getElementById('capture-guard');
+    let timer = null;
+    function flash(ms) {
+        guard.classList.add('on');
+        clearTimeout(timer);
+        timer = setTimeout(() => guard.classList.remove('on'), ms);
+    }
+    function isEditable(t) { return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))); }
+    // PrintScreen / スクリーンショット系ショートカットを検知したら一瞬黒くしてクリップボードを空にする
+    window.addEventListener('keyup', e => {
+        if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+            flash(1500);
+            try { navigator.clipboard && navigator.clipboard.writeText(''); } catch (err) {}
+        }
+    });
+    window.addEventListener('keydown', e => {
+        const k = (e.key || '').toLowerCase();
+        const mac = e.metaKey && e.shiftKey && (k === '3' || k === '4' || k === '5');
+        const win = e.metaKey && e.shiftKey && k === 's';
+        if (mac || win || e.key === 'PrintScreen') { flash(1500); }
+        if ((e.ctrlKey || e.metaKey) && (k === 's' || k === 'p')) { e.preventDefault(); }
+    });
+    // 右クリック・画像のドラッグ（入力欄は除く）
+    document.addEventListener('contextmenu', e => { if (!isEditable(e.target)) e.preventDefault(); });
+    document.addEventListener('dragstart', e => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); });
+    // 印刷
+    window.addEventListener('beforeprint', () => guard.classList.add('on'));
+    window.addEventListener('afterprint', () => guard.classList.remove('on'));
+})();
+</script>
 </body>
 </html>
