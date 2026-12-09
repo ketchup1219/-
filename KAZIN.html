@@ -1108,6 +1108,11 @@
                         <label class="text-[9px] text-slate-300 col-span-2">冒険経験値<input id="admin-adventure-exp" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
                     </div>
                     <div class="border-t border-white/10 pt-3 mb-3">
+                        <div class="text-[10px] font-black text-purple-300 mb-2">元素経験値を入手</div>
+                        <select id="admin-element-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white mb-2"></select>
+                        <label class="text-[9px] text-slate-300 block">元素経験値<input id="admin-element-exp" type="number" min="0" value="0" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-emerald-300 mb-2">キャラを入手</div>
                         <select id="admin-character-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"></select>
                     </div>
@@ -1115,6 +1120,7 @@
                         <div class="text-[10px] font-black text-amber-300 mb-2">装備を付与</div>
                         <select id="admin-equipment-select" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white mb-2"></select>
                         <label class="text-[9px] text-slate-300 block">個数<input id="admin-equipment-count" type="number" min="0" value="1" class="w-full mt-1 bg-black/60 border border-slate-600 rounded px-2 py-1.5 text-white"></label>
+                        <label class="text-[10px] font-black text-amber-200 flex items-center mt-3"><input id="admin-all-weapons" type="checkbox" class="mr-2 w-4 h-4">すべての武器を入手（未所持の武器だけ追加）</label>
                     </div>
                     <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-fuchsia-300 mb-2">所持装備を強化・合体</div>
@@ -1138,7 +1144,7 @@
                 </div>
             </div>
             <div id="modal-reincarnate" class="modal absolute inset-0 bg-black/80 z-50 flex-col items-center justify-center p-4 backdrop-blur-md">
-                <div class="panel w-full max-w-sm p-5 border-purple-500/50 text-center relative overflow-hidden"><h3 class="text-base font-black text-purple-300 mb-2">元素転生 / 冒険転生</h3><p class="text-[9px] text-slate-300 mb-2">元素転生で元素を変更できます。冒険レベル上限に到達すると、冒険転生でレベルを1に戻して次の冒険ランクを解放できます。</p><div class="text-[10px] font-black text-amber-300 bg-black/40 border border-amber-500/30 rounded-full px-3 py-1 inline-block mb-1"><img src="元素転生の巻物.png" alt="" class="icon-scroll"> 元素転生の巻物: <span id="reincarnate-scroll-count">0</span>個</div><div id="reincarnate-scroll-month-status" class="text-[8px] text-slate-400 mb-3"></div><button id="adventure-reincarnate-btn" onclick="confirmAdventureReincarnation()" class="w-full panel py-2 rounded font-black text-[10px] text-cyan-200 border-cyan-500/50 mb-3">冒険転生 (レベル上限を解放)</button><div id="reincarnate-element-list" class="space-y-2 mb-4 overflow-y-auto scrollbar-hide" style="max-height: 320px;"></div><button onclick="closeModal('modal-reincarnate')" class="w-full panel py-2 rounded font-bold text-xs text-slate-300">閉じる</button></div>
+                <div class="panel w-full max-w-sm p-5 border-purple-500/50 text-center relative overflow-hidden"><h3 class="text-base font-black text-purple-300 mb-2">元素転生 / 冒険転生</h3><p class="text-[9px] text-slate-300 mb-2">元素転生で元素を変更できます。冒険レベル上限に到達すると、冒険転生でレベルを1に戻して次の冒険ランクを解放できます（スキルパネルも全てリセットされます）。</p><div class="text-[10px] font-black text-amber-300 bg-black/40 border border-amber-500/30 rounded-full px-3 py-1 inline-block mb-1"><img src="元素転生の巻物.png" alt="" class="icon-scroll"> 元素転生の巻物: <span id="reincarnate-scroll-count">0</span>個</div><div id="reincarnate-scroll-month-status" class="text-[8px] text-slate-400 mb-3"></div><button id="adventure-reincarnate-btn" onclick="confirmAdventureReincarnation()" class="w-full panel py-2 rounded font-black text-[10px] text-cyan-200 border-cyan-500/50 mb-3">冒険転生 (レベル上限を解放)</button><div id="reincarnate-element-list" class="space-y-2 mb-4 overflow-y-auto scrollbar-hide" style="max-height: 320px;"></div><button onclick="closeModal('modal-reincarnate')" class="w-full panel py-2 rounded font-bold text-xs text-slate-300">閉じる</button></div>
             </div>
                         <div id="modal-formation" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-4 border-emerald-500/50 relative overflow-hidden">
@@ -1540,6 +1546,17 @@
             </div>
         </div>
 
+        <div id="modal-play-confirm" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-cyan-500/50">
+                <p id="play-confirm-text" class="text-sm font-black text-white mb-1">プレイしますか？</p>
+                <p id="play-confirm-sub" class="text-[10px] text-slate-400 mb-5"></p>
+                <div class="flex space-x-2">
+                    <button onclick="confirmPlayQuest()" class="flex-1 panel py-2 rounded font-black text-xs bg-cyan-900/50 text-cyan-200 border-cyan-500">はい</button>
+                    <button onclick="cancelPlayQuest()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+
         <div id="modal-hub" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
             <div class="panel w-full max-w-sm p-6 text-center border-sky-500/50">
                 <h3 class="text-base font-black text-sky-300 mb-3 flex items-center justify-center"><img src="ハブボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">HUB</h3>
@@ -1830,10 +1847,10 @@
             },
             elementUnlocked: [],
             skillPanels: {
-                player: { version: 2, unlockedNodes: { core: true }, equippedElementTier: {} },
-                sub1: { version: 2, unlockedNodes: { core: true }, equippedElementTier: {} },
-                sub2: { version: 2, unlockedNodes: { core: true }, equippedElementTier: {} },
-                sub3: { version: 2, unlockedNodes: { core: true }, equippedElementTier: {} }
+                player: { version: 3, byElement: {}, equippedElementTier: {} },
+                sub1: { version: 3, byElement: {}, equippedElementTier: {} },
+                sub2: { version: 3, byElement: {}, equippedElementTier: {} },
+                sub3: { version: 3, byElement: {}, equippedElementTier: {} }
             },
             recruitedChars: [],
             story: { clearedChapters: [], sceneProgress: {} },
@@ -2262,22 +2279,38 @@
             const rad = n.a * Math.PI / 180;
             return [id, { px: +(50 + n.r * Math.sin(rad)).toFixed(2), py: +(50 - n.r * Math.cos(rad)).toFixed(2), parent: n.parent, cost: n.cost }];
         }));
+        // SPは「元素ごとに独立した別枠」。冒険レベルで全元素に同じSPが付与され、ある元素に振っても他の元素のSPは減らない。
+        // skillPanels[キャラID] = { version: 3, byElement: { 元素キー: { unlockedNodes } }, equippedElementTier: { 元素キー: 段 } }
         function createSkillPanelState() {
-            return { version: 2, unlockedNodes: { core: true }, equippedElementTier: {} };
+            return { version: 3, byElement: {}, equippedElementTier: {} };
         }
-        function getSkillPanelData(charId) {
+        function getSkillPanelRoot(charId) {
             if (!state.skillPanels) state.skillPanels = {};
-            const current = state.skillPanels[charId];
-            // 旧来の自由選択式データは、新しいノードツリーへ移行する。
-            if (!current || current.version !== 2 || !current.unlockedNodes) state.skillPanels[charId] = createSkillPanelState();
-            const data = state.skillPanels[charId];
-            data.unlockedNodes = { core: true, ...(data.unlockedNodes || {}) };
-            data.unlockedNodes.core = true;
-            data.equippedElementTier = { ...(data.equippedElementTier || {}) };
-            return data;
+            let root = state.skillPanels[charId];
+            if (!root || typeof root !== 'object') root = state.skillPanels[charId] = createSkillPanelState();
+            if (root.version !== 3) {
+                // 旧データ(v2: 全元素で共通の1枠)は、現在の元素の枠へ引き継ぐ。それ以前の形式は初期化する。
+                const old = (root.version === 2 && root.unlockedNodes) ? root.unlockedNodes : null;
+                const tiers = root.equippedElementTier || {};
+                root = state.skillPanels[charId] = createSkillPanelState();
+                root.equippedElementTier = { ...tiers };
+                if (old) root.byElement[getEquipCharacterElement(charId)] = { unlockedNodes: { core: true, ...old } };
+            }
+            if (!root.byElement || typeof root.byElement !== 'object') root.byElement = {};
+            root.equippedElementTier = { ...(root.equippedElementTier || {}) };
+            return root;
         }
-        function isSkillPanelNodeUnlocked(charId, nodeId) {
-            return !!getSkillPanelData(charId).unlockedNodes[nodeId];
+        // element を省略すると、そのキャラの現在の元素のパネルを返す
+        function getSkillPanelData(charId, element) {
+            const root = getSkillPanelRoot(charId);
+            const el = element || getEquipCharacterElement(charId);
+            const tree = root.byElement[el] || (root.byElement[el] = { unlockedNodes: {} });
+            tree.unlockedNodes = { core: true, ...(tree.unlockedNodes || {}) };
+            tree.unlockedNodes.core = true;
+            return tree;
+        }
+        function isSkillPanelNodeUnlocked(charId, nodeId, element) {
+            return !!getSkillPanelData(charId, element).unlockedNodes[nodeId];
         }
         function getSkillPanelSpent(data) {
             return Object.entries(data?.unlockedNodes || {}).reduce((total, [nodeId, unlocked]) => {
@@ -2287,24 +2320,24 @@
         function getSkillPanelTotalPoints() {
             return Math.max(0, (Number(state.player.adventureLevel) || 1) - 1);
         }
-        function getSkillPanelAvailablePoints(charId) {
-            const data = getSkillPanelData(charId);
+        function getSkillPanelAvailablePoints(charId, element) {
+            const data = getSkillPanelData(charId, element);
             return Math.max(0, getSkillPanelTotalPoints() - getSkillPanelSpent(data));
         }
         function getEquippedElementalSkillTier(charId, element) {
             // 初期状態は第1スキル。第2・第3スキルはパネルを解放すると選択可能。
-            const data = getSkillPanelData(charId);
-            const raw = data.equippedElementTier[element] ?? state.elementSkillLoadout?.[charId]?.[element] ?? 0;
+            const root = getSkillPanelRoot(charId);
+            const raw = root.equippedElementTier[element] ?? state.elementSkillLoadout?.[charId]?.[element] ?? 0;
             const tier = Number.isFinite(Number(raw)) ? Math.floor(Number(raw)) : 0;
-            return (tier === 0 || isSkillPanelNodeUnlocked(charId, `element_${tier}`)) ? Math.max(0, Math.min(2, tier)) : 0;
+            return (tier === 0 || isSkillPanelNodeUnlocked(charId, `element_${tier}`, element)) ? Math.max(0, Math.min(2, tier)) : 0;
         }
         function equipElementalSkill(charId, element, tier) {
             const names = ELEMENTAL_SKILL_NAMES[element] || [];
             if (!names.length) return false;
             const nextTier = Math.max(0, Math.min(names.length - 1, Math.floor(Number(tier) || 0)));
-            const data = getSkillPanelData(charId);
-            if (nextTier > 0 && !isSkillPanelNodeUnlocked(charId, `element_${nextTier}`)) return false;
-            data.equippedElementTier[element] = nextTier;
+            const root = getSkillPanelRoot(charId);
+            if (nextTier > 0 && !isSkillPanelNodeUnlocked(charId, `element_${nextTier}`, element)) return false;
+            root.equippedElementTier[element] = nextTier;
             saveGame();
             return true;
         }
@@ -3760,8 +3793,8 @@
             return ELEMENT_EXP_PER_LEVEL;
         }
 
-        function addElementExp(amount) {
-            const elemKey = state.player.element;
+        function addElementExp(amount, elemKeyArg) {
+            const elemKey = (elemKeyArg && ELEMENTS[elemKeyArg]) ? elemKeyArg : state.player.element;
             if (!state.elementProgress[elemKey]) state.elementProgress[elemKey] = { level: 1, exp: 0 };
             const prog = state.elementProgress[elemKey];
             prog.exp += amount;
@@ -5675,7 +5708,7 @@
                     const sceneUnlocked = sIdx <= scenesDone;
                     const sceneCleared = sIdx < scenesDone;
                     return `
-                        <div ${sceneUnlocked ? `onclick="startStoryScene(${chapterIdx}, ${sIdx})"` : ''} class="panel p-3 flex justify-between items-center ${sceneUnlocked ? 'cursor-pointer' : 'opacity-50'}">
+                        <div ${sceneUnlocked ? `onclick="askStartStoryScene(${chapterIdx}, ${sIdx})"` : ''} class="panel p-3 flex justify-between items-center ${sceneUnlocked ? 'cursor-pointer' : 'opacity-50'}">
                             <div><span class="text-[8px] ${sceneCleared ? 'text-emerald-400' : 'text-cyan-400'} block">${sc.id}${sceneCleared ? ' ・クリア済み' : ''}</span><span class="text-xs font-bold text-white block">${sceneUnlocked ? sc.title : '？？？'}</span><span class="text-[8px] text-emerald-300 block mt-1">消費スタミナ ${ADVENTURE_QUEST_STAMINA_COST}</span></div>
                             <span class="text-xl">${sceneUnlocked ? (sceneCleared ? '✅' : '▶') : '🔒'}</span>
                         </div>
@@ -5685,6 +5718,31 @@
             navQuestLayer('quest-view-story-scenes');
         }
 
+        // クエスト開始前の「○○をプレイしますか？」確認（左: はい / 右: いいえ）
+        let pendingPlayAction = null;
+        function askPlayQuest(label, action, subText = '') {
+            pendingPlayAction = action;
+            document.getElementById('play-confirm-text').innerText = `「${label}」をプレイしますか？`;
+            document.getElementById('play-confirm-sub').innerText = subText;
+            openModal('modal-play-confirm');
+        }
+        function confirmPlayQuest() {
+            const action = pendingPlayAction;
+            pendingPlayAction = null;
+            closeModal('modal-play-confirm');
+            if (action) action();
+        }
+        function cancelPlayQuest() {
+            pendingPlayAction = null;
+            closeModal('modal-play-confirm');
+        }
+        function askStartStoryScene(chapterIdx, sceneIdx) {
+            const chapter = STORY_DATA[chapterIdx];
+            const scene = chapter && chapter.scenes[sceneIdx];
+            if (!scene) return;
+            if (sceneIdx > (state.story.sceneProgress[chapter.id] || 0)) return;
+            askPlayQuest(`${scene.id}. ${scene.title}`, () => startStoryScene(chapterIdx, sceneIdx), `スタミナを${ADVENTURE_QUEST_STAMINA_COST}消費します`);
+        }
         function startStoryScene(chapterIdx, sceneIdx) {
             const chapter = STORY_DATA[chapterIdx];
             const scenesDone = state.story.sceneProgress[chapter.id] || 0;
@@ -5716,7 +5774,12 @@
                 'ミニ・ハム': 'ミニハム.png',
                 '緋色・ハム': '緋色金権覇者ハム.png',
                 'ランペイジ・イット': 'ランペイジイット.png',
-                'コントラ・バーン': 'コントラバーン.png'
+                'コントラ・バーン': 'コントラバーン.png',
+                '青髪ツインテール': 'コントラバーン.png',
+                '東村の村長': '東村.png',
+                '西村の村長': '西村.png',
+                '南村の村長': '南村.png',
+                '北村の村長': '北村.png'
             }[speaker] || `${speaker}.png`;
             return { type: 'image', src: namedImage, fallback: legacyFallbacks[speaker] || null, fallbackText: '👤' };
         }
@@ -5990,7 +6053,7 @@
             nameEl.appendChild(img);
         }
         function getAdventureEnemyImageFile(enemyName) {
-            const imageNameMap = { 'コントラ・バーン': 'コントラバーン.png' };
+            const imageNameMap = { 'コントラ・バーン': 'コントラバーン.png', 'デブグリッチ': 'デブグリッジ.png', 'デブグリッジ': 'デブグリッジ.png' };
             return imageNameMap[enemyName] || `${enemyName}.png`;
         }
 
@@ -6273,14 +6336,19 @@
             return true;
         }
         function resetSkillPanel(charId = state.selectedEquipChar || 'player') {
-            if (!confirm('スキルパネルを初期状態に戻しますか？使用したSPは全額返還されます。')) return;
-            state.skillPanels[charId] = createSkillPanelState();
+            if (!confirm('現在の元素のスキルパネルを初期状態に戻しますか？使用したSPは全額返還されます（他の元素には影響しません）。')) return;
+            const el = getEquipCharacterElement(charId);
+            getSkillPanelRoot(charId).byElement[el] = { unlockedNodes: { core: true } };
             saveGame();
             renderSkillPanel();
             updateEquipTopDisplay();
-            showToast('スキルパネルをリセットしました。SPが返還されました');
+            showToast(`${ELEMENTS[el]?.name || el}のスキルパネルをリセットしました。SPが返還されました`);
         }
         let skillPanelTouchedNode = null;
+        function selectSkillPanelNode(charId, nodeId) {
+            skillPanelTouchedNode = nodeId;
+            unlockSkillPanelNode(charId, nodeId);
+        }
         const SKILL_TREE_BASE = 640;
         let skillPanelView = null;
         function getSkillTreeViewport() { return document.getElementById('skill-tree-viewport'); }
@@ -6408,7 +6476,7 @@
                 return `<line class="skill-tree-line ${unlocked ? 'is-active' : ''}" x1="${p.px}" y1="${p.py}" x2="${n.px}" y2="${n.py}"></line>`;
             }).join('');
             const rings = '<circle class="skill-tree-ring" cx="50" cy="50" r="18"></circle><circle class="skill-tree-ring" cx="50" cy="50" r="31"></circle><circle class="skill-tree-ring" cx="50" cy="50" r="43"></circle>';
-            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div><div class="mt-3 text-[10px] text-amber-200">現在装備中の元素スキル: ${names[tier] || 'なし'}</div>`;
+            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP（${elementName}）</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">SPは元素ごとに別枠です（他の元素のSPは減りません）。中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div><div class="mt-3 text-[10px] text-amber-200">現在装備中の元素スキル: ${names[tier] || 'なし'}</div>`;
             const treeViewport = getSkillTreeViewport();
             if (treeViewport) {
                 bindSkillTreeGestures(treeViewport);
@@ -8105,6 +8173,19 @@
                 ).join('');
             }
 
+            const elementSelect = document.getElementById('admin-element-select');
+            if (elementSelect) {
+                const keys = Object.keys(ELEMENTS).filter(key => isElementUnlocked(key));
+                elementSelect.innerHTML = '<option value="">元素を選択しない</option>' + keys.map(key => {
+                    const prog = state.elementProgress[key] || { level: 1 };
+                    return `<option value="${key}" ${key === state.player.element ? 'selected' : ''}>${ELEMENTS[key].name}（Lv.${prog.level}）${key === state.player.element ? ' 使用中' : ''}</option>`;
+                }).join('');
+            }
+            const elementExpInput = document.getElementById('admin-element-exp');
+            if (elementExpInput) elementExpInput.value = 0;
+            const allWeaponsCheck = document.getElementById('admin-all-weapons');
+            if (allWeaponsCheck) allWeaponsCheck.checked = false;
+
             const choices = [];
             const seen = new Set();
             inventory.forEach(item => {
@@ -8166,6 +8247,30 @@
             updateFirstPersonSettings();
             if (adventureExp > 0) gainAdventureExp(adventureExp, '管理者パネル');
 
+            const elementKey = document.getElementById('admin-element-select')?.value || '';
+            const elementExp = adminNumber('admin-element-exp');
+            if (elementKey && ELEMENTS[elementKey] && elementExp > 0) addElementExp(elementExp, elementKey);
+
+            let weaponMessage = '';
+            if (document.getElementById('admin-all-weapons')?.checked) {
+                const weaponIds = new Set(inventory.map(item => String(item.id)));
+                let addedWeapons = 0;
+                getZukanCatalog('weapon').forEach((def, i) => {
+                    if (inventory.some(owned => owned.type === 'weapon' && owned.name === def.name)) return;
+                    const rarity = def.rarity || 1;
+                    const isKetchupWeapon = KETCHUP_GACHA_ITEMS.some(k => k.type === 'weapon' && k.name === def.name);
+                    const weapon = normalizeEquipmentItem({
+                        id: null, name: def.name, type: 'weapon', rarity, level: 1, maxLevel: rarity * 30,
+                        hp: rarity * 30, atk: rarity * 40, def: 5, enhanceCount: 0,
+                        baseHp: rarity * 30, baseAtk: rarity * 40, baseDef: 5,
+                        iconFile: def.iconFile || `${def.name}.png`,
+                        ...(isKetchupWeapon ? { isKetchup: true } : {})
+                    }, `admin-weapon-${Date.now()}-${i}`, weaponIds);
+                    if (weapon) { inventory.push(weapon); addedWeapons++; }
+                });
+                weaponMessage = addedWeapons > 0 ? `武器を${addedWeapons}個入手しました` : 'すべての武器をすでに所持しています';
+            }
+
             const equipmentIndex = Number(document.getElementById('admin-equipment-select')?.value || -1);
             const equipmentCount = adminNumber('admin-equipment-count');
             const choice = adminEquipmentChoices[equipmentIndex];
@@ -8209,7 +8314,7 @@
             updateEquipTopDisplay();
             saveGame();
             closeModal('modal-admin-panel');
-            showToast(characterMessage || '管理者パネルの内容を反映しました');
+            showToast(characterMessage || weaponMessage || '管理者パネルの内容を反映しました');
         }
 
         const BASE_ELEMENTS = ['fire', 'ice', 'wind', 'earth', 'grass', 'thunder', 'huh'];
@@ -8335,12 +8440,19 @@
             state.player.adventureLevel = 1;
             state.player.adventureExp = 0;
             state.player.maxStamina += 15;
+            // 冒険転生でレベルが1に戻るので、全キャラ・全元素のスキルパネルも初期化する（SPは付与し直し）
+            Object.keys({ player: 1, sub1: 1, sub2: 1, sub3: 1, ...(state.skillPanels || {}) }).forEach(id => {
+                if (!state.skillPanels) state.skillPanels = {};
+                state.skillPanels[id] = createSkillPanelState();
+            });
+            if (typeof renderSkillPanel === 'function') renderSkillPanel();
+            updateEquipTopDisplay();
             updateAdventureRankDisplay();
             updateResources();
             saveGame();
             playSound('decide');
             renderReincarnateModal();
-            showToast(`${nextRank.name}に昇格！ 冒険Lv.1に戻り、上限${nextRank.cap}が解放されました`);
+            showToast(`${nextRank.name}に昇格！ 冒険Lv.1に戻り、上限${nextRank.cap}が解放されました（スキルパネルもリセット）`);
         }
 
         // ==== フルスクリーン ====
@@ -10031,7 +10143,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     const remain = dailyQuestRemaining(type);
                     const done = remain <= 0;
                     return `
-                        <div ${done ? '' : `onclick="startDailyQuest('${type}')"`} class="panel p-3 flex items-center border-l-4 ${q.accent} ${done ? 'opacity-50' : 'cursor-pointer'}">
+                        <div ${done ? '' : `onclick="askStartDailyQuest('${type}')"`} class="panel p-3 flex items-center border-l-4 ${q.accent} ${done ? 'opacity-50' : 'cursor-pointer'}">
                             <div class="flex-1">
                                 <div class="text-xs font-black text-white">${q.name}</div>
                                 <div class="text-[9px] text-slate-300 mt-0.5">報酬(1回): ${dailyRewardHtml(type)}</div>
@@ -10053,6 +10165,12 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     </div>
                 `).join('');
             }
+        }
+        function askStartDailyQuest(type) {
+            const q = DAILY_QUEST_TYPES[type];
+            if (!q) return;
+            if (dailyQuestRemaining(type) <= 0) { showToast('本日の挑戦回数の上限に達しました', true); return; }
+            askPlayQuest(q.name, () => startDailyQuest(type), `スタミナを${DAILY_QUEST_COST}消費します`);
         }
         function startDailyQuest(type) {
             const q = DAILY_QUEST_TYPES[type];
