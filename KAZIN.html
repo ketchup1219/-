@@ -2272,7 +2272,7 @@
             };
         }
         // 配置は中心(50,50)からの角度(0=真上・時計回り)と距離(%)で指定。わざと不規則にばらけさせた円形配置。
-        // 全パネルの必要SP合計 = 冒険レベル上限(120)-1 = 119 を超えないこと（現在: 元素85 + ステータス34 = 119）。
+        // 全パネルの必要SP合計 = 冒険レベル上限(120)-1 = 119 を超えないこと（現在: 元素85 + ステータス26 = 111）。
         const SKILL_PANEL_NODE_POLAR = {
             core: { a: 0, r: 0, parent: null, cost: 0 },
             element_1: { a: 53, r: 19, parent: 'core', cost: 35 },
@@ -2286,14 +2286,6 @@
             hp_7: { a: 115, r: 45, parent: 'hp_5', cost: 1 },
             hp_8: { a: 68, r: 44, parent: 'hp_6', cost: 1 },
             hp_9: { a: 129, r: 45, parent: 'hp_7', cost: 1 },
-            spd_1: { a: 181, r: 19, parent: 'core', cost: 1 },
-            spd_2: { a: 174, r: 30, parent: 'spd_1', cost: 1 },
-            spd_3: { a: 199, r: 29, parent: 'spd_2', cost: 1 },
-            spd_4: { a: 181, r: 41, parent: 'spd_2', cost: 1 },
-            spd_5: { a: 207, r: 42, parent: 'spd_3', cost: 1 },
-            spd_6: { a: 163, r: 41, parent: 'spd_4', cost: 1 },
-            spd_7: { a: 221, r: 44, parent: 'spd_5', cost: 1 },
-            spd_8: { a: 145, r: 42, parent: 'spd_6', cost: 1 },
             def_1: { a: 229, r: 16, parent: 'core', cost: 1 },
             def_2: { a: 250, r: 27, parent: 'def_1', cost: 1 },
             def_3: { a: 276, r: 26, parent: 'def_2', cost: 1 },
@@ -6257,7 +6249,6 @@
                 if (isSkillPanelNodeUnlocked(charId, `atk_${t}`)) atk *= 1.02;
                 if (isSkillPanelNodeUnlocked(charId, `hp_${t}`)) hp *= 1.02;
                 if (isSkillPanelNodeUnlocked(charId, `def_${t}`)) def *= 1.02;
-                if (isSkillPanelNodeUnlocked(charId, `spd_${t}`)) spd *= 1.02;
             });
             return { hp, atk, def, spd };
         }
@@ -6444,6 +6435,9 @@
             const rectPt = e => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
             const pair = () => { const [a, b] = [...pts.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }; };
             vp.addEventListener('pointerdown', e => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                // 1本目の指(マウス)が押された時点で、離され損ねた古いポインタ情報を捨てる（残っているとタップが「ドラッグ/ピンチ」扱いになりアンロックが効かなくなる）
+                if (e.isPrimary) { pts.clear(); lastDist = 0; lastMid = null; dragged = false; }
                 pts.set(e.pointerId, rectPt(e));
                 if (pts.size === 1) { dragged = false; sx = e.clientX; sy = e.clientY; }
                 else if (pts.size === 2) { dragged = true; const g = pair(); lastDist = g.dist; lastMid = g.mid; }
@@ -6453,7 +6447,7 @@
                 const prev = pts.get(e.pointerId), cur = rectPt(e);
                 if (pts.size === 1) {
                     if (!dragged) {
-                        if (Math.hypot(e.clientX - sx, e.clientY - sy) < 8) return;
+                        if (Math.hypot(e.clientX - sx, e.clientY - sy) < (e.pointerType === 'mouse' ? 8 : 14)) return; // 指の軽いブレはタップ扱い
                         dragged = true;
                         try { vp.setPointerCapture(e.pointerId); } catch (err) {}
                     }
@@ -6491,6 +6485,16 @@
             switchSubView('content-equip', 'equip-view-skill');
             renderSkillPanel();
         }
+        function selectElementalSkillTier(charId, element, tier) {
+            if (equipElementalSkill(charId, element, tier)) {
+                playSound('tap');
+                const nm = (ELEMENTAL_SKILL_NAMES[element] || [])[tier];
+                showToast(`元素スキル「${nm}」を装備しました`);
+                renderSkillPanel();
+            } else {
+                showToast('このスキルはまだ習得していません', true);
+            }
+        }
         function renderSkillPanel() {
             const container = document.getElementById('skill-panel-content');
             if (!container) return;
@@ -6507,7 +6511,7 @@
                 element_1: [`${ELEMENTAL_SKILL_ICONS[element] || '✨'} ${names[1] || '追加元素スキル'}`, `${elementName}・第2スキルを習得`],
                 element_2: [`${ELEMENTAL_SKILL_ICONS[element] || '✨'} ${names[2] || '上位元素スキル'}`, `${elementName}・第3スキルを習得`]
             };
-            const statInfo = { atk: ['攻撃', '攻撃力'], hp: ['HP', 'HP'], def: ['守備', '守備力'], spd: ['速度', '素早さ'] };
+            const statInfo = { atk: ['攻撃', '攻撃力'], hp: ['HP', 'HP'], def: ['守備', '守備力'] };
             Object.entries(statInfo).forEach(([key, [shortName, longName]]) => {
                 [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(t => { nodeInfo[`${key}_${t}`] = [`${shortName}+2%`, `${longName}アップ（${t}段目）`]; });
             });
@@ -6529,7 +6533,15 @@
                 return `<line class="skill-tree-line ${unlocked ? 'is-active' : ''}" x1="${p.px}" y1="${p.py}" x2="${n.px}" y2="${n.py}"></line>`;
             }).join('');
             const rings = '<circle class="skill-tree-ring" cx="50" cy="50" r="18"></circle><circle class="skill-tree-ring" cx="50" cy="50" r="31"></circle><circle class="skill-tree-ring" cx="50" cy="50" r="43"></circle>';
-            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP（${elementName}）</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">SPは元素ごとに別枠です（他の元素のSPは減りません）。中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div><div class="mt-3 text-[10px] text-amber-200">現在装備中の元素スキル: ${names[tier] || 'なし'}</div>`;
+            // 装備する元素スキルの選択（第1スキルは最初から、第2・第3はパネル解放で選べる）
+            const skillPicker = names.length ? `<div class="panel p-3 mt-3 border-amber-500/40"><div class="text-[10px] font-black text-amber-200 mb-2">装備する元素スキル（${elementName}）</div><div class="space-y-1.5">${names.map((nm, i) => {
+                const owned = i === 0 || !!data.unlockedNodes[`element_${i}`];
+                const active = tier === i;
+                const cls = active ? 'border-amber-400 bg-amber-950/40 text-amber-100' : owned ? 'border-slate-600 text-slate-200' : 'border-slate-700 text-slate-500 opacity-60';
+                const status = active ? '装備中' : owned ? 'タップで装備' : `未習得（「${nm}」パネルを解放）`;
+                return `<button type="button" ${owned ? '' : 'disabled'} onclick="selectElementalSkillTier('${charId}','${element}',${i})" class="w-full panel px-3 py-2 rounded-lg flex items-center justify-between gap-2 text-left border ${cls}"><span class="text-[11px] font-black">${ELEMENTAL_SKILL_ICONS[element] || '✨'} 第${i + 1}スキル：${nm}</span><span class="text-[9px] font-bold shrink-0">${status}</span></button>`;
+            }).join('')}</div></div>` : `<div class="mt-3 text-[10px] text-slate-400">この元素には装備できる元素スキルがありません</div>`;
+            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP（${elementName}）</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">SPは元素ごとに別枠です（他の元素のSPは減りません）。中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div>${skillPicker}`;
             const treeViewport = getSkillTreeViewport();
             if (treeViewport) {
                 bindSkillTreeGestures(treeViewport);
