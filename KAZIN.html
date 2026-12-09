@@ -1715,6 +1715,43 @@
             grass: { atLevel: 50, unlocks: 'tree' },
             thunder: { atLevel: 50, unlocks: 'electric' }
         };
+        // ==== 元素相性 ====
+        // 内部キーと表示名の対応: fire=火 / ice=水 / thunder=電 / wind=風 / grass=草 / earth=土 / huh=huh
+        // 元素進化(炎・氷・嵐・岩・花・雷)しても相性は元の元素と同じ。
+        const ELEMENT_AFFINITY = {
+            fire:    { strong: ['grass', 'wind'],    weak: ['ice', 'earth'] },
+            ice:     { strong: ['fire', 'earth'],    weak: ['thunder', 'grass'] },
+            thunder: { strong: ['ice', 'wind'],      weak: ['earth', 'grass'] },
+            wind:    { strong: ['grass', 'earth'],   weak: ['fire', 'thunder'] },
+            grass:   { strong: ['ice', 'earth'],     weak: ['fire', 'wind'] },
+            earth:   { strong: ['fire', 'thunder'],  weak: ['ice', 'grass'] },
+            huh:     { strong: [],                   weak: [] }
+        };
+        const ELEMENT_ADVANTAGE_MULT = 1.2;
+        const ELEMENT_DISADVANTAGE_MULT = 0.75;
+        function getBaseElement(key) {
+            const base = Object.keys(ELEMENT_UPGRADE_MAP).find(b => ELEMENT_UPGRADE_MAP[b].unlocks === key);
+            return base || key;
+        }
+        // 攻撃側の元素 → 防御側の元素 へのダメージ倍率（相性が無ければ1）
+        function getElementAffinityMultiplier(attackerElement, defenderElement) {
+            const affinity = ELEMENT_AFFINITY[getBaseElement(attackerElement)];
+            if (!affinity) return 1;
+            const target = getBaseElement(defenderElement);
+            if (affinity.strong.includes(target)) return ELEMENT_ADVANTAGE_MULT;
+            if (affinity.weak.includes(target)) return ELEMENT_DISADVANTAGE_MULT;
+            return 1;
+        }
+        function getElementAffinityNote(multiplier) {
+            return multiplier > 1 ? ' こうかはばつぐんだ！' : (multiplier < 1 ? ' こうかはいまひとつ…' : '');
+        }
+        function getElementAffinityText(key) {
+            const affinity = ELEMENT_AFFINITY[getBaseElement(key)];
+            if (!affinity) return '';
+            if (!affinity.strong.length && !affinity.weak.length) return '弱点・耐性なし（安定したダメージ）';
+            const names = list => list.map(k => ELEMENTS[k].name).join('・');
+            return `強い: ${names(affinity.strong)} / 弱い: ${names(affinity.weak)}`;
+        }
         const ELEMENT_EXP_PER_LEVEL = 100;
         const ELEMENT_EXP_PER_QUEST = 20;
         const ADVENTURE_MAX_LEVEL = 120;
@@ -8385,6 +8422,7 @@
                         <div class="flex items-center justify-between"><span class="text-xs font-black ${el.class}">${el.name}</span><span class="text-[10px] font-mono font-black text-amber-300">Lv.${prog.level}</span></div>
                         <div class="w-full h-1.5 bg-black/60 rounded-full mt-1 overflow-hidden"><div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400" style="width:${pct}%"></div></div>
                         <div class="text-[8px] text-slate-500 mt-0.5">EXP ${prog.exp}/${need}</div>
+                        <div class="text-[8px] text-slate-400">${getElementAffinityText(key)}</div>
                     </div>
                     ${isCurrent ? '<span class="ml-2 text-[9px] font-black text-amber-300">使用中</span>' : ''}
                 </button>`;
@@ -8933,7 +8971,8 @@
                 hp: Math.floor(mpNum(s.hp, 1, 9999999, 100)),
                 atk: Math.floor(mpNum(s.atk, 0, 9999999, 10)),
                 def: Math.floor(mpNum(s.def, 0, 9999999, 0)),
-                spd: mpNum(s.spd, 0.1, 5, 1)
+                spd: mpNum(s.spd, 0.1, 5, 1),
+                el: ELEMENTS[state.player.element] ? state.player.element : ''
             };
         }
         async function mpUpdateMyStats() {
@@ -9308,7 +9347,8 @@
                 party: list.map(m => ({
                     u: m.uid, n: mpClean(m.name, 12) || '主人公', i: mpClean(m.icon, 8) || '🧙', im: mpSafeImg(m.im),
                     hp: Math.floor(mpNum(m.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(m.atk, 0, 9999999, 10)),
-                    def: Math.floor(mpNum(m.def, 0, 9999999, 0)), spd: mpNum(m.spd, 0.1, 5, 1)
+                    def: Math.floor(mpNum(m.def, 0, 9999999, 0)), spd: mpNum(m.spd, 0.1, 5, 1),
+                    el: ELEMENTS[m.el] ? m.el : ''
                 }))
             };
 
@@ -9348,7 +9388,7 @@
             b.party = cfg.party.map(p => {
                 const hp = Math.floor(mpNum(p.hp, 1, 99999999, 100));
                 return {
-                    id: 'mp_' + p.u, ownerUid: p.u, isSelfMulti: p.u === MP.uid,
+                    id: 'mp_' + p.u, ownerUid: p.u, isSelfMulti: p.u === MP.uid, element: ELEMENTS[p.el] ? p.el : undefined,
                     name: mpClean(p.n, 12) || '主人公', icon: mpClean(p.i, 8) || '🧙', iconImage: mpSafeImg(p.im),
                     hp, maxHp: hp, atk: Math.floor(mpNum(p.atk, 0, 99999999, 10)), def: Math.floor(mpNum(p.def, 0, 99999999, 0)), spd: mpNum(p.spd, 0.1, 5, 1),
                     isGuard: false, ct: 0,
@@ -10401,7 +10441,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const base = CHAR_DB[dbId];
             const stats = getCharTotalStats(dbId, options);
             return {
-                id: dbId, name: base.name, icon: base.icon, iconImage: base.adventureImage || base.iconImage,
+                id: dbId, name: base.name, icon: base.icon, iconImage: base.adventureImage || base.iconImage, element: base.element,
                 hp: stats.hp, maxHp: stats.hp, atk: stats.atk, def: stats.def, spd: base.spd,
                 isGuard: false, ct: 0,
                 skills: getBattleSkills(dbId, base.element)
@@ -10634,8 +10674,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }
 
             playSound('attack');
-            const dmg = Math.max(1, Math.floor(char.atk * (0.8 + Math.random()*0.4)));
-            showBattleLog(`${char.name}の　こうげき！`, `${battleState.enemy.name}に　${dmg}のダメージ！`);
+            const affinity = getElementAffinityMultiplier(char.element, battleState.enemy.element);
+            const dmg = Math.max(1, Math.floor(char.atk * (0.8 + Math.random()*0.4) * affinity));
+            showBattleLog(`${char.name}の　こうげき！`, `${battleState.enemy.name}に　${dmg}のダメージ！${getElementAffinityNote(affinity)}`);
             multiEmit({ k: 'auto', c: cIdx, d: dmg });
             applyDamageToEnemy(dmg, false);
         }
@@ -10734,10 +10775,11 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if(icon) { icon.classList.remove('char-action-anim'); void icon.offsetWidth; icon.classList.add('char-action-anim'); }
                     const flash = document.getElementById('damage-flash');
                     if (flash) { flash.style.opacity = '0.5'; setTimeout(() => flash.style.opacity = '0', 100); }
-                    const dmg = Math.floor(char.atk * skill.power * (0.9 + Math.random()*0.2));
+                    const affinity = getElementAffinityMultiplier(skill.element || char.element, battleState.enemy.element);
+                    const dmg = Math.floor(char.atk * skill.power * (0.9 + Math.random()*0.2) * affinity);
                     const isCrit = Math.random() < 0.2;
                     const finalDmg = isCrit ? dmg * 2 : dmg;
-                    showBattleLog(`${char.name}の　${skill.name}！`, `${battleState.enemy.name}に　${finalDmg}のダメージ！`);
+                    showBattleLog(`${char.name}の　${skill.name}！`, `${battleState.enemy.name}に　${finalDmg}のダメージ！${getElementAffinityNote(affinity)}`);
                     multiEmit({ k: 'skill', c: cIdx, s: sIdx, d: finalDmg, x: isCrit ? 1 : 0 });
                     applyDamageToEnemy(finalDmg, isCrit);
                 }
@@ -10795,7 +10837,8 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const targetIdx = Math.floor(Math.random() * aliveChars.length);
             const target = aliveChars[targetIdx];
             
-            let dmg = useSkill ? Math.floor(battleState.enemy.atk * 2.4) : battleState.enemy.atk;
+            const affinity = getElementAffinityMultiplier(battleState.enemy.element, target.element);
+            let dmg = Math.floor((useSkill ? Math.floor(battleState.enemy.atk * 2.4) : battleState.enemy.atk) * affinity);
             if (target.isGuard) {
                 dmg = Math.floor(dmg * 0.2);
                 target.isGuard = false;
@@ -10806,7 +10849,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             
             const realIdx = battleState.party.findIndex(c => c === target);
             showDamagePopup(`char-icon-${realIdx}`, dmg, useSkill ? 'crit' : 'normal');
-            showBattleLog(`${battleState.enemy.name}の　${useSkill ? battleState.enemy.skillName : 'こうげき'}！`, `${target.name}に　${dmg}のダメージ！`);
+            showBattleLog(`${battleState.enemy.name}の　${useSkill ? battleState.enemy.skillName : 'こうげき'}！`, `${target.name}に　${dmg}のダメージ！${getElementAffinityNote(affinity)}`);
 
             multiEmit({ k: 'eatk', t: realIdx, d: dmg, sk: useSkill ? 1 : 0 });
             if(battleState.party.every(c => c.hp <= 0)) {
