@@ -817,15 +817,9 @@
                             <span id="eq-top-pillow" class="text-xs font-black text-purple-200 truncate w-full text-center mt-0.5">未装備 (こころ)</span>
                         </div>
                         <button onclick="openSkillPanel()" class="w-full mt-3 panel p-3 rounded-xl border-fuchsia-500/50 text-fuchsia-200 font-black text-xs tracking-widest hover:bg-fuchsia-950/30">✨ スキルパネルを開く</button>
-                        <button onclick="openEngraveView()" class="w-full mt-2 panel p-3 rounded-xl border-amber-500/50 text-amber-200 font-black text-xs tracking-widest hover:bg-amber-950/30">🔱 刻印</button>
-                    </div>
-                    <div id="equip-view-engrave" class="sub-view">
-                        <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel px-3 py-1 text-xs font-bold text-slate-300 mr-3">◀ 戻る</button><h2 class="text-base font-black text-amber-300">刻印</h2></div>
-                        <div id="engrave-content"></div>
                     </div>
                     <div id="equip-view-list" class="sub-view">
                         <div class="flex justify-between items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel px-3 py-1 text-xs font-bold text-slate-300 hover:text-white flex items-center">◀ 戻る</button><h2 id="equip-list-title" class="text-base font-black text-amber-300 tracking-wider">装備一覧</h2><div class="flex items-center gap-1"><div class="text-[10px] text-slate-400">件数: <span id="eq-list-count-display">0/0</span></div><button onclick="openBatchSellModal()" class="panel px-2 py-1 text-[9px] font-black text-rose-200 border-rose-500/50">まとめて売る</button></div></div>
-                        <div class="flex gap-2 mb-2"><input id="equip-filter-name" type="search" placeholder="名前で絞り込み" oninput="renderEquipList()" class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-600 px-3 py-3 text-base text-white"><select id="equip-filter-rarity" onchange="renderEquipList()" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-3 text-base text-amber-300"><option value="0">全ての星</option><option value="1">★1</option><option value="2">★2</option><option value="3">★3</option><option value="4">★4</option><option value="5">★5</option></select></div>
                         <div id="equip-list-container" class="space-y-2"></div>
                     </div>
                     <div id="equip-view-detail" class="sub-view">
@@ -1274,7 +1268,7 @@
                         <div id="login-bonus-calendar" class="grid grid-cols-7 gap-1.5"></div>
                         <div id="login-bonus-progress" class="text-[9px] text-emerald-200 mt-2">次のボーナスまであと6日</div>
                     </div>
-                    <div id="login-bonus-status" class="text-xs font-black text-amber-200 mb-1">7日ごとに草ジュエル×3＋ランダム報酬</div>
+                    <div id="login-bonus-status" class="text-xs font-black text-amber-200 mb-1">毎日ポストにログインボーナスが届きます（7日目は草ジュエル×3＋ランダム報酬）</div>
                     <div id="login-bonus-last-reward" class="text-[10px] text-slate-300 min-h-[18px] mb-3"></div>
                     <button onclick="closeModal('modal-login-bonus')" class="w-full panel py-2.5 rounded-xl text-xs font-bold text-slate-300">閉じる</button>
                 </div>
@@ -1559,17 +1553,6 @@
                 <div class="flex space-x-2">
                     <button onclick="confirmPlayQuest()" class="flex-1 panel py-2 rounded font-black text-xs bg-cyan-900/50 text-cyan-200 border-cyan-500">はい</button>
                     <button onclick="cancelPlayQuest()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="modal-extract-confirm" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
-            <div class="panel w-full max-w-sm p-6 text-center border-fuchsia-500/50">
-                <p class="text-sm font-black text-white mb-1">本当にスキルを抜き取りますか？</p>
-                <p id="extract-confirm-sub" class="text-[10px] text-rose-300 mb-5"></p>
-                <div class="flex space-x-2">
-                    <button onclick="confirmExtractSkill()" class="flex-1 panel py-2 rounded font-black text-xs bg-cyan-900/50 text-cyan-200 border-cyan-500">はい</button>
-                    <button onclick="cancelExtractSkill()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                 </div>
             </div>
         </div>
@@ -2271,225 +2254,22 @@
             if (equippedId === null || equippedId === undefined) return null;
             return inventory.find(item => String(item.id) === String(equippedId) && item.type === 'weapon') || null;
         }
-        // 武器名ごとの固有スキル名。ここにない武器は「武器名・固有技」になる。
-        const WEAPON_SKILL_NAMES = {
-            '冒険者のナイフ': 'クイックエッジ',
-            'ひのきのぼう': '渾身の一撃',
-            '石の剣': '一刀両断',
-            '銅の剣': '一刀両断',
-            '鉄の剣': '一刀両断',
-            '鋼の剣': '一刀両断',
-            '青銅の剣': '一刀両断',
-            'プラチナの剣': '一刀両断',
-            '銀の剣': '一刀両断',
-            '金の剣': '一刀両断',
-            'ダイヤの剣': 'ダイヤレイ',
-            'エメラルドの剣': 'エメラルレイ',
-            'ルビーの剣': 'ルビーレイ',
-            'サファイアの剣': 'サファイレイ',
-            '火の剣': '火烈斬',
-            '水の剣': '水烈斬',
-            '電の剣': '電烈斬',
-            '風の剣': '風烈斬',
-            '草の剣': '草烈斬',
-            '土の剣': '土烈斬',
-            '炎の剣': '炎神楽',
-            '氷の剣': '氷神楽',
-            '雷の剣': '雷神楽',
-            '嵐の剣': '嵐神楽',
-            '花の剣': '花神楽',
-            '岩の剣': '岩神楽',
-            '紅桜': '紅蓮天照斬'
-        };
-        // 刻印: 武器のスキルは state.weaponSkillStock へ抜き取り、別の武器(item.engraved)へ入れられる。
-        function getWeaponSkillName(weaponName) {
-            return WEAPON_SKILL_NAMES[weaponName] || `${weaponName}・固有技`;
-        }
-        const MAX_WEAPON_SKILLS = 2; // 武器固有スキルも含めた上限
-        // original: その武器にもともと入っている固有スキル（抜き取ると武器が壊れる）
-        function getWeaponSkillsOf(weapon) {
-            if (Array.isArray(weapon.skillSlots)) return weapon.skillSlots.map(sk => ({ ...sk, original: sk.original ?? sk.from === weapon.name }));
-            if (weapon.engraved) return [{ ...weapon.engraved, original: false }];
-            return weapon.skillExtracted ? [] : [{ from: weapon.name, rarity: weapon.rarity, original: true }];
-        }
-        function setWeaponSkills(weapon, skills) {
-            weapon.skillSlots = skills.map(sk => ({ from: sk.from, rarity: sk.rarity, original: !!sk.original }));
-            weapon.skillExtracted = true;
-            delete weapon.engraved;
-        }
-        function getWeaponSkillLabel(weapon) {
-            return getWeaponSkillsOf(weapon).map(sk => getWeaponSkillName(sk.from)).join('・') || 'なし';
-        }
-        function stockWeaponSkill(skill) {
-            if (!Array.isArray(state.weaponSkillStock)) state.weaponSkillStock = [];
-            state.weaponSkillStock.push({ id: createEquipmentId('wskill'), from: skill.from, rarity: skill.rarity });
-        }
-        // その武器を装備しているキャラのID（誰も装備していなければ null）
-        function getWeaponWearer(weaponId) {
-            return ['player', ...(state.recruitedChars || [])].find(id => String(getEquippedWeaponForBattle(id)?.id) === String(weaponId)) || null;
-        }
-        function getWearerName(charId) {
-            return charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId;
-        }
-        let pendingExtract = null;
-        function extractWeaponSkill(weaponId, slot) {
-            const weapon = getInventoryItemById(weaponId);
-            if (!weapon || weapon.type !== 'weapon') return;
-            const skill = getWeaponSkillsOf(weapon)[slot];
-            if (!skill) return;
-            pendingExtract = { weaponId, slot };
-            document.getElementById('extract-confirm-sub').innerText = skill.original
-                ? `「${getWeaponSkillName(skill.from)}」は${weapon.name}の固有スキルです。抜き取ると武器は破壊されます（入れていたスキルは所持スキルに戻ります）。`
-                : `${weapon.name}から「${getWeaponSkillName(skill.from)}」を抜き取ります。`;
-            openModal('modal-extract-confirm');
-        }
-        function cancelExtractSkill() {
-            pendingExtract = null;
-            closeModal('modal-extract-confirm');
-        }
-        function confirmExtractSkill() {
-            const request = pendingExtract;
-            cancelExtractSkill();
-            const weapon = request && getInventoryItemById(request.weaponId);
-            if (!weapon) return;
-            const skills = getWeaponSkillsOf(weapon);
-            const skill = skills[request.slot];
-            if (!skill) return;
-            let message = `「${getWeaponSkillName(skill.from)}」を抜き取りました`;
-            if (skill.original) {
-                // 固有スキルがなくなる武器は壊れる。入っていたスキルはすべて所持スキルへ。
-                skills.forEach(stockWeaponSkill);
-                inventory = inventory.filter(item => String(item.id) !== String(weapon.id));
-                Object.values(state.charEquip).forEach(c => {
-                    if (String(c.equipped?.weapon) === String(weapon.id)) c.equipped.weapon = null;
-                });
-                message += `。${weapon.name}は壊れました`;
-            } else {
-                stockWeaponSkill(skill);
-                setWeaponSkills(weapon, skills.filter((_, i) => i !== request.slot));
-            }
-            saveGame();
-            updateEquipTopDisplay();
-            renderEngraveView();
-            showToast(message);
-        }
-        // replaceSlot を指定すると、そのスキルと入れ替える
-        function engraveWeaponSkill(weaponId, replaceSlot) {
-            const weapon = getInventoryItemById(weaponId);
-            const skill = (state.weaponSkillStock || []).find(sk => sk.id === engraveSkillId);
-            if (!weapon || weapon.type !== 'weapon' || !skill) return;
-            const skills = [...getWeaponSkillsOf(weapon)];
-            const old = replaceSlot === undefined ? null : skills[replaceSlot];
-            if (old?.original) return; // 固有スキルは入れ替えできない
-            if (!old && skills.length >= MAX_WEAPON_SKILLS) {
-                showToast('スキルは2つまでです。入れ替えるスキルを選んでください', true);
-                return;
-            }
-            const name = getWeaponSkillName(skill.from);
-            const note = old ? `\n「${getWeaponSkillName(old.from)}」は所持スキルに戻ります。` : '';
-            if (!confirm(`${weapon.name}に「${name}」を入れますか？${note}`)) return;
-            state.weaponSkillStock = state.weaponSkillStock.filter(sk => sk.id !== skill.id);
-            if (old) { stockWeaponSkill(old); skills[replaceSlot] = skill; }
-            else skills.push(skill);
-            setWeaponSkills(weapon, skills);
-            engraveSkillId = null;
-            saveGame();
-            renderEngraveView();
-            showToast(`${weapon.name}に「${name}」を入れました`);
-        }
-        let engraveListOpen = false;
-        let engraveSkillId = null; // 入れ先の武器を選んでいる最中の所持スキル
-        function showEngraveList(open) {
-            engraveListOpen = open;
-            engraveSkillId = null;
-            playSound('tap');
-            renderEngraveView();
-        }
-        function selectEngraveSkill(skillId) {
-            engraveSkillId = skillId;
-            playSound('tap');
-            renderEngraveView();
-        }
-        function openEngraveView() {
-            playSound('tap');
-            engraveListOpen = false;
-            engraveSkillId = null;
-            engraveFilter.name = '';
-            engraveFilter.rarity = 0;
-            switchSubView('content-equip', 'equip-view-engrave');
-            renderEngraveView();
-        }
-        // 武器選択の絞り込み（名前・星）。入力欄を作り直さないよう、行の表示だけを切り替える
-        const engraveFilter = { name: '', rarity: 0 };
-        function setEngraveFilter(key, value) {
-            engraveFilter[key] = value;
-            applyEngraveFilter();
-        }
-        function applyEngraveFilter() {
-            const box = document.getElementById('engrave-content');
-            const input = box?.querySelector('#engrave-filter-name');
-            if (!input) return;
-            const select = box.querySelector('#engrave-filter-rarity');
-            if (input.value !== engraveFilter.name) input.value = engraveFilter.name;
-            select.value = String(engraveFilter.rarity);
-            const word = engraveFilter.name.trim();
-            let shown = 0;
-            const rows = box.querySelectorAll('[data-weapon]');
-            rows.forEach(row => {
-                const hit = row.dataset.weapon.includes(word) && (!engraveFilter.rarity || Number(row.dataset.rarity) === engraveFilter.rarity);
-                row.style.display = hit ? '' : 'none';
-                if (hit) shown++;
-            });
-            box.querySelector('#engrave-filter-empty').style.display = rows.length && !shown ? '' : 'none';
-        }
-        function renderEngraveView() {
-            const container = document.getElementById('engrave-content');
-            if (!container) return;
-            const card = (onclick, title, sub, rarity) => `<div onclick="${onclick}" class="panel p-4 min-h-[76px] flex justify-between items-center cursor-pointer hover:border-amber-400"><div class="min-w-0 flex-1"><div class="text-base font-black text-white">${title}</div><div class="text-xs text-slate-300 mt-1">${sub}</div></div><span class="text-amber-400 text-base ml-2">★${rarity}</span></div>`;
-            const header = (back, title) => `<div class="flex justify-between items-center my-2"><button type="button" onclick="${back}" class="panel px-4 py-3 text-sm font-bold text-slate-300">◀ 戻る</button><span class="text-sm font-black text-amber-300">${title}</span><span class="w-12"></span></div>`;
-            const empty = text => `<div class="text-center text-xs text-slate-400 py-6">${text}</div>`;
-            const filterBar = `<div class="flex gap-2 my-2"><input id="engrave-filter-name" type="search" placeholder="武器の名前で絞り込み" oninput="setEngraveFilter('name', this.value)" class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-600 px-3 py-3 text-base text-white"><select id="engrave-filter-rarity" onchange="setEngraveFilter('rarity', Number(this.value))" class="rounded-lg bg-slate-900 border border-slate-600 px-2 py-3 text-base text-amber-300"><option value="0">全ての星</option>${[1, 2, 3, 4, 5].map(r => `<option value="${r}">★${r}</option>`).join('')}</select></div><div id="engrave-filter-empty" style="display:none" class="text-center text-sm text-slate-400 py-4">条件に合う武器がありません</div>`;
-            const stock = state.weaponSkillStock || [];
-            const selected = stock.find(sk => sk.id === engraveSkillId);
-            const weapons = inventory.filter(w => w.type === 'weapon');
-            const wearerNote = w => getWeaponWearer(w.id) ? `／${getWearerName(getWeaponWearer(w.id))}が装備中` : '';
-            if (selected) {
-                const cards = weapons.map(w => {
-                    const skills = getWeaponSkillsOf(w);
-                    const info = `スキル ${skills.length}/${MAX_WEAPON_SKILLS}: ${getWeaponSkillLabel(w)}${wearerNote(w)}`;
-                    const swaps = skills.length >= MAX_WEAPON_SKILLS ? `<div class="flex gap-1 mt-1">${skills.map((sk, i) => sk.original ? '' : `<button type="button" onclick="engraveWeaponSkill('${w.id}', ${i})" class="panel flex-1 px-2 py-3 rounded text-xs font-black text-fuchsia-200">${getWeaponSkillName(sk.from)}と入れ替え</button>`).join('')}</div>` : '';
-                    return `<div data-weapon="${w.name}" data-rarity="${w.rarity}">${card(`engraveWeaponSkill('${w.id}')`, `${w.name}（+${w.enhanceCount}）`, info, w.rarity)}${swaps}</div>`;
-                }).join('') || empty('武器を所持していません');
-                container.innerHTML = `${header('selectEngraveSkill(null)', `「${getWeaponSkillName(selected.from)}」の入れ先`)}${filterBar}<div class="space-y-2">${cards}</div>`;
-            } else if (engraveListOpen) {
-                const cards = stock.map(sk => card(`selectEngraveSkill('${sk.id}')`, `⚔️ ${getWeaponSkillName(sk.from)}`, `抽出元: ${sk.from}｜タップで入れ先を選ぶ`, sk.rarity)).join('') || empty('抜き取ったスキルを所持していません');
-                container.innerHTML = `${header('showEngraveList(false)', '所持スキル 一覧')}<div class="space-y-2">${cards}</div>`;
-            } else {
-                const rows = [...weapons].sort((a, b) => !!getWeaponWearer(b.id) - !!getWeaponWearer(a.id)).flatMap(w => getWeaponSkillsOf(w).map((sk, i) =>
-                    `<div data-weapon="${w.name}" data-rarity="${w.rarity}" class="flex justify-between items-center gap-3 border-b border-white/10 py-3"><span class="w-12 h-12 shrink-0 flex items-center justify-center text-3xl">${getItemIcon(w)}</span><span class="flex-1 min-w-0 text-xs text-slate-200">${w.name}（+${w.enhanceCount}）${wearerNote(w)}<br><span class="text-base font-black text-amber-300">${getWeaponSkillName(sk.from)}</span></span><button type="button" onclick="extractWeaponSkill('${w.id}', ${i})" class="panel px-4 py-3 min-h-[48px] rounded-lg text-sm font-black text-fuchsia-200 shrink-0">抜き取る</button></div>`
-                )).join('') || empty('抜き取れる武器がありません');
-                container.innerHTML = `<button type="button" onclick="showEngraveList(true)" class="w-full mt-2 panel p-4 rounded-xl border-amber-500/50 text-amber-200 font-black text-sm">📜 所持スキルを表示する</button><div class="panel p-3 mt-3 border-fuchsia-500/40"><div class="text-sm font-black text-fuchsia-200 mb-2">武器を選んでスキルを抜き取る</div>${filterBar}${rows}</div>`;
-            }
-            applyEngraveFilter();
-        }
-        function createWeaponSkills(charId) {
+        function createWeaponSkill(charId) {
             const weapon = getEquippedWeaponForBattle(charId);
-            const sources = weapon ? getWeaponSkillsOf(weapon) : [{ from: '素手', rarity: 1 }];
-            return sources.slice(0, MAX_WEAPON_SKILLS).map((source, slot) => {
-                const rarity = Math.max(1, Number(source.rarity) || 1);
-                return {
-                    id: `weapon_skill_${charId}_${weapon?.id ?? 'none'}_${slot}`,
-                    name: getWeaponSkillName(source.from),
-                    icon: '⚔️',
-                    maxCt: (5.5 + Math.min(4, rarity - 1) * 0.5) * SKILL_CHARGE_TIME_MULTIPLIER,
-                    type: 'attack',
-                    power: 1.7 + rarity * 0.18,
-                    color: '#f59e0b',
-                    level: rarity,
-                    weaponId: weapon?.id ?? null,
-                    category: 'weapon'
-                };
-            });
+            const weaponName = weapon?.name || '素手';
+            const rarity = Math.max(1, Number(weapon?.rarity) || 1);
+            return {
+                id: `weapon_skill_${charId}_${weapon?.id ?? 'none'}`,
+                name: `${weaponName}・固有技`,
+                icon: '⚔️',
+                maxCt: (5.5 + Math.min(4, rarity - 1) * 0.5) * SKILL_CHARGE_TIME_MULTIPLIER,
+                type: 'attack',
+                power: 1.7 + rarity * 0.18,
+                color: '#f59e0b',
+                level: rarity,
+                weaponId: weapon?.id ?? null,
+                category: 'weapon'
+            };
         }
         // 配置は中心(50,50)からの角度(0=真上・時計回り)と距離(%)で指定。わざと不規則にばらけさせた円形配置。
         // 全パネルの必要SP合計 = 冒険レベル上限(120)-1 = 119 を超えないこと（現在: 元素85 + ステータス26 = 111）。
@@ -2595,9 +2375,9 @@
             const activeTier = getEquippedElementalSkillTier(charId, element);
             const activeElementalSkill = createElementalSkill(element, activeTier);
             const elementalSkills = activeElementalSkill ? [activeElementalSkill] : [];
-            const weaponSkills = createWeaponSkills(charId);
+            const weaponSkill = createWeaponSkill(charId);
             const guardSkill = { ...SKILL_DB.guard, category: 'defense' };
-            return [...elementalSkills, ...weaponSkills, guardSkill].map(skill => ({ ...skill, currentCt: 0 }));
+            return [...elementalSkills, weaponSkill, guardSkill].map(skill => ({ ...skill, currentCt: 0 }));
         }
 
         const CHAR_DB = {
@@ -2675,7 +2455,7 @@
                 icon: '🏰', bg: 'ジュンルナリア2.png', bgm: 'ジュンルナリア.mp3',
                 scenes: [
                     {
-                        id: '2-1', title: 'ジュン・ルナリアへ',
+                        id: '2-1', title: 'ジュン・ルナリアへ', bg: '草原.png', bgm: '草原.mp3',
                         lines: [
                             { speaker: 'narration', text: '朝霧がまだ晴れない村の境界線。あなたは深く息を吸い込むと、相棒である愛馬のエコーの首筋を優しく撫でた。' },
                             { speaker: '主人公', text: '「行くぞ、エコー。振り返っている暇はないんだ」' },
@@ -2899,7 +2679,7 @@
                         ]
                     },
                     {
-                        id: '3-3', title: '決戦',
+                        id: '3-3', title: '決戦', bg: 'スイーツ工場2.png', bgm: 'スイーツ工場.mp3',
                         lines: [
                             { speaker: 'narration', text: '待ち構えていたのは、巨大なデコレーションケーキとおぞましいバグの触手が融合したホイップグリッチでした。' },
                             { speaker: 'ホイップグリッチ', text: '（ゲーギ…ゲーギ…！！）' },
@@ -3003,7 +2783,7 @@
                         ]
                     },
                     {
-                        id: '4-2', title: '出会いとHuhランドの過去',
+                        id: '4-2', title: '出会いとHuhランドの過去', bg: 'レジスタンス基地2.png', bgm: 'レジスタンス基地.mp3',
                         lines: [
                             { speaker: 'narration', text: 'どれほどの時間が経っただろうか。ツンと鼻をつく冷たい地下水の匂いと共に,{name}がゆっくりと目を覚ます。' },
                             { speaker: 'narration', text: 'そこは華やかな表通りの喧騒から遠く離れた,地下深くにある薄暗い隠れ家だった。' },
@@ -3057,7 +2837,7 @@
                         ]
                     },
                     {
-                        id: '4-3', title: 'キングテント突入',
+                        id: '4-3', title: 'キングテント突入', bgm: 'キングテント.mp3',
                         lines: [
                             { speaker: 'narration', text: '逃げ場を塞がれ,ピエログリッジの魔の手が着実に迫る中,レジスタンスの案内のもと,レジスタンスたちとカグヤ,そして{name}はピエログリッジの居城である巨大なサーカス城「キングテント」へと突入を決意する。' },
                             { speaker: 'narration', text: 'キングテントの内部に足を踏み入れると,そこは血に満ちた空間が広がっていた。' },
@@ -3271,7 +3051,7 @@
                         ]
                     },
                     {
-                        id: '5-5', title: '賢者の贈り物',
+                        id: '5-5', title: '賢者の贈り物', bg: 'ランペイジ砂漠2.png', bgm: '砂漠.mp3',
                         lines: [
                             { speaker: 'narration', text: '静まり返るひまわりコート。{name}の手の中で、光のラケットが静かに魔導石の姿に戻ります。' },
                             { speaker: 'narration', text: '宮殿の奥から、元の脱力した雰囲気に戻った緋色・ハムが歩いてやってきました。' },
@@ -3458,7 +3238,7 @@
                         ]
                     },
                     {
-                        id: '6-3', title: "ステルスと決戦", bg: 'ランペイジ牢屋2.png', bgm: '砂漠.mp3',
+                        id: '6-3', title: "ステルスと決戦", bg: 'ランペイジ砂漠2.png', bgm: '砂漠.mp3',
                         lines: [
                             { speaker: "narration", text: "男たちが去った後、薄暗い廊下には、退屈そうに大あくびをしながらパイプ椅子にふんぞり返る、大柄な獣人の看守が一人だけ残された。" },
                             { speaker: "narration", text: "その腰の太い革ベルトには、ジャラジャラと重たそうな鉄の鍵束がぶら下がっている。" },
@@ -4105,7 +3885,10 @@
 
         // 期間限定のイベントミッション
         const EVENT_MISSION_DB = [
-            { id: 'event_slime', text: '「黄金のスライム討伐戦」開催中にクエストを3回クリアする', period: '開催中', reward: { coins: 5000, gachaTickets: 5 }, check: () => state.stats.questClears >= 3 }
+            { id: 'ketchup_quest_1', text: 'ケチャップクエスト初級クリア', period: '開催中', reward: { grassJewels: 3 }, check: () => (state.ketchupEvent?.clearedDifficulties || []).includes('初級') },
+            { id: 'ketchup_quest_2', text: 'ケチャップクエスト中級クリア', period: '開催中', reward: { grassJewels: 6 }, check: () => (state.ketchupEvent?.clearedDifficulties || []).includes('中級') },
+            { id: 'ketchup_quest_3', text: 'ケチャップクエスト上級クリア', period: '開催中', reward: { grassJewels: 9 }, check: () => (state.ketchupEvent?.clearedDifficulties || []).includes('上級') },
+            { id: 'ketchup_quest_4', text: 'ケチャップクエスト伝説級クリア', period: '開催中', reward: { grassJewels: 12 }, check: () => (state.ketchupEvent?.clearedDifficulties || []).includes('伝説級') }
         ];
 
         function ensureDailyMissionsFresh() {
@@ -4143,6 +3926,7 @@
             if (mission.reward.coins) state.player.coins += mission.reward.coins;
             if (mission.reward.gachaTickets) state.player.gachaTickets += mission.reward.gachaTickets;
             if (mission.reward.materials) state.player.materials = (state.player.materials || 0) + mission.reward.materials;
+            if (mission.reward.grassJewels) state.player.grassJewels = (state.player.grassJewels || 0) + mission.reward.grassJewels;
             progress.claimed.push(id);
             gainAdventureExp(15, 'mission');
 
@@ -4296,7 +4080,10 @@
             const maps = { weapon: WEAPON_NAMES_BY_RARITY, sub: SHIELD_NAMES_BY_RARITY, head: HEAD_NAMES_BY_RARITY, bodyUp: BODY_UP_NAMES_BY_RARITY, bodyDown: BODY_DOWN_NAMES_BY_RARITY, accessory: ACCESSORY_NAMES_BY_RARITY, pillow: PILLOW_NAMES_BY_RARITY };
             const map = maps[type] || ZUKAN_EXTRA_CATALOGS[type] || {};
             const catalog = Object.keys(map).sort((a, b) => Number(a) - Number(b)).flatMap(rarity => map[rarity].map(name => ({ name, type, rarity: Number(rarity) })));
-            return catalog.concat(KETCHUP_GACHA_ITEMS.filter(item => item.type === type));
+            // ケチャップ限定装備は通常の名前リストにも載っていることがあるため、重複して図鑑に出ないよう通常側から除く
+            const ketchupItems = KETCHUP_GACHA_ITEMS.filter(item => item.type === type);
+            const ketchupNames = new Set(ketchupItems.map(item => item.name));
+            return catalog.filter(item => !ketchupNames.has(item.name)).concat(ketchupItems);
         }
 
         function getZukanMusicCatalog() {
@@ -4537,6 +4324,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadGame();
+            setTitleBgmActive(true);          // 起動直後はタイトル画面なのでタイトルBGMを流す
             processLoginBonus();
             checkTitleUnlocks();
             updateStaminaRecovery();
@@ -4686,7 +4474,6 @@
             if (k.elementProgress) state.elementProgress = { ...state.elementProgress, ...k.elementProgress };
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
             if (k.skillPanels) state.skillPanels = { ...state.skillPanels, ...k.skillPanels };
-            if (Array.isArray(k.weaponSkillStock)) state.weaponSkillStock = k.weaponSkillStock;
             if (k.recruitedChars) state.recruitedChars = k.recruitedChars;
             // 緋色・ハムは現在は仲間にならないため、旧セーブに残った加入状態も解除する
             state.recruitedChars = Array.isArray(state.recruitedChars) ? state.recruitedChars.filter(id => id !== 'sub3' && id !== 'rampage' && id !== 'contraburn') : [];
@@ -4763,8 +4550,7 @@
                 story: state.story,
                 elementProgress: state.elementProgress,
                 elementUnlocked: state.elementUnlocked,
-                skillPanels: state.skillPanels,
-                weaponSkillStock: state.weaponSkillStock || []
+                skillPanels: state.skillPanels
             };
 
             try {
@@ -4795,11 +4581,9 @@
             { key: 'stamina', name: 'スタミナ', amount: 30, icon: '⚡' }
         ];
 
-        function grantLoginRandomReward() {
-            const reward = { ...LOGIN_RANDOM_REWARDS[Math.floor(Math.random() * LOGIN_RANDOM_REWARDS.length)] };
-            if (reward.key === 'stamina') state.player.stamina = Math.min(state.player.maxStamina || 100, (state.player.stamina || 0) + reward.amount);
-            else state.player[reward.key] = (Number(state.player[reward.key]) || 0) + reward.amount;
-            return reward;
+        // ランダム報酬を1つ選ぶ（付与はポストの受取時に行う）
+        function pickLoginRandomReward() {
+            return { ...LOGIN_RANDOM_REWARDS[Math.floor(Math.random() * LOGIN_RANDOM_REWARDS.length)] };
         }
 
         function renderLoginBonusCalendar(streak, rewardedToday) {
@@ -4825,13 +4609,13 @@
             const statusEl = document.getElementById('login-bonus-status');
             const lastRewardEl = document.getElementById('login-bonus-last-reward');
             const badgeEl = document.getElementById('login-bonus-badge');
-            const rewardedToday = bonus.lastDate === today && streak > 0 && streak % 7 === 0 && bonus.lastRewardStreak === streak;
+            const rewardedToday = bonus.lastDate === today && streak > 0 && bonus.lastRewardStreak === streak; // 本日分がポストに届いている
             if (streakEl) streakEl.innerText = `${streak || 1}日目`;
             const remaining = streak > 0 && streak % 7 === 0 ? 7 : 7 - (streak % 7 || 0);
             if (progressEl) progressEl.innerText = `次の特別報酬まであと${remaining}日`;
-            if (statusEl) statusEl.innerText = rewardedToday ? '本日の報酬を受け取りました：草ジュエル×3＋ランダム報酬' : '7日ごとに草ジュエル×3＋ランダム報酬';
+            if (statusEl) statusEl.innerText = rewardedToday ? '本日のログインボーナスをポストに送りました。ポストから受け取れます' : '毎日ポストにログインボーナスが届きます（7日目は草ジュエル×3＋ランダム報酬）';
             if (lastRewardEl && bonus.lastReward) lastRewardEl.innerText = `前回のランダム報酬：${bonus.lastReward.icon} ${bonus.lastReward.name} ×${bonus.lastReward.amount}`;
-            if (badgeEl) badgeEl.classList.toggle('hidden', !rewardedToday);
+            if (badgeEl) badgeEl.classList.add('hidden'); // 報酬はポストに届くので、ポスト側のバッジで知らせる
             renderLoginBonusCalendar(streak, rewardedToday);
         }
 
@@ -4849,16 +4633,23 @@
                 bonus.lastReward = null;
             }
             bonus.lastDate = today;
-            let rewarded = false;
-            if (bonus.streak > 0 && bonus.streak % 7 === 0 && bonus.lastRewardStreak !== bonus.streak) {
-                state.player.grassJewels = Math.max(0, Number(state.player.grassJewels) || 0) + 3;
-                bonus.lastReward = grantLoginRandomReward();
-                bonus.lastRewardStreak = bonus.streak;
-                rewarded = true;
-            }
+            // 毎日ポストにログインボーナスを届ける（7日目は草ジュエル×3＋ランダム報酬、それ以外はランダム報酬）
+            const isMilestone = bonus.streak % 7 === 0;
+            const reward = pickLoginRandomReward();
+            const rewards = { [reward.key]: reward.amount };
+            if (isMilestone) rewards.grassJewels = 3;
+            bonus.lastReward = reward;
+            bonus.lastRewardStreak = bonus.streak;
+            if (!Array.isArray(state.post)) state.post = [];
+            addPostItem({
+                icon: isMilestone ? '💎' : '🎁',
+                title: `ログインボーナス（連続${bonus.streak}日目）`,
+                desc: isMilestone ? '7日目の特別報酬です' : '本日のログインボーナスです',
+                rewards
+            });
             updateLoginBonusDisplay();
             saveGame();
-            if (rewarded) setTimeout(() => { updateResources(); showToast(`連続ログイン${bonus.streak}日達成！草ジュエル×3と${bonus.lastReward.name}×${bonus.lastReward.amount}を獲得しました`); }, 500);
+            setTimeout(() => showToast(`ログインボーナスがポストに届きました（連続${bonus.streak}日目）`), 500);
         }
 
         function openLoginBonusModal() {
@@ -5153,7 +4944,7 @@
         function applyVolumeSetting() {
             updateGachaBgmVolume();
             updateStoryBgmVolume();
-            updateHomeBgmVolume();
+            updateHomeBgmVolume(); updateTitleBgmVolume();
             updateBattleBgmVolume();
             if(!isAudioInitialized || !synth) return;
             // 効果音音量 (0-100) を -40dB(無音に近い)〜0dB のレンジへ変換
@@ -5233,6 +5024,7 @@
             document.getElementById(layerId).classList.add('active');
             if (layerId === 'view-main') updateNavButtonWidth();
             if (layerId !== 'view-loading') setHomeBgmActive(layerId === 'view-main');   // ホーム画面(メイン)にいる間だけホームBGM
+            setTitleBgmActive(layerId === 'view-title');                                   // タイトル画面にいる間だけタイトルBGM
         }
 
         function switchSubView(containerId, viewId) {
@@ -6356,6 +6148,8 @@
                 '5-4': ['sub1', 'sub3'],
                 '6-1': ['sub1', 'sub2'],
                 '6-3': ['sub1', 'sub2'],
+                '6-4': ['sub1', 'sub2', 'rampage'],
+                '6-5': ['sub1', 'sub2', 'rampage'],
                 '6-6': ['sub1', 'sub2'],
                 '7-1': ['sub1', 'sub2'],
                 '7-3': ['sub1', 'sub2'],
@@ -6537,6 +6331,7 @@
             if (reward.coins) parts.push(`<img src="草コイン.png" alt="草コイン" class="icon-coin">${reward.coins}`);
             if (reward.gachaTickets) parts.push(`<img src="草核.png" alt="草核" class="icon-ticket">${reward.gachaTickets}`);
             if (reward.materials) parts.push(`<img src="草の化石.png" alt="草の化石" class="icon-material">${reward.materials}`);
+            if (reward.grassJewels) parts.push(`<img src="草ジュエル.png" alt="草ジュエル" class="icon-ticket">${reward.grassJewels}`);
             return parts.join(' / ');
         }
 
@@ -6854,12 +6649,7 @@
         function navEquipList(type, backToList = false) {
             playSound('tap');
             const equip = getCurrentEquip();
-            if (type) {
-                equip.currentType = type;
-                equipPageByType[type] = 1;
-                document.getElementById('equip-filter-name').value = '';
-                document.getElementById('equip-filter-rarity').value = '0';
-            }
+            if (type) { equip.currentType = type; equipPageByType[type] = 1; }
             const currentType = equip.currentType;
             
             document.getElementById('equip-list-title').innerText = `${eqTypeNames[currentType] || '装備'} 一覧`;
@@ -6872,9 +6662,7 @@
             const container = document.getElementById('equip-list-container');
             const equip = getCurrentEquip();
             const type = equip.currentType;
-            const word = document.getElementById('equip-filter-name').value.trim();
-            const star = Number(document.getElementById('equip-filter-rarity').value);
-            const filtered = inventory.filter(i => i.type === type && i.name.includes(word) && (!star || i.rarity === star));
+            const filtered = inventory.filter(i => i.type === type);
             const limit = parseInt(state.settings.equipDisplayCount) || 10;
             const itemsToShow = filtered.slice(0, limit * (equipPageByType[type] || 1));
 
@@ -6882,7 +6670,7 @@
             container.innerHTML = '';
 
             if (itemsToShow.length === 0) {
-                container.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">${word || star ? '条件に合う装備がありません' : '該当するアイテムを所持していません'}</div>`;
+                container.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">該当するアイテムを所持していません</div>`;
                 return;
             }
 
@@ -7810,6 +7598,45 @@
         }
         function updateHomeBgmVolume() {
             if (homeBgm && homeBgmWanted && !homeBgm._fading) homeBgm.volume = gachaBgmVolume();
+        }
+
+        // ==== タイトル画面のBGM (KAZINテーマ.mp3): タイトル画面にいる間だけ流れる ====
+        // ブラウザの自動再生制限で最初は鳴らないことがあるため、その場合は最初のタップ/キー操作で再生を始める
+        const TITLE_BGM_URL = 'KAZINテーマ.mp3';
+        let titleBgm = null, titleBgmWanted = false, titleBgmUnlockBound = false;
+        function tryPlayTitleBgm() {
+            if (!titleBgmWanted || !titleBgm || !titleBgm.paused) return;
+            const p = titleBgm.play();
+            if (p && p.catch) p.catch(() => bindTitleBgmUnlock());
+        }
+        function bindTitleBgmUnlock() {
+            if (titleBgmUnlockBound) return;
+            titleBgmUnlockBound = true;
+            const unlock = () => {
+                document.removeEventListener('click', unlock, true);
+                document.removeEventListener('keydown', unlock, true);
+                titleBgmUnlockBound = false;
+                // 「TAP TO START」を押した操作では鳴らさない（その時点でタイトルBGMは不要になっている）
+                setTimeout(tryPlayTitleBgm, 0);
+            };
+            document.addEventListener('click', unlock, true);
+            document.addEventListener('keydown', unlock, true);
+        }
+        function setTitleBgmActive(on) {
+            titleBgmWanted = on;
+            try {
+                if (on) {
+                    if (!titleBgm) { titleBgm = new Audio(TITLE_BGM_URL); titleBgm.loop = true; titleBgm.volume = 0; }
+                    fadeGachaBgm(titleBgm, gachaBgmVolume(), 600);
+                    tryPlayTitleBgm();
+                } else if (titleBgm && !titleBgm.paused) {
+                    const a = titleBgm;
+                    fadeGachaBgm(a, 0, 400, () => { if (!titleBgmWanted) { try { a.pause(); } catch (e) {} } });
+                }
+            } catch (e) {}
+        }
+        function updateTitleBgmVolume() {
+            if (titleBgm && titleBgmWanted && !titleBgm._fading) titleBgm.volume = gachaBgmVolume();
         }
 
         // ==== 冒険クエスト(ストーリー)のBGM: 章/話ごとに切り替え。音量は設定のBGM音量と連動 ====
