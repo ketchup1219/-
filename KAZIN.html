@@ -856,6 +856,7 @@
                             <div onclick="navQuestLayer('quest-view-event-top')" class="panel p-0 overflow-hidden cursor-pointer border-purple-500/40 relative"><div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-1 text-[9px] font-black tracking-widest text-white">SPECIAL EVENT</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">イベントクエスト</h3><p class="text-[10px] text-purple-200 mt-0.5">ボス討伐・限定イベント</p></div><span class="text-3xl">👑</span></div></div>
                             <div onclick="navQuestLayer('quest-view-daily')" class="panel p-0 overflow-hidden cursor-pointer border-blue-500/40 relative"><div class="bg-gradient-to-r from-blue-600 to-cyan-600 p-1 text-[9px] font-black tracking-widest text-white">DAILY QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">デイリークエスト</h3><p class="text-[10px] text-blue-200 mt-0.5">日替わり素材クエスト</p></div><span class="text-3xl">📅</span></div></div>
                             <div onclick="navQuestLayer('quest-view-limited')" class="panel p-0 overflow-hidden cursor-pointer border-red-500/50 relative"><div class="bg-gradient-to-r from-red-600 via-orange-500 to-rose-600 p-1 text-[9px] font-black tracking-widest text-white">LIMITED QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">期間限定クエスト</h3><p class="text-[10px] text-red-200 mt-0.5">開催期間中だけ挑戦できる特別クエスト</p></div><img src="ケチャップアイコン.png" alt="ケチャップイベント" class="w-12 h-12 object-contain"></div></div>
+                            <div id="quest-adomin-card" onclick="navQuestLayer('quest-view-adomin')" class="hidden panel p-0 overflow-hidden cursor-pointer border-sky-500/50 relative"><div class="bg-gradient-to-r from-sky-600 via-indigo-500 to-violet-600 p-1 text-[9px] font-black tracking-widest text-white">ADOMIN QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">Adominクエスト</h3><p class="text-[10px] text-sky-200 mt-1">Adominに挑戦しよう（マルチ対応）</p></div><img src="Adomin.png" alt="Adomin" class="w-12 h-12 object-contain"></div></div>
                         </div>
                     </div>
                     <div id="quest-view-event-top" class="sub-view">
@@ -881,6 +882,12 @@
                         </div>
                         <div onclick="openDifficultySelect('LIMITED: ケチャップイベント', 'quest-view-limited')" class="panel p-3 flex items-center justify-between cursor-pointer border-l-4 border-red-500 hover:bg-white/10">
                             <div><div class="text-sm font-black text-red-200">ケチャップイベント・討伐戦</div><div class="text-[9px] text-slate-400 mt-0.5">初級〜伝説級 / 特別報酬あり</div></div><span class="text-xl">▶</span>
+                        </div>
+                    </div>
+                    <div id="quest-view-adomin" class="sub-view">
+                        <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-sky-300">ADOMIN QUEST</h2></div>
+                        <div onclick="openDifficultySelect('ADOMIN: Adominクエスト', 'quest-view-adomin')" class="panel p-3 flex items-center justify-between cursor-pointer border-l-4 border-sky-500 hover:bg-white/10">
+                            <div><div class="text-sm font-black text-sky-200">Adominクエスト</div><div class="text-[9px] text-slate-400 mt-0.5">初級〜上級 / マルチ対応</div></div><span class="text-xl">▶</span>
                         </div>
                     </div>
                     <div id="quest-view-story-mode" class="sub-view">
@@ -1132,6 +1139,10 @@
                             </select>
                             <input id="admin-equipment-action-count" type="number" min="0" value="1" class="bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white" placeholder="回数">
                         </div>
+                    </div>
+                    <div class="border-t border-white/10 pt-3 mb-3">
+                        <div class="text-[10px] font-black text-sky-300 mb-2">Adominクエスト</div>
+                        <label class="text-[10px] font-black text-sky-200 flex items-center"><input id="admin-adomin-quest" type="checkbox" class="mr-2 w-4 h-4">Adominクエストを有効にする（クエスト一覧に表示）</label>
                     </div>
                     <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-cyan-300 mb-2">冒険クエストをクリア</div>
@@ -1405,6 +1416,7 @@
                         <div id="multi-host-status" class="text-[8px] text-slate-400 mt-1">参加プレイヤーを待っています</div>
                     </div>
                     <div id="multi-host-slots" class="grid grid-cols-4 gap-1.5 mb-3"></div>
+                    <div id="multi-host-extra" class="hidden panel p-2 mb-3 border-amber-500/40 bg-black/30 text-left"></div>
                     <div class="grid grid-cols-3 gap-1.5 mb-3">
                         <button id="multi-leave-btn" onclick="disbandMultiLobby()" class="panel py-2 rounded-lg text-[9px] font-black text-sky-200 border-sky-500/50">解散する</button>
                         <button onclick="toggleMultiStampRow()" class="panel py-2 rounded-lg text-[9px] font-black text-yellow-200 border-yellow-500/50">スタンプ</button>
@@ -1580,8 +1592,8 @@
                 </div>
                 <p class="text-[9px] text-slate-500 mb-5">所持草コイン: <span id="stamina-modal-coins">0</span></p>
                 <div class="flex space-x-2">
-                    <button onclick="closeModal('modal-stamina')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">キャンセル</button>
                     <button onclick="confirmStaminaRecover()" class="flex-1 panel py-2 rounded font-black text-xs bg-emerald-900/50 text-emerald-200 border-emerald-500">回復する</button>
+                    <button onclick="closeModal('modal-stamina')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">キャンセル</button>
                 </div>
             </div>
         </div>
@@ -1876,6 +1888,7 @@
             zukanRewardsClaimed: [],
             dailyQuest: { date: '', counts: { coin: 0, fossil: 0, xp: 0, core: 0 } },
             ketchupEvent: { clearedDifficulties: [], legendaryUnlocked: false },
+            adominQuestEnabled: false,   // Adominクエストの表示(管理者パネルで有効化。最初は非表示)
             gachaDailyFreeDate: '',
             elementProgress: {
                 fire: { level: 1, exp: 0 }, ice: { level: 1, exp: 0 }, wind: { level: 1, exp: 0 },
@@ -4324,6 +4337,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             loadGame();
+            applyAdominQuestVisibility();
             setTitleBgmActive(true);          // 起動直後はタイトル画面なのでタイトルBGMを流す
             processLoginBonus();
             checkTitleUnlocks();
@@ -4468,6 +4482,7 @@
             if (k.homeBgmFile) state.settings.homeBgmFile = k.homeBgmFile;
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
+            state.adominQuestEnabled = !!k.adominQuestEnabled;
             if (k.gachaDailyFreeDate !== undefined) state.gachaDailyFreeDate = k.gachaDailyFreeDate || '';
             if (k.tutorialGachaDone !== undefined) state.tutorialGachaDone = !!k.tutorialGachaDone;
             if (k.loginBonus && typeof k.loginBonus === 'object') state.loginBonus = { ...state.loginBonus, ...k.loginBonus };
@@ -4544,6 +4559,7 @@
                 homeBgmFile: state.settings.homeBgmFile || 'ホームBGM.mp3',
                 dailyQuest: state.dailyQuest,
                 ketchupEvent: state.ketchupEvent,
+                adominQuestEnabled: !!state.adominQuestEnabled,
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 loginBonus: state.loginBonus,
                 recruitedChars: state.recruitedChars,
@@ -5699,6 +5715,12 @@
             checkTitleUnlocks();
             saveGame();
             window.location.href = 'puroseka.html';
+        }
+
+        // Adominクエストの表示/非表示(管理者パネルで有効にしたときだけクエスト一覧に出る。マルチの参加は非表示でも可能)
+        function applyAdominQuestVisibility() {
+            const card = document.getElementById('quest-adomin-card');
+            if (card) card.classList.toggle('hidden', !state.adominQuestEnabled);
         }
 
         function navQuestLayer(viewId, stageTitle = null) {
@@ -8289,6 +8311,8 @@
             const equipmentSelect = document.getElementById('admin-equipment-select');
             const questSelect = document.getElementById('admin-quest-select');
             if (!equipmentSelect || !questSelect) return;
+            const adominBox = document.getElementById('admin-adomin-quest');
+            if (adominBox) adominBox.checked = !!state.adominQuestEnabled;
 
             const characterSelect = document.getElementById('admin-character-select');
             if (characterSelect) {
@@ -8444,11 +8468,19 @@
                 if (progress >= chapter.scenes.length && !state.story.clearedChapters.includes(chapter.id)) state.story.clearedChapters.push(chapter.id);
             }
 
+            let adominMessage = '';
+            const adominCheck = document.getElementById('admin-adomin-quest');
+            if (adominCheck && adominCheck.checked !== !!state.adominQuestEnabled) {
+                state.adominQuestEnabled = adominCheck.checked;
+                applyAdominQuestVisibility();
+                adominMessage = state.adominQuestEnabled ? 'Adominクエストを有効にしました' : 'Adominクエストを非表示にしました';
+            }
+
             updateResources();
             updateEquipTopDisplay();
             saveGame();
             closeModal('modal-admin-panel');
-            showToast(characterMessage || weaponMessage || '管理者パネルの内容を反映しました');
+            showToast(characterMessage || weaponMessage || adominMessage || '管理者パネルの内容を反映しました');
         }
 
         const BASE_ELEMENTS = ['fire', 'ice', 'wind', 'earth', 'grass', 'thunder', 'huh'];
@@ -8894,7 +8926,7 @@
                 const div = document.createElement('div');
                 div.className = `panel p-3 flex justify-between items-center cursor-pointer border-l-4 ${d.border} hover:bg-white/10`;
                 const questLabel = `${stageName} [${d.name}]`;
-                const supportsMultiplayer = returnView === 'quest-view-event-top' || returnView === 'quest-view-limited' || stageName.includes('EVENT') || stageName.includes('LIMITED');
+                const supportsMultiplayer = returnView === 'quest-view-event-top' || returnView === 'quest-view-limited' || returnView === 'quest-view-adomin' || stageName.includes('EVENT') || stageName.includes('LIMITED') || stageName.includes('ADOMIN');
                 div.onclick = () => supportsMultiplayer
                     ? openQuestModeSelect(questLabel, cost, d.rewM)
                     : showPartySetup(questLabel, cost, d.rewM);
@@ -9256,10 +9288,43 @@
             set('multi-leave-btn', MP.isHost ? '解散する' : '退出する');
             const startBtn = document.getElementById('multi-start-btn');
             if (startBtn) {
-                startBtn.innerText = MP.isHost ? '出発する' : 'ホストの出発を待っています…';
-                startBtn.classList.toggle('opacity-50', !MP.isHost);
-                startBtn.classList.toggle('pointer-events-none', !MP.isHost);
+                const needMore = MP.isHost && list.length < 2;   // 一人では出撃できない（最低2人）
+                startBtn.innerText = !MP.isHost ? 'ホストの出発を待っています…' : (needMore ? '2人以上で出発できます' : '出発する');
+                startBtn.classList.toggle('opacity-50', !MP.isHost || needMore);
+                startBtn.classList.toggle('pointer-events-none', !MP.isHost || needMore);
             }
+            renderMultiHostExtra();
+        }
+
+        // ---- ホストの追加キャラ (所持キャラを最大2人まで、ホストが操作するキャラとして連れていける) ----
+        const MP_HOST_EXTRA_MAX = 2;
+        let multiExtraChars = [];
+        function getMultiExtraCandidates() {
+            return (state.recruitedChars || []).filter(id => CHAR_DB[id] && CHAR_DB[id].recruitable !== false && id !== state.plaza?.assignedChar);
+        }
+        function renderMultiHostExtra() {
+            const box = document.getElementById('multi-host-extra');
+            if (!box) return;
+            if (!MP.isHost || MP.status !== 'waiting') { box.classList.add('hidden'); return; }
+            const cands = getMultiExtraCandidates();
+            multiExtraChars = multiExtraChars.filter(id => cands.includes(id)).slice(0, MP_HOST_EXTRA_MAX);
+            box.classList.remove('hidden');
+            const head = `<div class="text-[8px] font-black text-amber-300 mb-1">追加キャラ（あなたの仲間を最大${MP_HOST_EXTRA_MAX}人まで） ${multiExtraChars.length}/${MP_HOST_EXTRA_MAX}</div>`;
+            if (!cands.length) { box.innerHTML = head + '<div class="text-[8px] text-slate-400">連れていける仲間がいません</div>'; return; }
+            box.innerHTML = head + '<div class="flex flex-wrap gap-1">' + cands.map(id => {
+                const cd = CHAR_DB[id];
+                const on = multiExtraChars.includes(id);
+                const ic = cd.iconImage ? `<img src="${cd.iconImage}" alt="" class="w-5 h-5 object-contain mr-1">` : `<span class="mr-1">${cd.icon}</span>`;
+                return `<button type="button" onclick="toggleMultiExtraChar('${id}')" class="flex items-center px-2 py-1 rounded-lg border text-[9px] font-black ${on ? 'border-amber-400 bg-amber-900/50 text-amber-100' : 'border-slate-600 bg-slate-900/60 text-slate-300'}">${ic}${cd.name}${on ? ' ✓' : ''}</button>`;
+            }).join('') + '</div>';
+        }
+        function toggleMultiExtraChar(id) {
+            if (!MP.isHost || !getMultiExtraCandidates().includes(id)) return;
+            playSound('tap');
+            if (multiExtraChars.includes(id)) multiExtraChars = multiExtraChars.filter(x => x !== id);
+            else if (multiExtraChars.length >= MP_HOST_EXTRA_MAX) return showToast(`追加キャラは${MP_HOST_EXTRA_MAX}人までです`, true);
+            else multiExtraChars.push(id);
+            renderMultiHostExtra();
         }
 
         function multiKick(uid) {
@@ -9422,21 +9487,24 @@
             if (state.player.stamina < (prep.cost || 0)) return showToast('スタミナが足りません', true);
             const list = mpSorted(MP.members, MP.hostUid).slice(0, MP_MAX_PLAYERS);
             if (!list.length || list[0].uid !== MP.uid) return;
+            if (list.length < 2) return showToast('マルチは2人以上そろわないと出撃できません', true);   // 一人では出撃不可（最低2人）
             playSound('decide');
 
             const n = list.length;
             const stage = String(prep.stageName || '');
             const isBoss = stage.includes('BOSS');
+            const isAdomin = stage.includes('ADOMIN');   // Adominクエスト: ボスと同じ強さ
+            const isStrong = isBoss || isAdomin;
             const fest = stage.includes('LIMITED: ケチャップイベント') || stage.includes('LIMITED: ケチャップふぇす') || stage.includes('LIMITED: ケチャップフェス');
-            const base = { hp: fest ? 22500 : (isBoss ? 16875 : 5400), atk: fest ? 810 : (isBoss ? 675 : 270), spd: fest ? 0.75 : (isBoss ? 0.7 : 0.9) };
+            const base = { hp: fest ? 22500 : (isStrong ? 16875 : 5400), atk: fest ? 810 : (isStrong ? 675 : 270), spd: fest ? 0.75 : (isStrong ? 0.7 : 0.9) };
             const hpMul = 1 + MP_ENEMY_HP_PER_PLAYER * (n - 1);
             const atkMul = 1 + MP_ENEMY_ATK_PER_PLAYER * (n - 1);
             const cfg = {
                 stage, mult: Number(prep.mult) || 1, fest,
                 enemy: {
-                    name: fest ? 'ケチャップ' : (isBoss ? 'ドラゴン' : 'モンスター'),
-                    icon: isBoss ? '🐉' : (Math.random() > 0.5 ? '👹' : '👾'),
-                    im: fest ? 'ケチャップ.png' : '',
+                    name: fest ? 'ケチャップ' : (isAdomin ? 'Adomin' : (isBoss ? 'ドラゴン' : 'モンスター')),
+                    icon: isAdomin ? '🛠️' : (isBoss ? '🐉' : (Math.random() > 0.5 ? '👹' : '👾')),
+                    im: fest ? 'ケチャップ.png' : (isAdomin ? 'Adomin.png' : ''),
                     el: fest ? 'fire' : '',
                     maxHp: Math.round(base.hp * hpMul), atk: Math.round(base.atk * atkMul), spd: base.spd,
                     sn: fest ? '紅桜抜刀斬' : '', sc: fest ? 0.25 : 0
@@ -9448,6 +9516,17 @@
                     el: ELEMENTS[m.el] ? m.el : ''
                 }))
             };
+            // ホストの追加キャラ(最大2人): ホストが操作する。敵の強さは参加プレイヤー数(n)だけで決まる
+            const extraIds = multiExtraChars.filter(id => getMultiExtraCandidates().includes(id)).slice(0, MP_HOST_EXTRA_MAX);
+            extraIds.forEach(id => {
+                const cd = createCharData(id, { ketchupBattle: fest });
+                cfg.party.push({
+                    u: MP.uid, x: id, n: mpClean(cd.name, 12) || '仲間', i: mpClean(cd.icon, 8) || '🧭', im: '',
+                    hp: Math.floor(mpNum(cd.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(cd.atk, 0, 9999999, 10)),
+                    def: Math.floor(mpNum(cd.def, 0, 9999999, 0)), spd: mpNum(cd.spd, 0.1, 5, 1),
+                    el: ELEMENTS[cd.element] ? cd.element : ''
+                });
+            });
 
             state.player.stamina -= prep.cost;
             updateResources(); saveGame();
@@ -9485,8 +9564,10 @@
             b.party = cfg.party.map(p => {
                 const hp = Math.floor(mpNum(p.hp, 1, 99999999, 100));
                 return {
-                    id: 'mp_' + p.u, ownerUid: p.u, isSelfMulti: p.u === MP.uid, element: ELEMENTS[p.el] ? p.el : undefined,
-                    name: mpClean(p.n, 12) || '主人公', icon: mpClean(p.i, 8) || '🧙', iconImage: mpSafeImg(p.im),
+                    id: 'mp_' + p.u + (p.x ? ':' + String(p.x).replace(/[^\w-]/g, '').slice(0, 20) : ''), ownerUid: p.u, isSelfMulti: p.u === MP.uid, isExtra: !!p.x, element: ELEMENTS[p.el] ? p.el : undefined,
+                    name: mpClean(p.n, 12) || '主人公', icon: mpClean(p.i, 8) || '🧙',
+                    // 追加キャラの画像は各端末のキャラデータから引く(mpSafeImgはhttps/data画像しか通さないため)
+                    iconImage: (p.x && Object.prototype.hasOwnProperty.call(CHAR_DB, String(p.x))) ? (CHAR_DB[String(p.x)].iconImage || '') : mpSafeImg(p.im),
                     hp, maxHp: hp, atk: Math.floor(mpNum(p.atk, 0, 99999999, 10)), def: Math.floor(mpNum(p.def, 0, 99999999, 0)), spd: mpNum(p.spd, 0.1, 5, 1),
                     isGuard: false, ct: 0,
                     skills: ['slash', 'fire', 'guard'].map(id => ({ ...SKILL_DB[id], currentCt: 0 }))
@@ -10498,15 +10579,17 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }
 
             let isBoss = state.questPrep.stageName.includes('BOSS');
+            const isAdomin = state.questPrep.stageName.includes('ADOMIN');   // Adominクエスト: ボスと同じ強さ
+            const isStrong = isBoss || isAdomin;
             battleState.enemy = {
-                name: isKetchupFest ? 'ケチャップ' : (isBoss ? 'ドラゴン' : 'モンスター'),
+                name: isKetchupFest ? 'ケチャップ' : (isAdomin ? 'Adomin' : (isBoss ? 'ドラゴン' : 'モンスター')),
             element: isKetchupFest ? 'fire' : undefined,
-                icon: isBoss ? '🐉' : (Math.random()>0.5?'👹':'👾'),
-                iconImage: isKetchupFest ? 'ケチャップ.png' : (isBoss ? 'ドラゴン.png' : 'モンスター.png'),
-                hp: isKetchupFest ? 22500 : (isBoss ? 16875 : 5400),
-                maxHp: isKetchupFest ? 22500 : (isBoss ? 16875 : 5400),
-                atk: isKetchupFest ? 810 : (isBoss ? 675 : 270),
-                spd: isKetchupFest ? 0.75 : (isBoss ? 0.7 : 0.9),
+                icon: isAdomin ? '🛠️' : (isBoss ? '🐉' : (Math.random()>0.5?'👹':'👾')),
+                iconImage: isKetchupFest ? 'ケチャップ.png' : (isAdomin ? 'Adomin.png' : (isBoss ? 'ドラゴン.png' : 'モンスター.png')),
+                hp: isKetchupFest ? 22500 : (isStrong ? 16875 : 5400),
+                maxHp: isKetchupFest ? 22500 : (isStrong ? 16875 : 5400),
+                atk: isKetchupFest ? 810 : (isStrong ? 675 : 270),
+                spd: isKetchupFest ? 0.75 : (isStrong ? 0.7 : 0.9),
                 skillName: isKetchupFest ? '紅桜抜刀斬' : '',
                 skillChance: isKetchupFest ? 0.25 : 0,
                 ct: 0,
@@ -10639,7 +10722,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     : ({ sub1: 'カグヤアイコン.png', sub2: 'ミニハムアイコン.png', sub3: '緋色ハムアイコン.png', rampage: 'ランペイジイットアイコン.png' }[char.id] || `${char.name}.png`);
                 const heroIconContent = battleState.isStoryBattle
                     ? (storyCharacterImage ? `<img src="${storyCharacterImage}" alt="${char.name}" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(document.createTextNode('${char.icon || '🧭'}'))">` : (char.icon || '🧭'))
-                    : ((char.id === 'player' || char.isSelfMulti) && state.player.userIconImage)
+                    : ((char.id === 'player' || (char.isSelfMulti && !char.isExtra)) && state.player.userIconImage)
                     ? `<img src="${state.player.userIconImage}" class="w-full h-full rounded-full object-cover">`
                     : (char.iconImage ? `<img src="${char.iconImage}" alt="${char.name}" class="w-full h-full rounded-full object-cover" onerror="this.replaceWith(document.createTextNode('🧭'))">` : char.icon);
 
