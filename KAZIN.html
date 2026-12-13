@@ -1174,7 +1174,7 @@
                     <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-sky-300 mb-2">Adominクエスト</div>
                         <label class="text-[10px] font-black text-sky-200 flex items-center"><input id="admin-adomin-quest" type="checkbox" class="mr-2 w-4 h-4">Adominクエストを有効にする（クエスト一覧に表示）</label>
-                        <label class="text-[10px] font-black text-rose-200 flex items-center mt-2"><input id="admin-pvp-unlock" type="checkbox" class="mr-2 w-4 h-4">バトルクエスト(PvP)をアンロックする（解放条件を満たしていなくても遊べる）</label>
+                        <label class="text-[10px] font-black text-rose-200 flex items-center mt-2"><input id="admin-pvp-unlock" type="checkbox" class="mr-2 w-4 h-4">バトルクエスト(PvP)を有効にする（オフの間は全員、鍵がかかって遊べません）</label>
                     </div>
                     <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-cyan-300 mb-2">冒険クエストをクリア</div>
@@ -1967,7 +1967,7 @@
             ketchupEvent: { clearedDifficulties: [], legendaryUnlocked: false },
             adominQuestEnabled: false,   // Adominクエストの表示(管理者パネルで有効化。最初は非表示)
             pvp: { pt: 0, w: 0, l: 0, d: 0, hist: [], done: {} },   // PvPクエストの成績
-            pvpAdminUnlocked: false,   // バトルクエスト(PvP)を管理者パネルで解放したか(第6章クリアでも解放される)。以前の保存項目 pvpUnlocked は引き継がない
+            pvpEnabled: false,   // バトルクエスト(PvP)が有効か。管理者パネルでだけ切り替えられる。以前の保存項目(pvpUnlocked / pvpAdminUnlocked)は引き継がない=これまで有効だった人も全員無効
             gachaDailyFreeDate: '',
             elementProgress: {
                 fire: { level: 1, exp: 0 }, ice: { level: 1, exp: 0 }, wind: { level: 1, exp: 0 },
@@ -4565,7 +4565,7 @@
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             state.adominQuestEnabled = !!k.adominQuestEnabled;
-            state.pvpAdminUnlocked = !!k.pvpAdminUnlocked;
+            state.pvpEnabled = !!k.pvpEnabled;
             {
                 const pv = (k.pvp && typeof k.pvp === 'object') ? k.pvp : {};
                 const n0 = v => Math.max(0, Math.floor(Number(v) || 0));
@@ -4653,7 +4653,7 @@
                 ketchupEvent: state.ketchupEvent,
                 adominQuestEnabled: !!state.adominQuestEnabled,
                 pvp: state.pvp,
-                pvpAdminUnlocked: !!state.pvpAdminUnlocked,
+                pvpEnabled: !!state.pvpEnabled,
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 loginBonus: state.loginBonus,
                 recruitedChars: state.recruitedChars,
@@ -8411,7 +8411,7 @@
             const adominBox = document.getElementById('admin-adomin-quest');
             if (adominBox) adominBox.checked = !!state.adominQuestEnabled;
             const pvpBox = document.getElementById('admin-pvp-unlock');
-            if (pvpBox) pvpBox.checked = !!state.pvpAdminUnlocked;
+            if (pvpBox) pvpBox.checked = !!state.pvpEnabled;
 
             const characterSelect = document.getElementById('admin-character-select');
             if (characterSelect) {
@@ -8577,10 +8577,10 @@
 
             let pvpMessage = '';
             const pvpCheck = document.getElementById('admin-pvp-unlock');
-            if (pvpCheck && pvpCheck.checked !== !!state.pvpAdminUnlocked) {
-                state.pvpAdminUnlocked = pvpCheck.checked;
+            if (pvpCheck && pvpCheck.checked !== !!state.pvpEnabled) {
+                state.pvpEnabled = pvpCheck.checked;
                 updatePvpLockUI();
-                pvpMessage = state.pvpAdminUnlocked ? 'バトルクエストをアンロックしました' : 'バトルクエストの管理者アンロックを解除しました';
+                pvpMessage = state.pvpEnabled ? 'バトルクエストを有効にしました' : 'バトルクエストを無効にしました(鍵がかかります)';
             }
 
             updateResources();
@@ -9009,6 +9009,12 @@
             renderPostModal();
         }
 
+        // クエストの難易度ごとの敵のステータス倍率(初級を1倍として、中級2倍・上級3倍・伝説級5倍)。敵のHPと攻撃力に掛ける
+        const QUEST_DIFFICULTY_STAT_MULT = { '初級': 1, '中級': 2, '上級': 3, '伝説級': 5 };
+        function questDifficultyStatMult(stageName) {
+            const m = String(stageName || '').match(/\[(初級|中級|上級|伝説級)\]/);
+            return m ? QUEST_DIFFICULTY_STAT_MULT[m[1]] : 1;   // 難易度の無いクエスト(デイリーなど)は等倍
+        }
         let questDifficultyReturnView = 'quest-view-event-top';
         function openDifficultySelect(stageName, returnView = 'quest-view-event-top') {
             playSound('tap');
@@ -9037,7 +9043,7 @@
                 div.onclick = () => supportsMultiplayer
                     ? openQuestModeSelect(questLabel, cost, d.rewM)
                     : showPartySetup(questLabel, cost, d.rewM);
-                div.innerHTML = `<div><span class="${d.color} font-black text-sm">${d.name}</span><div class="text-[9px] text-slate-400">スタミナ ${cost} / 報酬 ${d.rewM}倍</div></div><div class="text-sm font-black text-white"><img src="スタミナ.png" alt="スタミナ" class="icon-stamina"> ${cost}</div>`;
+                div.innerHTML = `<div><span class="${d.color} font-black text-sm">${d.name}</span><div class="text-[9px] text-slate-400">スタミナ ${cost} / 報酬 ${d.rewM}倍 / 敵の強さ ${QUEST_DIFFICULTY_STAT_MULT[d.name]}倍</div></div><div class="text-sm font-black text-white"><img src="スタミナ.png" alt="スタミナ" class="icon-stamina"> ${cost}</div>`;
                 container.appendChild(div);
             });
             if (isKetchupEvent && !state.ketchupEvent?.legendaryUnlocked) {
@@ -9603,7 +9609,8 @@
             const isAdomin = stage.includes('ADOMIN');   // Adominクエスト: ボスと同じ強さ
             const isStrong = isBoss || isAdomin;
             const fest = stage.includes('LIMITED: ケチャップイベント') || stage.includes('LIMITED: ケチャップふぇす') || stage.includes('LIMITED: ケチャップフェス');
-            const base = { hp: fest ? 22500 : (isStrong ? 16875 : 5400), atk: fest ? 810 : (isStrong ? 675 : 270), spd: fest ? 0.75 : (isStrong ? 0.7 : 0.9) };
+            const diffMult = questDifficultyStatMult(stage);   // 難易度による敵の強さ(中級2倍・上級3倍・伝説級5倍)
+            const base = { hp: (fest ? 22500 : (isStrong ? 16875 : 5400)) * diffMult, atk: (fest ? 810 : (isStrong ? 675 : 270)) * diffMult, spd: fest ? 0.75 : (isStrong ? 0.7 : 0.9) };
             const hpMul = 1 + MP_ENEMY_HP_PER_PLAYER * (n - 1);
             const atkMul = 1 + MP_ENEMY_ATK_PER_PLAYER * (n - 1);
             const cfg = {
@@ -10805,14 +10812,11 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             return d;
         }
 
-        // ==== バトルクエスト(PvP)の解放 ====
-        // 最初は鍵がかかっていて、下の条件を満たすか、管理者パネルでアンロックすると遊べる
-        const PVP_UNLOCK = {
-            label: '冒険クエスト 第6章をクリア',    // 解放条件の表示
-            check: () => hasClearedChapter('ch6')    // 第6章「法なき砂漠と無敵の頭」(章IDで指定。並び順に第2.5章などがあるため、配列の番号では数えない)
-        };
+        // ==== バトルクエスト(PvP)の有効/無効 ====
+        // 最初は鍵がかかっていて、管理者パネルで有効にしたときだけ遊べる(クエストのクリアでは解放されない)
+        const PVP_LOCKED_MESSAGE = 'バトルクエストは鍵がかかっています（現在は遊べません）';
         function isPvpUnlocked() {
-            return !!state.pvpAdminUnlocked || !!PVP_UNLOCK.check();
+            return !!state.pvpEnabled;
         }
         function updatePvpLockUI() {
             const card = document.getElementById('quest-pvp-card');
@@ -10822,13 +10826,13 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             card.classList.toggle('grayscale', locked);
             const sub = document.getElementById('quest-pvp-sub');
             const icon = document.getElementById('quest-pvp-icon');
-            if (sub) sub.innerText = locked ? `鍵がかかっています：${PVP_UNLOCK.label}で解放` : 'ほかのプレイヤーと対戦しよう（PvP）';
+            if (sub) sub.innerText = locked ? '鍵がかかっています（現在は遊べません）' : 'ほかのプレイヤーと対戦しよう（PvP）';
             if (icon) icon.innerText = locked ? '🔒' : '⚔️';
         }
         function openPvpQuest() {
             if (!isPvpUnlocked()) {
                 playSound('error');
-                showToast(`バトルクエストは鍵がかかっています。${PVP_UNLOCK.label}すると解放されます`, true);
+                showToast(PVP_LOCKED_MESSAGE, true);
                 return;
             }
             navQuestLayer('quest-view-pvp');
@@ -10855,7 +10859,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
         function pvpCanStartMatch() {
             if (PVP.searching || PVP.entering) return false;
-            if (!isPvpUnlocked()) { showToast(`バトルクエストは鍵がかかっています。${PVP_UNLOCK.label}すると解放されます`, true); return false; }
+            if (!isPvpUnlocked()) { showToast(PVP_LOCKED_MESSAGE, true); return false; }
             if (battleState.isBattling) { showToast('戦闘中は対戦できません', true); return false; }
             if (MP.lobbyId) { showToast('マルチの募集・参加中はPvPできません', true); return false; }
             return true;
@@ -11005,7 +11009,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
         async function pvpStartSearch() {
             if (PVP.searching || PVP.entering) return;
-            if (!isPvpUnlocked()) return showToast(`バトルクエストは鍵がかかっています。${PVP_UNLOCK.label}すると解放されます`, true);
+            if (!isPvpUnlocked()) return showToast(PVP_LOCKED_MESSAGE, true);
             if (battleState.isBattling) return showToast('戦闘中は対戦できません', true);
             if (MP.lobbyId) return showToast('マルチの募集・参加中はPvPできません', true);
             playSound('decide');
@@ -11461,14 +11465,15 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             let isBoss = state.questPrep.stageName.includes('BOSS');
             const isAdomin = state.questPrep.stageName.includes('ADOMIN');   // Adominクエスト: ボスと同じ強さ
             const isStrong = isBoss || isAdomin;
+            const diffMult = questDifficultyStatMult(state.questPrep.stageName);   // 難易度による敵の強さ(中級2倍・上級3倍・伝説級5倍)
             battleState.enemy = {
                 name: isKetchupFest ? 'ケチャップ' : (isAdomin ? 'Adomin' : (isBoss ? 'ドラゴン' : 'モンスター')),
             element: isKetchupFest ? 'fire' : undefined,
                 icon: isAdomin ? '🛠️' : (isBoss ? '🐉' : (Math.random()>0.5?'👹':'👾')),
                 iconImage: isKetchupFest ? 'ケチャップ.png' : (isAdomin ? 'Adomin.png' : (isBoss ? 'ドラゴン.png' : 'モンスター.png')),
-                hp: isKetchupFest ? 22500 : (isStrong ? 16875 : 5400),
-                maxHp: isKetchupFest ? 22500 : (isStrong ? 16875 : 5400),
-                atk: isKetchupFest ? 810 : (isStrong ? 675 : 270),
+                hp: Math.floor((isKetchupFest ? 22500 : (isStrong ? 16875 : 5400)) * diffMult),
+                maxHp: Math.floor((isKetchupFest ? 22500 : (isStrong ? 16875 : 5400)) * diffMult),
+                atk: Math.floor((isKetchupFest ? 810 : (isStrong ? 675 : 270)) * diffMult),
                 spd: isKetchupFest ? 0.75 : (isStrong ? 0.7 : 0.9),
                 skillName: isKetchupFest ? '紅桜抜刀斬' : '',
                 skillChance: isKetchupFest ? 0.25 : 0,
