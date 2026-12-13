@@ -903,6 +903,12 @@
                             </div>
                         </div>
                         <button onclick="pvpStartSearch()" class="w-full panel py-3 font-black text-sm bg-rose-700/70 border-rose-400/60 text-white mb-3">⚔️ 対戦相手を探す</button>
+                        <div class="panel p-3 mb-3 border-amber-500/30">
+                            <div class="text-[10px] font-black text-amber-300 mb-1">フリー対戦（任意の相手と対戦）</div>
+                            <div class="text-[9px] text-slate-400 mb-2">部屋を作って「対戦コード」を友達に伝えると、その相手と対戦できます。フリー対戦ではランクポイント・報酬は変わりません。</div>
+                            <button onclick="pvpCreateRoom()" class="w-full panel py-2 font-black text-xs bg-amber-700/60 border-amber-400/50 text-white mb-2">🏠 部屋を作る（コードを伝える）</button>
+                            <div class="flex gap-2"><input id="pvp-room-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="対戦コード（6文字）" class="flex-1 min-w-0 bg-black/50 border border-white/20 rounded px-2 py-1.5 text-xs text-white tracking-widest uppercase"><button onclick="pvpJoinRoom()" class="panel px-4 py-1.5 font-black text-xs bg-sky-700/60 border-sky-400/50 text-white shrink-0">参加</button></div>
+                        </div>
                         <div class="panel p-3 mb-3"><div class="text-[10px] font-black text-amber-300 mb-1">対戦報酬（ランクで増えます）</div><div id="pvp-rewards" class="text-[9px] text-slate-300 space-y-0.5"></div></div>
                         <div class="panel p-3"><div class="text-[10px] font-black text-sky-300 mb-1">対戦履歴</div><div id="pvp-history" class="text-[10px] text-slate-300 space-y-1"></div></div>
                     </div>
@@ -1045,8 +1051,8 @@
                     <button onclick="changeContent('content-equip', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="工房ボタン.png" alt="工房" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">工房</span></button>
                     <button id="nav-btn-quest" onclick="changeContent('content-quest', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="クエストボタン.png" alt="クエスト" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">クエスト</span></button>
                     <button id="nav-btn-gacha" onclick="changeContent('content-gacha', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="ガチャボタン.png" alt="GACHA" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">宝箱</span></button>
-                    <button onclick="goToKasino()" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="カジノボタン.png" alt="KASINO" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">CASINO</span></button>
-                    <button onclick="goToProtoma()" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="音ゲーボタン.png" alt="ドリプロ" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">ドリプロ</span></button>
+                    <button onclick="openModal('modal-casino')" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="カジノボタン.png" alt="KASINO" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">CASINO</span></button>
+                    <button onclick="openModal('modal-protoma')" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="音ゲーボタン.png" alt="ドリプロ" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">ドリプロ</span></button>
                     <button onclick="changeContent('content-plaza', this); renderPlazaScreen();" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="広場ボタン.png" alt="広場" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">広場</span></button>
                     <button onclick="changeContent('content-exchange', this); exchangeActiveTab = 'coin'; renderExchangeTab('coin');" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="交換所ボタン.png" alt="交換所" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">交換所</span></button>
                     <button onclick="changeContent('content-zukan', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="図鑑ボタン.png" alt="図鑑" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">図鑑</span></button>
@@ -1606,9 +1612,32 @@
             </div>
         </div>
 
+        <div id="modal-casino" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
+                <h3 class="text-base font-black text-amber-300 mb-3 flex items-center justify-center"><img src="カジノボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">CASINO</h3>
+                <p class="text-sm font-black text-white mb-5">CASINOに移動しますか？</p>
+                <div class="flex space-x-2">
+                    <button onclick="goToKasino()" class="flex-1 panel py-2 rounded font-black text-xs bg-amber-900/50 text-amber-200 border-amber-500">はい</button>
+                    <button onclick="closeModal('modal-casino')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-protoma" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-fuchsia-500/50">
+                <h3 class="text-base font-black text-fuchsia-300 mb-3 flex items-center justify-center"><img src="音ゲーボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">ドリプロ</h3>
+                <p class="text-sm font-black text-white mb-5">ドリプロに移動しますか？</p>
+                <div class="flex space-x-2">
+                    <button onclick="goToProtoma()" class="flex-1 panel py-2 rounded font-black text-xs bg-fuchsia-900/50 text-fuchsia-200 border-fuchsia-500">はい</button>
+                    <button onclick="closeModal('modal-protoma')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+
         <div id="modal-pvp-search" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
             <div class="panel w-full max-w-sm p-6 text-center border-rose-500/50">
-                <h3 class="text-base font-black text-rose-300 mb-4">PVP QUEST</h3>
+                <h3 id="pvp-search-title" class="text-base font-black text-rose-300 mb-4">PVP QUEST</h3>
+                <div id="pvp-room-box" class="hidden bg-black/50 border border-amber-400/50 rounded-xl py-2 mb-3"><div class="text-[9px] text-amber-300 font-black">対戦コード（相手に伝えてください）</div><div id="pvp-room-code" class="text-3xl font-black tracking-[0.3em] text-white mt-1"></div></div>
                 <div class="relative w-24 h-24 mx-auto mb-4"><span class="absolute inset-0 rounded-full bg-rose-500/30 animate-ping"></span><span class="absolute inset-3 rounded-full bg-rose-500/20 animate-pulse"></span><div class="absolute inset-0 flex items-center justify-center text-4xl">⚔️</div></div>
                 <p id="pvp-search-text" class="text-sm font-black text-white mb-1">対戦相手を探しています…</p>
                 <p id="pvp-search-sub" class="text-[10px] text-slate-400 mb-4">経過 0秒</p>
@@ -1938,7 +1967,7 @@
             ketchupEvent: { clearedDifficulties: [], legendaryUnlocked: false },
             adominQuestEnabled: false,   // Adominクエストの表示(管理者パネルで有効化。最初は非表示)
             pvp: { pt: 0, w: 0, l: 0, d: 0, hist: [], done: {} },   // PvPクエストの成績
-            pvpUnlocked: false,   // バトルクエスト(PvP)を管理者パネルで解放したか(条件クリアでも解放される)
+            pvpAdminUnlocked: false,   // バトルクエスト(PvP)を管理者パネルで解放したか(第6章クリアでも解放される)。以前の保存項目 pvpUnlocked は引き継がない
             gachaDailyFreeDate: '',
             elementProgress: {
                 fire: { level: 1, exp: 0 }, ice: { level: 1, exp: 0 }, wind: { level: 1, exp: 0 },
@@ -2317,12 +2346,10 @@
             if (equippedId === null || equippedId === undefined) return null;
             return inventory.find(item => String(item.id) === String(equippedId) && item.type === 'weapon') || null;
         }
-        function createWeaponSkill(charId) {
-            const weapon = getEquippedWeaponForBattle(charId);
-            const weaponName = weapon?.name || '素手';
-            const rarity = Math.max(1, Number(weapon?.rarity) || 1);
+        function buildWeaponSkill(charId, weaponName, weaponRarity, weaponId) {
+            const rarity = Math.max(1, Number(weaponRarity) || 1);
             return {
-                id: `weapon_skill_${charId}_${weapon?.id ?? 'none'}`,
+                id: `weapon_skill_${charId}_${weaponId ?? 'none'}`,
                 name: `${weaponName}・固有技`,
                 icon: '⚔️',
                 maxCt: (5.5 + Math.min(4, rarity - 1) * 0.5) * SKILL_CHARGE_TIME_MULTIPLIER,
@@ -2330,9 +2357,13 @@
                 power: 1.7 + rarity * 0.18,
                 color: '#f59e0b',
                 level: rarity,
-                weaponId: weapon?.id ?? null,
+                weaponId: weaponId ?? null,
                 category: 'weapon'
             };
+        }
+        function createWeaponSkill(charId) {
+            const weapon = getEquippedWeaponForBattle(charId);
+            return buildWeaponSkill(charId, weapon?.name || '素手', weapon?.rarity, weapon?.id ?? null);
         }
         // 配置は中心(50,50)からの角度(0=真上・時計回り)と距離(%)で指定。わざと不規則にばらけさせた円形配置。
         // 全パネルの必要SP合計 = 冒険レベル上限(120)-1 = 119 を超えないこと（現在: 元素85 + ステータス26 = 111）。
@@ -4534,7 +4565,7 @@
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             state.adominQuestEnabled = !!k.adominQuestEnabled;
-            state.pvpUnlocked = !!k.pvpUnlocked;
+            state.pvpAdminUnlocked = !!k.pvpAdminUnlocked;
             {
                 const pv = (k.pvp && typeof k.pvp === 'object') ? k.pvp : {};
                 const n0 = v => Math.max(0, Math.floor(Number(v) || 0));
@@ -4622,7 +4653,7 @@
                 ketchupEvent: state.ketchupEvent,
                 adominQuestEnabled: !!state.adominQuestEnabled,
                 pvp: state.pvp,
-                pvpUnlocked: !!state.pvpUnlocked,
+                pvpAdminUnlocked: !!state.pvpAdminUnlocked,
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 loginBonus: state.loginBonus,
                 recruitedChars: state.recruitedChars,
@@ -6749,7 +6780,8 @@
             const container = document.getElementById('equip-list-container');
             const equip = getCurrentEquip();
             const type = equip.currentType;
-            const filtered = inventory.filter(i => i.type === type);
+            // 星(レア度)の高い順に並べる(星5が上、星1が下)。同じ星の中では、これまでの並び(入手順)のまま
+            const filtered = inventory.filter(i => i.type === type).sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
             const limit = parseInt(state.settings.equipDisplayCount) || 10;
             const itemsToShow = filtered.slice(0, limit * (equipPageByType[type] || 1));
 
@@ -8261,7 +8293,6 @@
         const CODE_MAX_LEN = 8;
         const CODE_REWARDS = {
             '1219': { grassJewels: 30 },
-            '1212': { grassJewels: 120 },
             '100000': { coins: 10000, gachaTickets: 30 },
             '999999': { coins: 10000, gachaTickets: 30 }
         };
@@ -8380,7 +8411,7 @@
             const adominBox = document.getElementById('admin-adomin-quest');
             if (adominBox) adominBox.checked = !!state.adominQuestEnabled;
             const pvpBox = document.getElementById('admin-pvp-unlock');
-            if (pvpBox) pvpBox.checked = !!state.pvpUnlocked;
+            if (pvpBox) pvpBox.checked = !!state.pvpAdminUnlocked;
 
             const characterSelect = document.getElementById('admin-character-select');
             if (characterSelect) {
@@ -8546,10 +8577,10 @@
 
             let pvpMessage = '';
             const pvpCheck = document.getElementById('admin-pvp-unlock');
-            if (pvpCheck && pvpCheck.checked !== !!state.pvpUnlocked) {
-                state.pvpUnlocked = pvpCheck.checked;
+            if (pvpCheck && pvpCheck.checked !== !!state.pvpAdminUnlocked) {
+                state.pvpAdminUnlocked = pvpCheck.checked;
                 updatePvpLockUI();
-                pvpMessage = state.pvpUnlocked ? 'バトルクエストをアンロックしました' : 'バトルクエストの管理者アンロックを解除しました';
+                pvpMessage = state.pvpAdminUnlocked ? 'バトルクエストをアンロックしました' : 'バトルクエストの管理者アンロックを解除しました';
             }
 
             updateResources();
@@ -10098,6 +10129,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 atk: Math.floor(mpNum(raw.atk, 0, 9999999, 10)),
                 def: Math.floor(mpNum(raw.def, 0, 9999999, 0)),
                 spd: mpNum(raw.spd, 0.1, 5, 1),
+                el: ELEMENTS[raw.el] ? raw.el : '',                          // 元素
+                et: Math.floor(mpNum(raw.et, 0, 2, 0)),                      // 装備中の元素スキルの段階(0=第1スキル)
+                wn: mpClean(raw.wn, 20),                                     // 装備中の武器の名前
+                wr: Math.floor(mpNum(raw.wr, 1, 10, 1)),                     // 装備中の武器の星
                 online: !!raw.online,
                 lastSeen: Number(raw.lastSeen) || 0
             };
@@ -10150,11 +10185,43 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             throw new Error('フレンドコードを登録できませんでした');
         }
 
+        // フレンドに公開する自分のステータスとスキル(助っ人として呼ばれたとき、この内容でフレンドの戦闘に参加する)
+        function friendSkillInfo() {
+            const el = ELEMENTS[state.player.element] ? state.player.element : '';
+            const w = getEquippedWeaponForBattle('player');
+            return {
+                el,
+                et: el ? getEquippedElementalSkillTier('player', el) : 0,
+                wn: mpClean(w?.name || '素手', 20),
+                wr: Math.max(1, Math.min(10, Number(w?.rarity) || 1))
+            };
+        }
+        function friendProfilePayload() {
+            const me = mpMyMember();
+            const st = getPlayerTotalStats({});     // クエストごとの補正を含まない、通常のステータス
+            const sk = friendSkillInfo();
+            return {
+                name: me.name, icon: me.icon, im: me.im,
+                hp: Math.floor(mpNum(st.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(st.atk, 0, 9999999, 10)),
+                def: Math.floor(mpNum(st.def, 0, 9999999, 0)), spd: mpNum(st.spd, 0.1, 5, 1),
+                el: sk.el, et: sk.et, wn: sk.wn, wr: sk.wr
+            };
+        }
+        // ステータス・装備を変えたあとや、画面を閉じる/離れるときにも最新の内容を公開する
+        function friendPushStats() {
+            try {
+                if (!FR.booted || !mpDb || !MP.uid || !state.player) return;
+                mpDb.ref('kazinUsers/' + MP.uid).update(friendProfilePayload()).catch(() => {});
+            } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') friendPushStats(); });
+        window.addEventListener('pagehide', friendPushStats);
+
         async function friendPublishProfile() {
             await mpPrepareThumb();
             const me = mpMyMember();
             const ref = mpDb.ref('kazinUsers/' + MP.uid);
-            await ref.update({ name: me.name, icon: me.icon, im: me.im, hp: me.hp, atk: me.atk, def: me.def, spd: me.spd, code: state.player.friendCode || '', online: true, lastSeen: mpTS() });
+            await ref.update(Object.assign(friendProfilePayload(), { code: state.player.friendCode || '', online: true, lastSeen: mpTS() }));
             ref.child('online').onDisconnect().set(false);
             ref.child('lastSeen').onDisconnect().set(mpTS());
         }
@@ -10172,7 +10239,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             on(mpDb.ref(`kazinInbox/${me}/requests`), s => { FR.requests = s.val() || {}; friendNotifyNew(); friendRefreshUI(); });
             on(mpDb.ref(`kazinInbox/${me}/invites`), s => { FR.invites = s.val() || {}; friendNotifyNew(); friendRefreshUI(); });
             FR.hb = setInterval(() => {
-                mpDb.ref('kazinUsers/' + me).update({ online: true, lastSeen: mpTS() }).catch(() => {});
+                mpDb.ref('kazinUsers/' + me).update(Object.assign(friendProfilePayload(), { online: true, lastSeen: mpTS() })).catch(() => {});   // 1分ごとに最新のステータス・スキルも公開
                 friendRefreshUI();
             }, 60000);
         }
@@ -10201,7 +10268,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 const p = FR.profiles[uid];
                 if (!p || FR.removing[uid]) return;
                 const id = 'u_' + frSafeId(uid);
-                const entry = { id, uid, real: true, name: p.name, icon: p.icon, iconImage: p.im, comment: 'ATK ' + p.atk, stats: { hp: p.hp, atk: p.atk, def: p.def, spd: p.spd } };
+                const entry = { id, uid, real: true, name: p.name, icon: p.icon, iconImage: p.im, comment: 'ATK ' + p.atk, stats: { hp: p.hp, atk: p.atk, def: p.def, spd: p.spd }, skill: { el: p.el, et: p.et, wn: p.wn, wr: p.wr } };
                 const cur = state.friends.find(f => f.id === id);
                 if (!cur) {
                     state.friends.push(entry);
@@ -10212,7 +10279,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                         showToast(`${p.name} とフレンドになりました。スタミナ+5`);
                     } else showToast(`${p.name} とフレンドになりました`);
                     checkTitleUnlocks();
-                } else if (cur.name !== entry.name || cur.iconImage !== entry.iconImage || cur.icon !== entry.icon || JSON.stringify(cur.stats) !== JSON.stringify(entry.stats)) {
+                } else if (cur.name !== entry.name || cur.iconImage !== entry.iconImage || cur.icon !== entry.icon || JSON.stringify(cur.stats) !== JSON.stringify(entry.stats) || JSON.stringify(cur.skill) !== JSON.stringify(entry.skill)) {
                     Object.assign(cur, entry);
                     changed = true;
                 }
@@ -10442,12 +10509,25 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             document.getElementById('my-friend-code').innerText = state.player.friendCode || '----';
         }
 
-        // 助っ人として連れていく本物のフレンドの戦闘ステータス (本人の60%)
+        // 助っ人として連れていく本物のフレンドは、フレンド本人の現在のステータス・スキルで戦う(NPCのフレンドは従来どおり)
+        const FRIEND_HELPER_RATE = 1.0;    // 本物のフレンドのステータスの割合(1.0=フレンド本人と同じ)
         function friendHelperStats(f) {
             const s = f && f.stats;
             if (!s) return { hp: 400, maxHp: 400, atk: 100, def: 40, spd: 0.9 };
-            const hp = Math.max(1, Math.floor(s.hp * 0.6));
-            return { hp, maxHp: hp, atk: Math.max(1, Math.floor(s.atk * 0.6)), def: Math.floor(s.def * 0.6), spd: s.spd };
+            const rate = f.real ? FRIEND_HELPER_RATE : 0.6;
+            const hp = Math.max(1, Math.floor(s.hp * rate));
+            return { hp, maxHp: hp, atk: Math.max(1, Math.floor(s.atk * rate)), def: Math.floor(s.def * rate), spd: s.spd };
+        }
+        // フレンド本人のスキル構成: 装備中の元素スキル・武器固有技・ぼうぎょ(自分で戦うときと同じ作り)
+        function friendHelperSkills(f) {
+            const k = f && f.real && f.skill;
+            if (!k || !k.wn) return ['friend_ult', 'guard'].map(sId => ({ ...SKILL_DB[sId], currentCt: 0 }));   // 情報が無い場合(古いデータ・NPC)は従来のスキル
+            const list = [];
+            const names = ELEMENTAL_SKILL_NAMES[k.el] || [];
+            if (names.length) list.push(createElementalSkill(k.el, Math.max(0, Math.min(names.length - 1, Math.floor(Number(k.et)) || 0))));
+            list.push(buildWeaponSkill('friend', k.wn, k.wr, null));
+            list.push({ ...SKILL_DB.guard, category: 'defense' });
+            return list.map(sk => ({ ...sk, currentCt: 0 }));
         }
 
         window.addEventListener('load', () => {
@@ -10701,7 +10781,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         const PVP_RESULT_WAIT_MS = 4000;    // 相手の結果報告を待つ時間
         const PVP_MAX_EV_PER_SEC = 15;      // 相手から受け付ける攻撃イベントの上限(1秒あたり)
         const PVP = {
-            searching: false, claiming: false, entering: false, cancelled: false, myTs: 0, prof: null,
+            searching: false, claiming: false, entering: false, cancelled: false, myTs: 0, prof: null, mode: 'queue',   // mode: queue=ランダム / room-host=部屋を作った側 / room-join=コードで参加した側
             qRef: null, selfCb: null, listRef: null, listCb: null, activeRef: null, activeCb: null,
             hbTimer: null, tickTimer: null, timeoutTimer: null, retryTimer: null, queueCache: {}, activeCache: {}, startedAt: 0
         };
@@ -10728,11 +10808,11 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         // ==== バトルクエスト(PvP)の解放 ====
         // 最初は鍵がかかっていて、下の条件を満たすか、管理者パネルでアンロックすると遊べる
         const PVP_UNLOCK = {
-            label: '冒険クエスト 第1章をクリア',    // 解放条件の表示(○○クエストクリア)
-            check: () => hasClearedChapter(STORY_DATA[0].id)
+            label: '冒険クエスト 第6章をクリア',    // 解放条件の表示
+            check: () => hasClearedChapter('ch6')    // 第6章「法なき砂漠と無敵の頭」(章IDで指定。並び順に第2.5章などがあるため、配列の番号では数えない)
         };
         function isPvpUnlocked() {
-            return !!state.pvpUnlocked || !!PVP_UNLOCK.check();
+            return !!state.pvpAdminUnlocked || !!PVP_UNLOCK.check();
         }
         function updatePvpLockUI() {
             const card = document.getElementById('quest-pvp-card');
@@ -10753,6 +10833,111 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }
             navQuestLayer('quest-view-pvp');
             renderPvpQuestView();
+        }
+
+        // ---- フリー対戦: 対戦コードで任意の相手と対戦 ----
+        // 部屋を作った人が「対戦コード」を相手に伝え、相手がコードを入力して参加する。ランクポイント・報酬は変わらない
+        const PVP_ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 見間違えやすい I O 0 1 は使わない
+        const PVP_ROOM_WAIT_MS = 300000;                            // 部屋の待機は最大5分
+        function pvpNewRoomCode() {
+            let c = '';
+            for (let i = 0; i < 6; i++) c += PVP_ROOM_CHARS[Math.floor(Math.random() * PVP_ROOM_CHARS.length)];
+            return c;
+        }
+        function pvpNormalizeRoomCode(v) { return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+        function pvpShowRoomBox(code, title) {
+            const box = document.getElementById('pvp-room-box');
+            const codeEl = document.getElementById('pvp-room-code');
+            const titleEl = document.getElementById('pvp-search-title');
+            if (box) box.classList.toggle('hidden', !code);
+            if (codeEl) codeEl.innerText = code || '';
+            if (titleEl && title) titleEl.innerText = title;
+        }
+        function pvpCanStartMatch() {
+            if (PVP.searching || PVP.entering) return false;
+            if (!isPvpUnlocked()) { showToast(`バトルクエストは鍵がかかっています。${PVP_UNLOCK.label}すると解放されます`, true); return false; }
+            if (battleState.isBattling) { showToast('戦闘中は対戦できません', true); return false; }
+            if (MP.lobbyId) { showToast('マルチの募集・参加中はPvPできません', true); return false; }
+            return true;
+        }
+        async function pvpCreateRoom() {
+            if (!pvpCanStartMatch()) return;
+            playSound('decide');
+            try { await mpInit(); await mpPrepareThumb(); }
+            catch (e) { return mpError(e); }
+            const uid = MP.uid;
+            PVP.searching = true; PVP.cancelled = false; PVP.claiming = false; PVP.entering = false; PVP.myTs = 0; PVP.mode = 'room-host';
+            PVP.startedAt = Date.now();
+            PVP.prof = pvpBuildMyProfile();
+            pvpShowRoomBox(null, 'フリー対戦');
+            openModal('modal-pvp-search');
+            pvpSetSearchText('部屋を作っています…', '');
+            let code = null, ref = null;
+            try {
+                for (let n = 0; n < 6 && !code; n++) {
+                    const c = pvpNewRoomCode();
+                    const r = mpDb.ref('pvp/rooms/' + c);
+                    const entry = { uid, code: c, st: 'waiting', ts: mpNow(), hb: mpNow(), prof: PVP.prof };
+                    // 同じコードの部屋がすでにあれば作り直す(ただし、持ち主の応答が途絶えた古い部屋は上書きしてよい)
+                    const res = await r.transaction(cur => cur === null ? entry : ((mpNow() - (cur.hb || cur.ts || 0) > PVP_QUEUE_STALE_MS) ? entry : undefined));
+                    const v = res.snapshot.val();
+                    if (res.committed && v && v.uid === uid && v.code === c) { code = c; ref = r; }
+                }
+            } catch (e) { pvpStopSearch(); return mpError(e); }
+            if (!code) { pvpStopSearch(); return showToast('部屋を作れませんでした。もう一度お試しください', true); }
+            if (!PVP.searching) { ref.remove().catch(() => {}); return; }   // 作っている間にキャンセルされた
+            PVP.qRef = ref;
+            ref.onDisconnect().remove();
+            pvpShowRoomBox(code, 'フリー対戦');
+            pvpSetSearchText('参加する相手を待っています…', '経過 0秒');
+            PVP.selfCb = ref.on('value', snap => {
+                const v = snap.val();
+                if (!PVP.searching || !v) return;
+                if (v.st === 'matched' && v.mid) pvpEnterMatch(v.mid);
+            });
+            PVP.hbTimer = setInterval(() => { if (PVP.qRef && !PVP.entering) PVP.qRef.child('hb').set(mpNow()).catch(() => {}); }, 4000);
+            PVP.tickTimer = setInterval(() => { if (!PVP.entering) pvpSetSearchText(null, `経過 ${Math.floor((Date.now() - PVP.startedAt) / 1000)}秒`); }, 1000);
+            PVP.timeoutTimer = setTimeout(() => {
+                if (!PVP.searching || PVP.entering) return;
+                pvpStopSearch();
+                showToast('部屋の有効期限が切れました。もう一度作ってください', true);
+            }, PVP_ROOM_WAIT_MS);
+        }
+        async function pvpJoinRoom() {
+            if (!pvpCanStartMatch()) return;
+            const input = document.getElementById('pvp-room-input');
+            const code = pvpNormalizeRoomCode(input ? input.value : '');
+            if (input) input.value = code;
+            if (code.length !== 6) return showToast('対戦コードは6文字です', true);
+            playSound('decide');
+            try { await mpInit(); await mpPrepareThumb(); }
+            catch (e) { return mpError(e); }
+            const me = MP.uid;
+            PVP.searching = true; PVP.cancelled = false; PVP.claiming = false; PVP.entering = false; PVP.myTs = 0; PVP.mode = 'room-join';
+            PVP.startedAt = Date.now();
+            PVP.prof = pvpBuildMyProfile();
+            pvpShowRoomBox(null, 'フリー対戦');
+            openModal('modal-pvp-search');
+            pvpSetSearchText('部屋に入っています…', `対戦コード ${code}`);
+            const mid = mpDb.ref('pvp/matches').push().key;
+            try {
+                // 待機中の部屋(自分の部屋ではない・持ち主が生きている)にだけ入れる
+                const res = await mpDb.ref('pvp/rooms/' + code).transaction(cur => cur === null ? cur
+                    : ((cur.st === 'waiting' && cur.uid !== me && mpNow() - (cur.hb || cur.ts || 0) < PVP_QUEUE_STALE_MS) ? Object.assign({}, cur, { st: 'matched', mid, by: me }) : undefined));
+                const tv = res.snapshot.val();
+                const joined = !!(res.committed && tv && tv.st === 'matched' && tv.mid === mid && tv.by === me);
+                if (!joined) {
+                    pvpStopSearch();
+                    showToast(tv ? 'この部屋には入れません（対戦中、または自分の部屋です）' : '部屋が見つかりません。対戦コードを確認してください', true);
+                    return;
+                }
+                await mpDb.ref('pvp/matches/' + mid).set({ a: me, b: tv.uid, t: mpTS(), free: true, prof: { [me]: PVP.prof, [tv.uid]: tv.prof || {} } });
+                if (PVP.cancelled || !PVP.searching) {   // 入った直後にキャンセルされた: 部屋を待機状態に戻す
+                    mpDb.ref('pvp/rooms/' + code).transaction(cur => cur === null ? cur : ((cur.st === 'matched' && cur.mid === mid) ? { uid: cur.uid, code: cur.code, st: 'waiting', ts: cur.ts, hb: cur.hb, prof: cur.prof } : undefined)).catch(() => {});
+                    return;
+                }
+                pvpEnterMatch(mid);
+            } catch (e) { pvpStopSearch(); mpError(e); }
         }
 
         // ---- 画面: PvPクエスト ----
@@ -10827,9 +11012,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             try { await mpInit(); await mpPrepareThumb(); }
             catch (e) { return mpError(e); }
             const uid = MP.uid;
-            PVP.searching = true; PVP.cancelled = false; PVP.claiming = false; PVP.entering = false; PVP.myTs = 0;
+            PVP.searching = true; PVP.cancelled = false; PVP.claiming = false; PVP.entering = false; PVP.myTs = 0; PVP.mode = 'queue';
             PVP.queueCache = {}; PVP.activeCache = {}; PVP.startedAt = Date.now();
             PVP.prof = pvpBuildMyProfile();
+            pvpShowRoomBox(null, 'PVP QUEST');
             openModal('modal-pvp-search');
             pvpSetSearchText('対戦相手を探しています…', '経過 0秒');
             const qRef = mpDb.ref('pvp/queue/' + uid);
@@ -10874,6 +11060,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             try { if (PVP.qRef) { PVP.qRef.onDisconnect().cancel(); PVP.qRef.remove().catch(() => {}); } } catch (e) {}
             PVP.qRef = PVP.listRef = PVP.activeRef = null; PVP.selfCb = PVP.listCb = PVP.activeCb = null;
             PVP.myTs = 0; PVP.queueCache = {}; PVP.activeCache = {};
+            pvpShowRoomBox(null, 'PVP QUEST');
             closeModal('modal-pvp-search');
         }
         // 待機中の「自分より先に待っていた」相手を1人選んで対戦を申し込む(新しく来た側が申し込むので双方が同時に申し込むことはない)
@@ -10948,11 +11135,12 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const oppUid = side === 'a' ? m.b : m.a;
             const oppProf = pvpSanitizeProfile(m.prof[oppUid]);
             if (!oppProf || !oppUid || oppUid === me) { pvpStopSearch(); showToast('対戦相手のデータが正しくありません', true); return; }
+            const free = PVP.mode !== 'queue';   // 部屋(対戦コード)での対戦はフリー対戦(ランクに影響しない)。自分の端末の状態で決める
             pvpStopSearch();
             const act = mpDb.ref('pvp/active/' + me);
             act.set(mid).catch(() => {});
             act.onDisconnect().remove();
-            pvpLaunchBattle(mid, side, oppUid, oppProf);
+            pvpLaunchBattle(mid, side, oppUid, oppProf, free);
         }
 
         // ---- 戦闘開始 ----
@@ -10968,7 +11156,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }).join('');
             return `<div class="flex flex-col items-center justify-center" style="width:14rem;height:14rem;">${main}<div class="text-[10px] font-black text-amber-300 mt-1">${rk.icon} ${rk.name} / ${prof.pt}pt</div><div class="flex gap-1 mt-1 items-center">${chars}</div></div>`;
         }
-        function pvpLaunchBattle(mid, side, oppUid, oppProf) {
+        function pvpLaunchBattle(mid, side, oppUid, oppProf, free) {
             if (battleState.skillCastTimer) clearTimeout(battleState.skillCastTimer);
             battleState.skillCastTimer = null;
             battleState.skillInProgress = false;
@@ -10982,16 +11170,16 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 skillName: '', skillChance: 0, ct: 0, isCharging: false, isPvp: true
             };
             battleState.pvp = {
-                mid, side, oppUid, oppProf, seq: 0, pubSeq: 0, seenEv: {}, evTimes: [], lastOppSeq: 0,
+                mid, side, oppUid, oppProf, free: !!free, seq: 0, pubSeq: 0, seenEv: {}, evTimes: [], lastOppSeq: 0,
                 oppLive: null, oppSeenAt: performance.now(), oppDcAt: 0, oppRes: null, connected: true,
                 lastPubAt: 0, lastPubHp: -1, endTimer: null, ended: false, offs: []
             };
-            battleState.stageName = 'PVP QUEST';
+            battleState.stageName = free ? 'PVP QUEST（フリー対戦）' : 'PVP QUEST';
             battleState.rewardMult = 1;
             battleState.isBattling = true;
             battleState.lastResult = null;
 
-            document.getElementById('battle-stage-name').innerText = 'PVP QUEST';
+            document.getElementById('battle-stage-name').innerText = battleState.stageName;
             setBattleEnemyName(battleState.enemy);
             setBattleBackground(null);
             document.getElementById('enemy-sprite').innerHTML = pvpEnemySpriteHtml(oppProf);
@@ -11152,7 +11340,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 const comp = { win: 'lose', lose: 'win', draw: 'draw' };
                 verified = p.oppRes.o === comp[outcome] || (p.oppRes.r === 'forfeit' && outcome === 'win');
             }
-            const result = outcome === 'void' ? null : pvpApplyResult(p.mid, outcome, p.oppProf, verified);
+            const result = outcome === 'void' ? null
+                : (p.free ? { free: true, verified: true, delta: 0, pt: pvpData().pt, rankIdx: pvpRankIndex(pvpData().pt), coins: 0, jewels: 0 }   // フリー対戦: ポイント・報酬なし
+                          : pvpApplyResult(p.mid, outcome, p.oppProf, verified));
             pvpCleanup(p);
             if (outcome === 'void') {
                 showToast('対戦相手が接続できなかったため、対戦は無効になりました');
@@ -11199,10 +11389,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             title.innerText = cfg[0];
             title.className = `text-3xl font-black tracking-widest mb-1 ${cfg[1]}`;
             const subs = { forfeit: '降参しました', 'opp-left': '相手が退出しました', 'opp-timeout': '相手との接続が切れました' };
-            document.getElementById('pvp-result-sub').innerText = (r && !r.verified) ? '勝敗の判定が相手と一致しなかったため、この対戦は無効です' : (subs[reason] || '');
+            document.getElementById('pvp-result-sub').innerText = (r && !r.verified) ? '勝敗の判定が相手と一致しなかったため、この対戦は無効です' : ((r && r.free ? 'フリー対戦（ポイント・報酬なし）　' : '') + (subs[reason] || ''));
             document.getElementById('pvp-result-opp').innerText = oppProf.nm;
             const rk = PVP_RANKS[r ? r.rankIdx : pvpRankIndex(pvpData().pt)];
-            document.getElementById('pvp-result-pt').innerText = r ? `${r.delta >= 0 ? '+' : ''}${r.delta} pt（合計 ${r.pt} pt）` : '—';
+            document.getElementById('pvp-result-pt').innerText = (r && !r.free) ? `${r.delta >= 0 ? '+' : ''}${r.delta} pt（合計 ${r.pt} pt）` : (r && r.free ? '変動なし（フリー対戦）' : '—');
             document.getElementById('pvp-result-rank').innerText = `${rk.icon} ${rk.name}`;
             const rw = [];
             if (r && r.coins) rw.push(`<img src="草コイン.png" alt="" class="icon-coin"> ${r.coins.toLocaleString()}`);
@@ -11242,14 +11432,18 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if(partySetupSelection.sub3) battleState.party.push(createCharData('sub3', { ketchupBattle: isKetchupFest }));
 
             if (helperSelection.type === 'friend' && helperSelection.friendId) {
-                const f = state.friends.find(x => x.id === helperSelection.friendId);
-                if (f) {
+                const f0 = state.friends.find(x => x.id === helperSelection.friendId);
+                if (f0) {
+                    // 本物のフレンドは、監視中の最新プロフィール(現在のステータス・スキル)を優先して使う
+                    const live = (f0.real && typeof FR !== 'undefined' && FR.profiles) ? FR.profiles[f0.uid] : null;
+                    const f = live ? Object.assign({}, f0, { stats: { hp: live.hp, atk: live.atk, def: live.def, spd: live.spd }, skill: { el: live.el, et: live.et, wn: live.wn, wr: live.wr } }) : f0;
                     const friendIconImage = f.iconImage || (f.id === 'fr_adomin' ? 'Adomin.png' : (f.id === 'fr_nabi' ? 'ナビゲーターアイコン.png' : ''));
                     battleState.party.push({
                         id: 'helper_friend', name: `${f.name}(F)`, icon: f.icon, iconImage: friendIconImage,
+                        element: (f.real && f.skill && ELEMENTS[f.skill.el]) ? f.skill.el : undefined,
                         ...friendHelperStats(f),
                         isGuard: false, ct: 0,
-                        skills: ['friend_ult', 'guard'].map(sId => ({ ...SKILL_DB[sId], currentCt: 0 }))
+                        skills: friendHelperSkills(f)
                     });
                 }
             } else if (helperSelection.type === 'operator') {
