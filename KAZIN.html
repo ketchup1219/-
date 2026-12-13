@@ -82,6 +82,26 @@
             50% { transform: translate(var(--drift-x, 10px), -30px) scale(1.3); opacity: 0.7; }
         }
         #app-container.fx-low .ambient-particle, #app-container.fx-mid .ambient-particle { display: none; }
+
+        /* ---- 追加軽量化モード (設定でONにしたときだけ #app-container に lite-mode が付く。OFFなら以下は一切効かない) ---- */
+        #app-container.lite-mode .ambient-particle { animation: none; opacity: 0.35; }                     /* 常時ゆらめく粒子は止める(数も減らす) */
+        #app-container.lite-mode .ambient-particle.lite-off { display: none; }
+        #app-container.lite-mode .title-logo { animation: none; }                                         /* 常時動く装飾を簡略化 */
+        #app-container.lite-mode .btn-quest-main::before { animation: none; display: none; }
+        #app-container.lite-mode .pillow-slot { animation: none; box-shadow: 0 0 22px rgba(168, 85, 247, 0.75), inset 0 0 14px rgba(216, 180, 254, 0.5); }
+        #app-container.lite-mode .crown-cushion-icon { animation: none; }
+        #app-container.lite-mode .gacha-open-btn { animation: none; box-shadow: 0 6px 22px rgba(217, 119, 6, 0.65); }
+        #app-container.lite-mode .skill-gem-btn.ready { animation: none; box-shadow: 0 0 10px rgba(253, 224, 71, 0.85); }
+        #app-container.lite-mode .skill-tree-node.is-touched, #app-container.lite-mode .skill-tree-node:active { animation: none; box-shadow: 0 0 12px 3px rgba(253, 224, 71, 0.9); }
+        #app-container.lite-mode .animate-pulse, #app-container.lite-mode .animate-ping { animation: none; }
+        #app-container.lite-mode .view-layer:not(.active) *, #app-container.lite-mode .view-layer:not(.active) *::before, #app-container.lite-mode .view-layer:not(.active) *::after { animation-play-state: paused !important; }   /* 表示されていない画面の装飾アニメーションは止める */
+        #app-container.lite-hidden *, #app-container.lite-hidden *::before, #app-container.lite-hidden *::after { animation-play-state: paused !important; }   /* タブが非表示の間は止める */
+        .lite-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .lite-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+        .lite-switch .lite-track { position: absolute; inset: 0; border-radius: 999px; background: #334155; transition: background .2s; }
+        .lite-switch .lite-knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+        .lite-switch input:checked ~ .lite-track { background: #0891b2; }
+        .lite-switch input:checked ~ .lite-knob { transform: translateX(20px); }
         @media (min-width: 441px) {
             #app-container {
                 height: 92vh;
@@ -1039,6 +1059,13 @@
                         <h3 class="font-bold mb-2 text-xs text-cyan-300 border-b border-cyan-900/60 pb-1">グラフィック設定</h3>
                         <div class="flex justify-between items-center text-xs font-bold text-slate-300 mb-2"><span>テクスチャクオリティ</span><select id="set-texture" onchange="saveSettings()" class="bg-black/60 border border-slate-600 rounded px-2 py-1 text-white outline-none"><option value="high">高</option><option value="mid">中</option><option value="low">低</option></select></div>
                         <div class="flex justify-between items-center text-xs font-bold text-slate-300"><span>エフェクトクオリティ</span><select id="set-effect" onchange="saveSettings()" class="bg-black/60 border border-slate-600 rounded px-2 py-1 text-white outline-none"><option value="high">高</option><option value="mid">中</option><option value="low">低</option></select></div>
+                        <div class="mt-3 pt-2 border-t border-cyan-900/40">
+                            <div class="flex justify-between items-center text-xs font-bold text-slate-300">
+                                <span>追加軽量化モード <span id="set-lite-mode-label" class="text-[10px] text-slate-500 ml-1">OFF</span></span>
+                                <span class="lite-switch"><input id="set-lite-mode" type="checkbox" onchange="toggleLiteMode(this.checked)" aria-label="追加軽量化モード"><span class="lite-track"></span><span class="lite-knob"></span></span>
+                            </div>
+                            <p class="text-[9px] text-slate-400 mt-1 leading-relaxed">動作が重い場合に有効にしてください。演出の一部を最適化して動作を軽くします。</p>
+                        </div>
                     </div>
                     <button onclick="backToTitle()" class="w-full panel py-3 rounded-xl border-rose-500/40 text-rose-400 font-black tracking-widest hover:bg-rose-950/40">TITLE - タイトルへ戻る</button>
                     <button onclick="openContactProtocol()" class="w-full panel py-3 mt-2 rounded-xl border-slate-500/40 text-slate-300 font-black tracking-widest hover:bg-slate-800/50">？？？</button>
@@ -1944,7 +1971,7 @@
                 }
             },
             selectedEquipChar: 'player',
-            settings: { equipDisplayCount: 10, fullscreen: false, bgmVolume: 70, seVolume: 70, textureQuality: 'high', effectQuality: 'high', homeBgmFile: 'ホームBGM.mp3' },
+            settings: { equipDisplayCount: 10, fullscreen: false, bgmVolume: 70, seVolume: 70, textureQuality: 'high', effectQuality: 'high', homeBgmFile: 'ホームBGM.mp3', liteMode: false },
             codePanel: { fails: 0, lockUntil: 0, usedCodes: [] },
             formation: { sub1: false, sub2: false, sub3: false },
             friends: [],
@@ -4225,9 +4252,10 @@
             const rect = card.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
-            for (let i = 0; i < 18; i++) {
+            const burstN = liteScale(18, 8);   // 追加軽量化モードでは粒子を減らす
+            for (let i = 0; i < burstN; i++) {
                 const particle = document.createElement('span');
-                const angle = (Math.PI * 2 * i / 18) + (Math.random() - 0.5) * 0.25;
+                const angle = (Math.PI * 2 * i / burstN) + (Math.random() - 0.5) * 0.25;
                 const distance = 42 + Math.random() * 38;
                 particle.className = 'zukan-burst-particle';
                 particle.style.left = `${centerX}px`;
@@ -4443,6 +4471,7 @@
             document.getElementById('set-texture').value = state.settings.textureQuality || 'high';
             document.getElementById('set-effect').value = state.settings.effectQuality || 'high';
             applyQualitySettings();
+            applyLiteMode();
             updatePostBadge();
             startNoticeRotation();
             updatePlazaIncome();
@@ -4539,6 +4568,7 @@
             if (k.friendCode !== undefined) state.player.friendCode = k.friendCode;
             if (k.equipDisplayCount !== undefined) state.settings.equipDisplayCount = k.equipDisplayCount;
             if (k.fullscreen !== undefined) state.settings.fullscreen = k.fullscreen;
+            state.settings.liteMode = k.liteMode === true;   // 追加軽量化モード: 保存が無い(初回・既存ユーザー)ときはOFF
             if (k.codePanel) state.codePanel = { ...state.codePanel, ...k.codePanel };
             if (k.formation) state.formation = { ...state.formation, ...k.formation };
             if (k.friends) state.friends = k.friends;
@@ -4631,6 +4661,7 @@
                 friendCode: state.player.friendCode,
                 equipDisplayCount: state.settings.equipDisplayCount,
                 fullscreen: state.settings.fullscreen,
+                liteMode: !!state.settings.liteMode,
                 codePanel: state.codePanel,
                 formation: state.formation,
                 friends: state.friends,
@@ -5072,6 +5103,61 @@
             applyVolumeSetting();
         }
 
+        // ==== 追加軽量化モード ====
+        // 設定でONにしたユーザーだけに、装飾・演出の描画負荷を減らす処理を足す。ゲームのルール・数値・進行・通信・保存の内容には一切関わらない。
+        // OFFにすると、ここで足した処理はすべて外れ、従来の描画・演出に戻る(ON/OFFを何度切り替えても処理は重複しない)。
+        function isLiteMode() { return !!(typeof state !== 'undefined' && state.settings && state.settings.liteMode); }
+        function liteScale(full, lite) { return isLiteMode() ? lite : full; }         // 装飾の粒子数などを、ONのときだけ減らす
+        const liteIsShown = el => !!el && el.getClientRects().length > 0;             // 実際に画面に表示されているか
+        function liteApplyRenderer() {
+            if (typeof g3d === 'undefined' || !g3d.renderer) return;
+            g3d.renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, liteScale(2, 1)));   // 3Dの描画解像度(ピクセル比)
+            g3dResize();
+        }
+        function applyLiteMode() {
+            const on = isLiteMode();
+            const container = document.getElementById('app-container');
+            if (container) { container.classList.toggle('lite-mode', on); if (!on) container.classList.remove('lite-hidden'); }
+            document.querySelectorAll('.ambient-particle').forEach((el, i) => el.classList.toggle('lite-off', on && i >= 2));   // ホームの装飾粒子は2つだけ残す
+            const box = document.getElementById('set-lite-mode'); if (box) box.checked = on;
+            const label = document.getElementById('set-lite-mode-label');
+            if (label) { label.innerText = on ? 'ON' : 'OFF'; label.className = on ? 'text-[10px] text-cyan-300 ml-1' : 'text-[10px] text-slate-500 ml-1'; }
+            liteApplyRenderer();
+            if (on) liteOnScreenChange(); else liteResumeDecor();
+        }
+        function toggleLiteMode(on) {
+            state.settings.liteMode = !!on;
+            applyLiteMode();
+            saveGame();
+            showToast(on ? '追加軽量化モードをONにしました' : '追加軽量化モードをOFFにしました');
+        }
+        // 3Dを止めていたら再開する(OFFに戻したとき・画面に戻ったとき・タブが再び表示されたとき)
+        function liteResumeDecor() {
+            if (typeof g3d === 'undefined') return;
+            if (g3d._liteSuspended && !document.hidden && liteIsShown(g3d.canvas)) { g3d._liteSuspended = false; g3dStart(); }
+            else if (g3d._liteSuspended && !isLiteMode() && !document.hidden) { g3d._liteSuspended = false; }
+        }
+        // 画面が切り替わったとき: 表示されていない3D/Canvasの描画ループを止める(戻ってきたら3Dは再開する)
+        function liteOnScreenChange() {
+            if (!isLiteMode()) return;
+            if (g3d.running && !liteIsShown(g3d.canvas)) { g3d._liteSuspended = true; g3dStop(); }
+            else liteResumeDecor();
+            if (gachaFireFrame && !liteIsShown(document.getElementById('gacha-fire-canvas'))) stopGachaFire();
+            if (gachaAnimFrame && !liteIsShown(document.getElementById('gacha-canvas'))) stopGachaParticles();
+        }
+        // タブが非表示の間は装飾アニメーションと3D描画を止め、再び表示されたら再開する(ゲームの進行・時間管理には触れない)
+        document.addEventListener('visibilitychange', () => {
+            if (!isLiteMode()) return;
+            const container = document.getElementById('app-container');
+            if (document.hidden) {
+                if (container) container.classList.add('lite-hidden');
+                if (g3d.running) { g3d._liteSuspended = true; g3dStop(); }
+            } else {
+                if (container) container.classList.remove('lite-hidden');
+                liteResumeDecor();
+            }
+        });
+
         function applyQualitySettings() {
             const container = document.getElementById('app-container');
             if(!container) return;
@@ -5130,6 +5216,7 @@
         }
 
         function switchLayer(layerId) {
+            if (isLiteMode()) setTimeout(liteOnScreenChange, 0);   // 追加軽量化: 画面を離れた3D/Canvasのループを止める
             document.querySelectorAll('.view-layer').forEach(el => el.classList.remove('active'));
             document.getElementById(layerId).classList.add('active');
             if (layerId === 'view-main') updateNavButtonWidth();
@@ -5264,6 +5351,7 @@
         let multiLobbySelectedSlot = 0;
 
         function changeContent(contentId, btnElement) {
+            if (isLiteMode()) setTimeout(liteOnScreenChange, 0);
             playSound('tap');
             if (contentId !== 'content-zukan' && zukanPlayingFile) stopZukanMusic(true);
             // 工房・クエストは前回開いていたサブ画面ではなく、最初の画面から表示する
@@ -7394,7 +7482,7 @@
             if (g3d.renderer && g3d.canvas === canvas) { g3dResize(); return true; }
             g3d.canvas = canvas;
             const renderer = rendererOverride || new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-            renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2));
+            renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, liteScale(2, 1)));   // 追加軽量化モードONなら描画解像度を抑える
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.05;
@@ -7644,6 +7732,8 @@
             g3d.running = true; g3d.lastT = performance.now();
             const loop = (t) => {
                 if (!g3d.running) return;
+                // 追加軽量化モード: 描画は約30fpsまで(経過時間で動かしているので、演出の速さは変わらない)
+                if (isLiteMode() && t - g3d.lastT < 30) { g3d.rafId = requestAnimationFrame(loop); return; }
                 const dt = Math.min(0.05, (t - g3d.lastT) / 1000); g3d.lastT = t;
                 g3dUpdate(dt); g3dRender();
                 g3d.rafId = requestAnimationFrame(loop);
@@ -7844,19 +7934,20 @@
         function startGachaFire() {
             const c = gachaEl('gacha-fire-canvas');
             if (!c) return;
+            if (isLiteMode() && gachaFireFrame) { cancelAnimationFrame(gachaFireFrame); gachaFireFrame = null; }   // 追加軽量化: ループの多重起動を防ぐ
             const parent = c.parentElement || document.body;
-            const resize = () => { const d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.max(1, Math.floor(parent.clientWidth * d)); c.height = Math.max(1, Math.floor(parent.clientHeight * d)); };
+            const resize = () => { const d = Math.min(window.devicePixelRatio || 1, liteScale(2, 1)); c.width = Math.max(1, Math.floor(parent.clientWidth * d)); c.height = Math.max(1, Math.floor(parent.clientHeight * d)); };
             resize(); c.classList.add('active');
             const ctx = c.getContext('2d');
             gachaFireParticles = [];
             const spawn = () => {
                 const w = c.clientWidth || 400, h = c.clientHeight || 700;
-                for (let i = 0; i < 7; i++) gachaFireParticles.push({ x: w * (0.5 + (Math.random() - 0.5) * 0.62), y: h * (0.69 + Math.random() * 0.13), vx: (Math.random() - 0.5) * 1.8, vy: -(2.3 + Math.random() * 4.2), life: 0.7 + Math.random() * 0.7, age: 0, size: 7 + Math.random() * 18, hue: Math.random() < 0.35 ? 8 : 24 });
+                for (let i = 0; i < liteScale(7, 4); i++) gachaFireParticles.push({ x: w * (0.5 + (Math.random() - 0.5) * 0.62), y: h * (0.69 + Math.random() * 0.13), vx: (Math.random() - 0.5) * 1.8, vy: -(2.3 + Math.random() * 4.2), life: 0.7 + Math.random() * 0.7, age: 0, size: 7 + Math.random() * 18, hue: Math.random() < 0.35 ? 8 : 24 });
             };
             let last = performance.now();
             const loop = now => {
                 const dt = Math.min(0.04, (now - last) / 1000); last = now;
-                const d = Math.min(window.devicePixelRatio || 1, 2); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, c.clientWidth, c.clientHeight); spawn();
+                const d = Math.min(window.devicePixelRatio || 1, liteScale(2, 1)); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, c.clientWidth, c.clientHeight); spawn();
                 gachaFireParticles = gachaFireParticles.filter(p => { p.age += dt; p.x += p.vx; p.y += p.vy; p.vy += 0.035; const a = Math.max(0, 1 - p.age / p.life); if (a <= 0) return false; const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size); grad.addColorStop(0, `rgba(255,245,190,${a})`); grad.addColorStop(0.22, `rgba(255,90,20,${a})`); grad.addColorStop(1, `rgba(180,0,0,0)`); ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); return true; });
                 gachaFireFrame = requestAnimationFrame(loop);
             };
@@ -8098,6 +8189,7 @@
         let gachaAnimFrame = null;
 
         function startGachaParticles(isRainbow) {
+            if (isLiteMode() && gachaAnimFrame) { cancelAnimationFrame(gachaAnimFrame); gachaAnimFrame = null; }   // 追加軽量化: ループの多重起動を防ぐ
             const canvas = document.getElementById('gacha-canvas');
             const rect = canvas.getBoundingClientRect();
             canvas.width = rect.width;
@@ -8109,7 +8201,7 @@
                 ? ['#f87171', '#fb923c', '#fde047', '#4ade80', '#38bdf8', '#818cf8', '#e879f9']
                 : ['#fde68a', '#fbbf24', '#ffffff'];
 
-            const count = isRainbow ? 90 : 55;
+            const count = liteScale(isRainbow ? 90 : 55, isRainbow ? 45 : 28);   // 追加軽量化モードでは粒子を半分に
             for (let i = 0; i < count; i++) {
                 gachaParticles.push({
                     x: Math.random() * canvas.width,
@@ -8122,14 +8214,19 @@
                 });
             }
 
+            let liteSkip = false;
             function loop() {
                 if (!gachaCtx) return;
+                const lite = isLiteMode();
+                // 追加軽量化モード: 1フレームおきに更新・描画する(その分、動きを2倍にして見た目の速さは同じ)
+                if (lite) { liteSkip = !liteSkip; if (liteSkip) { gachaAnimFrame = requestAnimationFrame(loop); return; } }
+                const k = lite ? 2 : 1;
                 gachaCtx.clearRect(0, 0, canvas.width, canvas.height);
                 gachaParticles.forEach(p => {
-                    p.y += p.speed;
-                    p.x += p.drift;
-                    p.twinkle += 0.08;
-                    if (p.y > canvas.height + 10) { p.y = -10; p.x = Math.random() * canvas.width; }
+                    p.y += p.speed * k;
+                    p.x += p.drift * k;
+                    p.twinkle += 0.08 * k;
+                    if (p.y > canvas.height + 10 || (lite && (p.x < -20 || p.x > canvas.width + 20))) { p.y = -10; p.x = Math.random() * canvas.width; }   // 画面の外に出た粒子は上から出し直す
                     const alpha = 0.4 + Math.sin(p.twinkle) * 0.4;
                     gachaCtx.globalAlpha = Math.max(0, alpha);
                     gachaCtx.fillStyle = p.color;
@@ -8293,8 +8390,6 @@
         const CODE_MAX_LEN = 8;
         const CODE_REWARDS = {
             '1219': { grassJewels: 30 },
-            '2895': { grassJewels: 90 },
-            '1213': { coins: 100000, gachaTickets: 100 },
             '100000': { coins: 10000, gachaTickets: 30 },
             '999999': { coins: 10000, gachaTickets: 30 }
         };
@@ -11783,10 +11878,11 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 glyph.textContent = skill.icon || '✨';
             }
             effect.appendChild(glyph);
-            for (let i = 0; i < 12; i++) {
+            const skillParticleN = liteScale(12, 8);   // 追加軽量化モードでは粒子を減らす
+            for (let i = 0; i < skillParticleN; i++) {
                 const particle = document.createElement('span');
                 particle.className = 'element-skill-particle';
-                particle.style.setProperty('--particle-angle', `${i * 30}deg`);
+                particle.style.setProperty('--particle-angle', `${i * (360 / skillParticleN)}deg`);
                 particle.style.setProperty('--particle-delay', `${(i % 4) * 0.035}s`);
                 effect.appendChild(particle);
             }
@@ -11882,9 +11978,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
             enemy.classList.add('enemy-defeated');
-            for (let i = 0; i < 32; i++) {
+            const defeatN = liteScale(32, 16);   // 追加軽量化モードでは粒子を減らす
+            for (let i = 0; i < defeatN; i++) {
                 const particle = document.createElement('span');
-                const angle = (Math.PI * 2 * i / 32) + (Math.random() - 0.5) * 0.3;
+                const angle = (Math.PI * 2 * i / defeatN) + (Math.random() - 0.5) * 0.3;
                 const distance = 55 + Math.random() * 105;
                 particle.className = 'enemy-defeat-particle';
                 particle.style.left = `${centerX}px`;
