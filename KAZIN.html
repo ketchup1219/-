@@ -4870,6 +4870,13 @@
             renderExchangeTab(tab);
         }
 
+        // 交換所の「欠片」タブの上に、いま持っている欠片の数を出す
+        function exchangeOwnedHeader(tab, costIcon) {
+            if (tab !== 'heart') return '';
+            const n = Math.max(0, Math.floor(Number(state.items.ketchupHeartFragments) || 0));
+            return `<div class="panel p-2.5 flex items-center justify-between border-red-500/40"><span class="text-[10px] font-black text-slate-300 flex items-center gap-1"><img src="${costIcon}" alt="" class="icon-ticket">所持している欠片</span><span id="exchange-own-fragments" class="text-sm font-black text-amber-200">${n.toLocaleString()} 個</span></div>`;
+        }
+
         function renderExchangeTab(tab) {
             ['coin', 'fossil', 'core', 'heart'].forEach(t => {
                 const btn = document.getElementById(`exchange-tab-${t}`);
@@ -4881,7 +4888,7 @@
             const costField = EXCHANGE_COST_FIELD[tab];
             const costIcon = EXCHANGE_COST_ICON[tab];
 
-            container.innerHTML = EXCHANGE_ITEMS[tab].map(item => {
+            container.innerHTML = exchangeOwnedHeader(tab, costIcon) + EXCHANGE_ITEMS[tab].map(item => {
                 const owned = tab === 'coin' ? state.player.coins : (tab === 'fossil' ? (state.player.materials || 0) : (tab === 'core' ? state.player.gachaTickets : (state.items.ketchupHeartFragments || 0)));
                 const monthlyLocked = item.id === 'reincarnation_scroll' && state.items.lastScrollMonth === getJSTMonthString();
                 const affordable = owned >= item.cost && !monthlyLocked;
@@ -6031,13 +6038,13 @@
                 'エコー': '愛馬.png',
                 '少女': 'カグヤ.png',
                 'ミニ・ハム': 'ミニハム.png',
-                '緋色・ハム': '緋色金権覇者ハム.png',
+                '緋色・ハム': '緋色の金権覇者ハム.png',
                 'ランペイジ・イット': 'ランペイジイット.png',
                 'コントラ・バーン': 'コントラバーン.png'
             };
             const namedImage = {
                 'ミニ・ハム': 'ミニハム.png',
-                '緋色・ハム': '緋色金権覇者ハム.png',
+                '緋色・ハム': '緋色の金権覇者ハム.png',
                 'ランペイジ・イット': 'ランペイジイット.png',
                 'コントラ・バーン': 'コントラバーン.png',
                 '青髪ツインテール': 'コントラバーン.png',
@@ -10794,6 +10801,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             container.innerHTML = html;
         }
 
+        // フレンド枠のナビー・Adominは、助っ人に選べない(ナビゲーターを助っ人にする「運営」の選択肢とは別)
+        const HELPER_EXCLUDED_FRIEND_IDS = ['fr_nabi', 'fr_adomin'];
+        const isHelperSelectableFriend = f => !!f && !HELPER_EXCLUDED_FRIEND_IDS.includes(f.id);
+
         function selectHelperType(type) {
             playSound('tap');
             helperSelection.type = type;
@@ -10803,6 +10814,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
         function selectHelperFriend(friendId) {
             playSound('tap');
+            if (HELPER_EXCLUDED_FRIEND_IDS.includes(friendId)) return;   // 選べないフレンドは無視
             helperSelection.friendId = friendId;
             renderHelperPicker();
         }
@@ -10816,11 +10828,13 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const area = document.getElementById('helper-detail-area');
             if (!area) return;
 
+            if (HELPER_EXCLUDED_FRIEND_IDS.includes(helperSelection.friendId)) helperSelection.friendId = null;
+            const helperFriends = state.friends.filter(isHelperSelectableFriend);   // 助っ人にできるフレンドだけ
             if (helperSelection.type === 'friend') {
-                if (state.friends.length === 0) {
+                if (helperFriends.length === 0) {
                     area.innerHTML = `<div class="text-[9px] text-slate-400 text-center py-3">フレンドがいません。ホーム画面の「フレンド」からフレンドコードで登録しよう。</div>`;
                 } else {
-                    area.innerHTML = state.friends.map(f => `
+                    area.innerHTML = helperFriends.map(f => `
                         <div onclick="selectHelperFriend('${f.id}')" class="panel p-2 flex items-center cursor-pointer mb-1.5 ${helperSelection.friendId === f.id ? 'border-purple-400 bg-purple-950/30' : 'border-slate-700 opacity-70'}">
                             <div class="w-9 h-9 bg-slate-800 rounded-lg flex items-center justify-center text-lg mr-2 border ${helperSelection.friendId === f.id ? 'border-purple-400' : 'border-slate-600'}">${friendIconHtml(f)}</div>
                             <div class="flex-1 text-left">
@@ -11509,7 +11523,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
         function closePvpResult() {
             closeModal('modal-pvp-result');
-            pvpBackToQuest();
+            showResultLoading(pvpBackToQuest);   // クエストのリザルトから戻るときと同じロード画面を挟む
         }
 
         function launchBattleNow() {
@@ -11533,7 +11547,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if(partySetupSelection.sub3) battleState.party.push(createCharData('sub3', { ketchupBattle: isKetchupFest }));
 
             if (helperSelection.type === 'friend' && helperSelection.friendId) {
-                const f0 = state.friends.find(x => x.id === helperSelection.friendId);
+                const f0 = state.friends.find(x => x.id === helperSelection.friendId && isHelperSelectableFriend(x));   // ナビー・Adominは参戦させない
                 if (f0) {
                     // 本物のフレンドは、監視中の最新プロフィール(現在のステータス・スキル)を優先して使う
                     const live = (f0.real && typeof FR !== 'undefined' && FR.profiles) ? FR.profiles[f0.uid] : null;
@@ -12172,7 +12186,39 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }, 1000);
         }
 
+        // ==== リザルト画面から戻るときのロード画面 ====
+        // ゲーム開始時と同じロード画面(view-loading)を出し、画像の読み込みが終わるまで表示してから、戻り先の画面へ進む
+        const RESULT_LOADING_MIN_MS = 700;      // 読み込みが一瞬で終わっても、ロード画面が見える最低限の時間
+        let resultLoadingActive = false;
+        function showResultLoading(next) {
+            if (resultLoadingActive) return;                // 連打で二重に始めない
+            resultLoadingActive = true;
+            const startedAt = performance.now();
+            const fill = document.getElementById('loading-bar-fill');
+            if (fill) { fill.classList.remove('running'); fill.style.width = '0%'; }
+            const status = document.getElementById('loading-status');
+            if (status) status.innerHTML = 'LOADING<span class="loading-dots"></span>';
+            switchLayer('view-loading');
+            Promise.resolve().then(() => preloadGameAssets()).catch(e => console.warn('Asset preload skipped:', e)).then(() => {
+                const wait = Math.max(0, RESULT_LOADING_MIN_MS - (performance.now() - startedAt));
+                setTimeout(() => {
+                    if (fill) fill.style.width = '100%';
+                    if (status) status.innerText = 'READY';
+                    resultLoadingActive = false;
+                    try { next(); } catch (e) { console.error('Result return failed:', e); switchLayer('view-main'); }
+                }, wait);
+            });
+        }
+
         function closeResult() {
+            closeModal('modal-result');
+            // 敗北して同じ戦闘をやり直す(リトライ)ときは、画面を戻らないのでロードを挟まない
+            const isRetry = battleState.isStoryBattle && battleState.lastResult !== 'story-scene-clear' && battleState.lastResult !== 'story-chapter-clear';
+            if (isRetry) { closeResultNow(); return; }
+            showResultLoading(closeResultNow);
+        }
+
+        function closeResultNow() {
             closeModal('modal-result');
 
             if (battleState.lastResult === 'story-scene-clear') {
