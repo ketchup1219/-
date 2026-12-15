@@ -2164,6 +2164,27 @@
             return `eq_${Date.now()}_${equipmentIdSequence++}_${index}`;
         }
 
+        // ==== 装備の強化: レベルの上限とコスト ====
+        const EQUIPMENT_MAX_LEVEL = 50;            // 装備の強化レベルの上限(下の種類ごとの上限がある装備を除く)
+        const EQUIPMENT_MAX_LEVEL_BY_TYPE = { accessory: 15, pillow: 10 };   // アクセサリーは15、こころ(pillow)は10
+        const EQUIPMENT_ENHANCE_COST_MULT = 2;     // 強化コストの倍率(従来の2倍)
+        function isKetchupHeartItem(item) { return !!item && (item.isKetchupHeart || item.name === 'ケチャップのこころ'); }
+        function equipmentMaxLevelForType(type) {
+            return Object.prototype.hasOwnProperty.call(EQUIPMENT_MAX_LEVEL_BY_TYPE, type) ? EQUIPMENT_MAX_LEVEL_BY_TYPE[type] : EQUIPMENT_MAX_LEVEL;
+        }
+        function getEquipmentMaxLevel(item) {
+            const lv = Math.max(1, Math.floor(equipmentNumber(item && item.level, 1)));
+            return Math.max(lv, equipmentMaxLevelForType(item && item.type));   // 上限を超えている既存の装備は、そのレベルのまま(それ以上は強化できない)
+        }
+        function getEnhanceCost(item) {
+            const n = Math.max(0, Math.floor(equipmentNumber(item && item.enhanceCount, 0)));
+            return {
+                coin: (n + 1) * 200 * EQUIPMENT_ENHANCE_COST_MULT,
+                mat: (Math.floor(n / 2) + 1) * EQUIPMENT_ENHANCE_COST_MULT,
+                fragments: 5 * EQUIPMENT_ENHANCE_COST_MULT      // ケチャップのこころは欠片で強化する
+            };
+        }
+
         function refreshEquipmentStats(item) {
             if (!item) return item;
             const rarity = Math.max(1, equipmentNumber(item.rarity, 1));
@@ -2201,7 +2222,7 @@
             item.enhanceCount = Math.max(0, Math.floor(equipmentNumber(item.enhanceCount, 0)));
             item.fusionCount = Math.max(0, Math.min(4, Math.floor(equipmentNumber(item.fusionCount, 0))));
             item.level = Math.max(1, Math.floor(equipmentNumber(item.level, 1)));
-            item.maxLevel = Math.max(item.level, Math.floor(equipmentNumber(item.maxLevel, item.rarity * 30)));
+            item.maxLevel = getEquipmentMaxLevel(item);   // 読み込んだ装備も、種類ごとの上限(アクセサリー15・こころ10・その他50)にそろえる
             refreshEquipmentStats(item);
             return item;
         }
@@ -3907,7 +3928,7 @@
         // 称号(実績ミッション達成で入手・装備でステータス上昇)
         const hasClearedChapter = chapterId => state.story.clearedChapters.includes(chapterId);
         const hasAllKetchupEquipment = () => KETCHUP_GACHA_ITEMS.every(item => inventory.some(owned => owned.name === item.name));
-        const hasMaxLevelEquipment = () => inventory.some(item => Number(item.level) >= Number(item.maxLevel));
+        const hasMaxLevelEquipment = () => inventory.some(item => Number(item.level) >= getEquipmentMaxLevel(item));
         const TITLE_DB = {
             adventurer: { name: '冒険者', desc: '冒険クエスト1章をクリアした', bonus: { atk: 0, hp: 0, def: 0 }, check: () => hasClearedChapter('ch1') },
             thief: { name: '盗人', desc: '冒険クエスト2章をクリアした', bonus: { atk: 0, hp: 0, def: 0 }, check: () => hasClearedChapter('ch2') },
@@ -5888,7 +5909,16 @@
                 switchLayer('view-title');
             });
         }
-        function backToTitle() { playSound('tap'); switchLayer('view-title'); }
+        // 「タイトルへ戻る」: 進行状況を保存してから、ページを再読み込みしてタイトル画面から始め直す
+        let backToTitleBusy = false;
+        function reloadPage() { location.reload(); }
+        function backToTitle() {
+            if (backToTitleBusy) return;                    // 連打で二重に動かさない
+            backToTitleBusy = true;
+            playSound('tap');
+            try { saveGame(); } catch (e) { console.warn('saveGame before reload failed:', e); }
+            setTimeout(reloadPage, 150);                    // 決定音が鳴り終わるのを少しだけ待つ
+        }
 
         function goToHub() {
             playSound('decide');
@@ -6951,11 +6981,13 @@
             btnEquip.innerText = isEquipped ? "EQUIPPED - 装備中" : equippedByOther ? "他キャラが装備中" : "EQUIP - 装備する";
             btnEquip.className = isEquipped ? "w-full panel py-3 rounded-xl font-black text-base border-emerald-500 text-emerald-300 mb-3" : equippedByOther ? "w-full panel py-3 rounded-xl font-black text-base border-slate-600 text-slate-500 mb-3 cursor-not-allowed opacity-60" : "w-full btn-gold py-3 rounded-xl font-black text-base tracking-widest mb-3";
 
-            const costCoin = (item.enhanceCount + 1) * 200;
-            const costMat = Math.floor(item.enhanceCount / 2) + 1;
+            const enhanceCost = getEnhanceCost(item);
+            const costCoin = enhanceCost.coin;
+            const costMat = enhanceCost.mat;
             const isKetchupHeart = item.isKetchupHeart || item.name === 'ケチャップのこころ';
             document.getElementById('eq-cost-coin').innerText = costCoin;
             document.getElementById('eq-cost-mat').innerText = costMat;
+            document.getElementById('eq-cost-fragment').innerText = enhanceCost.fragments;
             document.getElementById('eq-own-coin').innerText = state.player.coins;
             document.getElementById('eq-own-mat').innerText = state.player.materials || 0;
             document.getElementById('eq-enhance-cost-standard').classList.toggle('hidden', isKetchupHeart);
@@ -6963,7 +6995,7 @@
             document.getElementById('eq-enhance-cost-fragment').classList.toggle('hidden', !isKetchupHeart);
             document.getElementById('eq-enhance-own-fragment').classList.toggle('hidden', !isKetchupHeart);
             document.getElementById('eq-own-fragment').innerText = state.items.ketchupHeartFragments || 0;
-            document.getElementById('eq-btn-enhance-normal').innerText = isKetchupHeart ? '欠片5個で強化' : '強化実行';
+            document.getElementById('eq-btn-enhance-normal').innerText = isKetchupHeart ? `欠片${enhanceCost.fragments}個で強化` : '強化実行';
 
             switchSubView('content-equip', 'equip-view-detail');
         }
@@ -7161,15 +7193,18 @@
             const item = getInventoryItemById(equip.currentItemId);
             if (!item) return;
 
-            if (item.level >= item.maxLevel) return showToast(`この装備は最大レベルです (Lv.${item.maxLevel})`, true);
+            const maxLv = getEquipmentMaxLevel(item);
+            item.maxLevel = maxLv;
+            if (item.level >= maxLv) return showToast(`この装備は最大レベルです (Lv.${maxLv})`, true);
 
             const isKetchupHeart = item.isKetchupHeart || item.name === 'ケチャップのこころ';
-            const costCoin = (item.enhanceCount + 1) * 200;
-            const costMat = Math.floor(item.enhanceCount / 2) + 1;
+            const enhanceCost = getEnhanceCost(item);
+            const costCoin = enhanceCost.coin;
+            const costMat = enhanceCost.mat;
 
             if (isKetchupHeart) {
-                if ((state.items.ketchupHeartFragments || 0) < 5) return showToast('ケチャップのこころの欠片が5個必要です', true);
-                state.items.ketchupHeartFragments -= 5;
+                if ((state.items.ketchupHeartFragments || 0) < enhanceCost.fragments) return showToast(`ケチャップのこころの欠片が${enhanceCost.fragments}個必要です`, true);
+                state.items.ketchupHeartFragments -= enhanceCost.fragments;
             } else {
                 if (state.player.coins < costCoin) return showToast("コインが不足しています", true);
                 if ((state.player.materials || 0) < costMat) return showToast("素材(化石)が不足しています", true);
@@ -7278,7 +7313,7 @@
                 return;
             }
             pendingGachaPull = { count, isFree, banner };
-            document.getElementById('gacha-confirm-text').innerText = `本当に${count}連回しますか？（${currencyName}${cost}個）`;
+            document.getElementById('gacha-confirm-text').innerText = isFree ? `本当に${count}連回しますか？` : `本当に${count}連回しますか？（${currencyName}${cost}個）`;   // 無料ガチャには「草核○個」を出さない(消費すると勘違いするため)
             playSound('tap');
             openModal('modal-gacha-confirm');
         }
@@ -7341,7 +7376,7 @@
                     type: resultItem.type,
                     rarity: resultItem.rarity,
                     level: 1,
-                    maxLevel: resultItem.rarity * 30,
+                    maxLevel: equipmentMaxLevelForType(resultItem.type),
                     hp: resultItem.rarity * 30,
                     atk: resultItem.type === 'weapon' ? resultItem.rarity * 40 : resultItem.rarity * 10,
                     def: resultItem.type !== 'weapon' ? resultItem.rarity * 25 : 5,
@@ -8402,7 +8437,6 @@
         const CODE_MAX_LEN = 8;
         const CODE_REWARDS = {
             '1219': { grassJewels: 30 },
-            '114514': { coins: 300000, grassJewels: 120, gachaTickets: 300 },
             '100000': { coins: 10000, gachaTickets: 30 },
             '999999': { coins: 10000, gachaTickets: 30 }
         };
@@ -8625,7 +8659,7 @@
                         const baseAtk = isKetchupHeart ? 50 : (isWeapon ? rarity * 40 : rarity * 10);
                         const baseDef = isKetchupHeart ? 100 : (isWeapon ? 5 : rarity * 25);
                         const item = normalizeEquipmentItem({
-                            id: null, name: def.name, type, rarity, level: 1, maxLevel: isKetchupHeart ? 10 : rarity * 30,
+                            id: null, name: def.name, type, rarity, level: 1, maxLevel: equipmentMaxLevelForType(type),
                             hp: baseHp, atk: baseAtk, def: baseDef, enhanceCount: 0,
                             baseHp, baseAtk, baseDef,
                             iconFile: def.iconFile || `${def.name}.png`,
@@ -8655,10 +8689,10 @@
             const ownedItem = adminOwnedEquipmentChoices[ownedIndex];
             if (ownedItem && actionCount > 0) {
                 if (action === 'enhance') {
-                    const available = Math.max(0, (ownedItem.maxLevel || 100) - (ownedItem.level || 1));
+                    const available = Math.max(0, getEquipmentMaxLevel(ownedItem) - (ownedItem.level || 1));
                     const amount = Math.min(actionCount, available);
                     ownedItem.enhanceCount = Math.max(0, equipmentNumber(ownedItem.enhanceCount, 0)) + amount;
-                    ownedItem.level = Math.min(ownedItem.maxLevel || 100, (ownedItem.level || 1) + amount);
+                    ownedItem.level = Math.min(getEquipmentMaxLevel(ownedItem), (ownedItem.level || 1) + amount);
                     refreshEquipmentStats(ownedItem);
                     state.stats.enhanceCount = (state.stats.enhanceCount || 0) + amount;
                 } else {
@@ -10877,7 +10911,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             updateResources(); saveGame();
             closeModal('modal-party-setup');
             playSound('decide');
-            showQuestLoading(launchBattleNow);
+            showGameLoading(launchBattleNow);   // ソロ: 読み込みが終わるまでロード画面を表示してから戦闘を始める
         }
 
         // ==========================================================================
@@ -12218,11 +12252,12 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }, 1000);
         }
 
-        // ==== リザルト画面から戻るときのロード画面 ====
-        // ゲーム開始時と同じロード画面(view-loading)を出し、画像の読み込みが終わるまで表示してから、戻り先の画面へ進む
+        // ==== ロード画面(リザルトから戻るとき・ソロのクエストを始めるとき) ====
+        // ゲーム開始時と同じロード画面(view-loading)を出し、画像の読み込みが終わるまで表示してから、次の画面へ進む
         const RESULT_LOADING_MIN_MS = 700;      // 読み込みが一瞬で終わっても、ロード画面が見える最低限の時間
         let resultLoadingActive = false;
-        function showResultLoading(next) {
+        function showResultLoading(next) { showGameLoading(next); }   // リザルトから戻るとき
+        function showGameLoading(next) {
             if (resultLoadingActive) return;                // 連打で二重に始めない
             resultLoadingActive = true;
             const startedAt = performance.now();
@@ -12237,7 +12272,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if (fill) fill.style.width = '100%';
                     if (status) status.innerText = 'READY';
                     resultLoadingActive = false;
-                    try { next(); } catch (e) { console.error('Result return failed:', e); switchLayer('view-main'); }
+                    try { next(); } catch (e) { console.error('Loading callback failed:', e); switchLayer('view-main'); }
                 }, wait);
             });
         }
