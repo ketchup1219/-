@@ -542,6 +542,9 @@
         /* 敵の次の行動(攻撃・スキル)までのチャージを示す丸いゲージ。プレイヤーのスキルと同じく、たまった分が明るく、残りが暗く表示される */
         .enemy-charge-ring { position: relative; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; overflow: hidden; background: rgba(0,0,0,0.75); border: 2px solid rgba(248,113,113,0.55); box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
         .enemy-charge-ring.charging { border-color: #fb7185; box-shadow: 0 0 10px rgba(244,63,94,0.85), 0 2px 6px rgba(0,0,0,0.6); }
+        .enemy-charge-ring.is-skill { border-color: rgba(251,191,36,0.85); }
+        .enemy-charge-ring.is-skill.charging { border-color: #fbbf24; box-shadow: 0 0 12px rgba(217,70,239,0.9), 0 2px 6px rgba(0,0,0,0.6); }
+        .enemy-charge-name { position: absolute; right: 0; top: 100%; margin-top: 2px; white-space: nowrap; font-size: 10px; font-weight: 900; color: #fcd34d; text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.9); }
         .enemy-charge-fill { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#fb923c 0%, #ef4444 0%, transparent 0%); }
         .enemy-charge-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9); }
         .battle-log { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: 94%; max-width: 340px; background: rgba(0,0,0,0.6); border-radius: 10px; padding: 6px 10px; text-align: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 15; border: 1px solid rgba(255,255,255,0.08); }
@@ -1532,7 +1535,7 @@
                         <div class="boss-hp-bar-outer"><div id="enemy-hp-bar" class="boss-hp-bar-inner" style="width:100%"></div></div>
                         <div id="enemy-hp-text" class="text-[10px] font-black text-white drop-shadow mt-0.5">敵HP 0 / 0</div>
 
-                        <div id="enemy-charge-row" class="absolute top-14 z-20 flex items-center gap-2 pointer-events-none"><div id="enemy-message" class="text-rose-400 font-black text-xs bg-black/70 px-4 py-1 rounded-full border border-rose-500/50 opacity-0 transition-opacity">敵がちからをためている！</div><div id="enemy-charge-ring" class="enemy-charge-ring" title="敵の次の行動までのチャージ"><div id="enemy-charge-fill" class="enemy-charge-fill"></div><span id="enemy-charge-label" class="enemy-charge-label">0.0</span></div></div>
+                        <div id="enemy-charge-row" class="absolute top-14 z-20 flex items-center gap-2 pointer-events-none"><div id="enemy-message" class="text-rose-400 font-black text-xs bg-black/70 px-4 py-1 rounded-full border border-rose-500/50 opacity-0 transition-opacity">敵がちからをためている！</div><div id="enemy-charge-ring" class="enemy-charge-ring" title="敵の次の行動までのチャージ"><div id="enemy-charge-fill" class="enemy-charge-fill"></div><span id="enemy-charge-label" class="enemy-charge-label">0.0</span></div><div id="enemy-charge-name" class="enemy-charge-name"></div></div>
 
                         <div id="enemy-container" class="relative flex flex-col items-center mt-3">
                             <div id="enemy-sprite" class="text-[8rem] filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.9)] animate-float relative z-10">🐲</div>
@@ -1999,6 +2002,7 @@
             ketchupEvent: { clearedDifficulties: [], legendaryUnlocked: false },
             adominQuestEnabled: false,   // Adominクエストの表示(管理者パネルで有効化。最初は非表示)
             pvp: { pt: 0, w: 0, l: 0, d: 0, hist: [], done: {} },   // PvPクエストの成績
+            helperExpOutbox: [],   // 助っ人に来てくれたフレンドへの経験値(まだ送れていない分)
             pvpEnabled: false,   // バトルクエスト(PvP)が有効か。管理者パネルでだけ切り替えられる。以前の保存項目(pvpUnlocked / pvpAdminUnlocked)は引き継がない=これまで有効だった人も全員無効
             gachaDailyFreeDate: '',
             elementProgress: {
@@ -2185,23 +2189,36 @@
             };
         }
 
+        // ケチャップ装備(ケチャップのこころを含む全6種)のステータスは、同じ種類の星5装備の1.2倍(初期値も、強化で増える分も)
+        const KETCHUP_EQUIPMENT_STAT_MULT = 1.2;
+        function isKetchupEquipment(item) {
+            return !!item && (!!item.isKetchup || KETCHUP_GACHA_ITEMS.some(k => k.type === item.type && k.name === item.name));
+        }
         function refreshEquipmentStats(item) {
             if (!item) return item;
             const rarity = Math.max(1, equipmentNumber(item.rarity, 1));
             const count = Math.max(0, equipmentNumber(item.enhanceCount, 0));
             const fusionCount = Math.max(0, Math.min(4, Math.floor(equipmentNumber(item.fusionCount, 0))));
             const isWeapon = item.type === 'weapon';
-            const baseHp = equipmentNumber(item.baseHp, equipmentNumber(item.hp, 0) - count * 5 * rarity);
-            const baseAtk = equipmentNumber(item.baseAtk, equipmentNumber(item.atk, 0) - count * 3 * rarity);
-            const baseDef = equipmentNumber(item.baseDef, equipmentNumber(item.def, 0) - count * 2 * rarity);
+            const ketchup = isKetchupEquipment(item);
+            const statMult = ketchup ? KETCHUP_EQUIPMENT_STAT_MULT : 1;     // 強化で増える分にも同じ倍率をかける
+            let baseHp = equipmentNumber(item.baseHp, equipmentNumber(item.hp, 0) - count * 5 * rarity);
+            let baseAtk = equipmentNumber(item.baseAtk, equipmentNumber(item.atk, 0) - count * 3 * rarity);
+            let baseDef = equipmentNumber(item.baseDef, equipmentNumber(item.def, 0) - count * 2 * rarity);
+            if (ketchup) {
+                // 星5装備の初期値(攻撃: 武器 5×40 / HP: 5×30 / 守備: 5×25)の1.2倍に固定する。保存済みのケチャップ装備も、読み込み時にこの値にそろう
+                baseAtk = Math.round(5 * 40 * KETCHUP_EQUIPMENT_STAT_MULT);
+                baseHp = Math.round(5 * 30 * KETCHUP_EQUIPMENT_STAT_MULT);
+                baseDef = Math.round(5 * 25 * KETCHUP_EQUIPMENT_STAT_MULT);
+            }
             item.baseHp = isWeapon ? 0 : Math.max(0, baseHp);
             item.baseAtk = isWeapon ? Math.max(0, baseAtk) : 0;
             item.baseDef = isWeapon ? 0 : Math.max(0, baseDef);
             const fusionMultiplier = 1 + fusionCount * 0.05;
             item.fusionCount = fusionCount;
-            item.hp = Math.round((item.baseHp + (isWeapon ? 0 : count * 5 * rarity)) * fusionMultiplier * 10) / 10;
-            item.atk = Math.round((item.baseAtk + (isWeapon ? count * 3 * rarity : 0)) * fusionMultiplier * 10) / 10;
-            item.def = Math.round((item.baseDef + (isWeapon ? 0 : count * 2 * rarity)) * fusionMultiplier * 10) / 10;
+            item.hp = Math.round((item.baseHp + (isWeapon ? 0 : count * 5 * rarity * statMult)) * fusionMultiplier * 10) / 10;
+            item.atk = Math.round((item.baseAtk + (isWeapon ? count * 3 * rarity * statMult : 0)) * fusionMultiplier * 10) / 10;
+            item.def = Math.round((item.baseDef + (isWeapon ? 0 : count * 2 * rarity * statMult)) * fusionMultiplier * 10) / 10;
             return item;
         }
 
@@ -4631,6 +4648,7 @@
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             state.adominQuestEnabled = !!k.adominQuestEnabled;
+            state.helperExpOutbox = Array.isArray(k.helperExpOutbox) ? k.helperExpOutbox.filter(o => o && typeof o.uid === 'string' && Number(o.exp) >= 1).slice(-30).map(o => ({ id: String(o.id || '').slice(0, 40), uid: frSafeId(o.uid), exp: Math.floor(Number(o.exp)) })) : [];
             state.pvpEnabled = !!k.pvpEnabled;
             {
                 const pv = (k.pvp && typeof k.pvp === 'object') ? k.pvp : {};
@@ -4721,6 +4739,7 @@
                 adominQuestEnabled: !!state.adominQuestEnabled,
                 pvp: state.pvp,
                 pvpEnabled: !!state.pvpEnabled,
+                helperExpOutbox: Array.isArray(state.helperExpOutbox) ? state.helperExpOutbox.slice(-30) : [],
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 loginBonus: state.loginBonus,
                 recruitedChars: state.recruitedChars,
@@ -4985,6 +5004,7 @@
                     level: 1, maxLevel: 10, hp: 150, atk: 50, def: 100, enhanceCount: 0,
                     baseHp: 150, baseAtk: 50, baseDef: 100, iconFile: 'ケチャップのこころ.png', isKetchup: true, isKetchupHeart: true
                 };
+                refreshEquipmentStats(heart);   // ケチャップ装備は星5の1.2倍のステータス
                 inventory.push(heart);
             }
 
@@ -6710,10 +6730,12 @@
             if (vp) zoomSkillTreeAt(vp.clientWidth / 2, vp.clientHeight / 2, factor);
         }
         function resetSkillPanelView() { skillPanelView = null; fitSkillTreeView(); }
+        // タップ直後の再描画でパネルが作り直されても、続くブラウザのclickを無視できるよう、状態は再描画をまたいで共有する
+        let skillTapSuppressUntil = 0, skillSelfClick = false;
         function bindSkillTreeGestures(vp) {
             const pts = new Map();
             let dragged = false, sx = 0, sy = 0, lastDist = 0, lastMid = null;
-            let downNode = null, downId = null, tapSuppressUntil = 0;
+            let downNode = null, downId = null;
             const rectPt = e => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
             const pair = () => { const [a, b] = [...pts.values()]; return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }; };
             const slopOf = e => (e.pointerType === 'mouse' ? 8 : 18);   // これ以内の指のブレは「タップ」(パネルは動かさない)
@@ -6765,11 +6787,11 @@
                 const node = isTap ? downNode : null;
                 end(e);
                 if (e.pointerId === downId) { downNode = null; downId = null; }
-                if (node) { tapSuppressUntil = performance.now() + 700; node.click(); }
+                if (node) { skillTapSuppressUntil = performance.now() + 700; skillSelfClick = true; try { node.click(); } finally { skillSelfClick = false; } }
             });
             vp.addEventListener('pointercancel', e => { end(e); if (e.pointerId === downId) { downNode = null; downId = null; } });
             vp.addEventListener('click', e => {
-                if (e.isTrusted && performance.now() < tapSuppressUntil) { e.stopPropagation(); e.preventDefault(); return; }   // 上で処理済みのタップに続くブラウザのclick(二重実行を防ぐ)
+                if (!skillSelfClick && performance.now() < skillTapSuppressUntil) { e.stopPropagation(); e.preventDefault(); return; }   // 上で処理済みのタップに続くブラウザのclick(二重実行を防ぐ)
                 if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; }
             }, true);
             vp.addEventListener('wheel', e => {
@@ -7430,6 +7452,7 @@
                     ...(resultItem.iconFile ? { iconFile: resultItem.iconFile } : {}),
                     ...(ketchupItem ? { isKetchup: true } : {})
                 };
+                if (ketchupItem) refreshEquipmentStats(newItem);   // ケチャップ装備は星5の1.2倍のステータス
                 inventory.push(newItem);
                 pulledItems.push(newItem);
             }
@@ -8480,7 +8503,6 @@
         const CODE_MAX_LEN = 8;
         const CODE_REWARDS = {
             '1219': { grassJewels: 30 },
-            '1215': { grassJewels: 60 },
             '100000': { coins: 10000, gachaTickets: 30 },
             '999999': { coins: 10000, gachaTickets: 30 }
         };
@@ -10051,7 +10073,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (!ref || !b.enemy) return;
             const snap = {
                 q: b.multiSeq,
-                e: [Math.max(0, Math.round(b.enemy.hp)), +b.enemy.ct.toFixed(2)],
+                e: [Math.max(0, Math.round(b.enemy.hp)), +b.enemy.ct.toFixed(2), ensureEnemyNextIsSkill(b.enemy) ? 1 : 0],
                 p: b.party.map(c => [Math.max(0, Math.round(c.hp)), +c.ct.toFixed(2), c.isGuard ? 1 : 0, c.skills.map(s => +s.currentCt.toFixed(2)), c.casting ? 1 : 0]),
                 busy: b.skillInProgress ? 1 : 0,
                 ev: b.multiEvents.slice()
@@ -10118,7 +10140,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (!s || !b.isBattling || b.multiRole !== 'guest' || b.multiResDone) return;
             b.multiLastSnapAt = Date.now(); b.multiNoSnapWarned = false;
             b.skillInProgress = !!s.busy;
-            if (s.e) { b.enemy.hp = mpNum(s.e[0], 0, 999999999, b.enemy.hp); b.enemy.ct = mpNum(s.e[1], 0, 10, 0); }
+            if (s.e) { b.enemy.hp = mpNum(s.e[0], 0, 999999999, b.enemy.hp); b.enemy.ct = mpNum(s.e[1], 0, 10, 0); if (s.e.length > 2) b.enemy.nextIsSkill = Number(s.e[2]) === 1; }
             (s.p || []).forEach((a, i) => {
                 const c = b.party[i];
                 if (!c || !a) return;
@@ -10290,7 +10312,11 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         //     } },
         //     "kazinInbox": { "$uid": {
         //       "requests": { ".read": "auth != null && auth.uid === $uid", "$from": { ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)" } },
-        //       "invites":  { ".read": "auth != null && auth.uid === $uid", "$from": { ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)" } }
+        //       "invites":  { ".read": "auth != null && auth.uid === $uid", "$from": { ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)" } },
+        //       "helperExp": { ".read": "auth != null && auth.uid === $uid", "$id": {
+        //         ".write": "auth != null && (!newData.exists() ? auth.uid === $uid : (newData.child('from').val() === auth.uid && root.child('kazinFriends').child($uid).child(auth.uid).exists()))",
+        //         ".validate": "!newData.exists() || (newData.hasChildren(['from','exp','t']) && newData.child('exp').isNumber() && newData.child('exp').val() >= 1 && newData.child('exp').val() <= 200)"
+        //       } }
         //     } },
         //     "kazinFriends": { "$a": {
         //       ".read": "auth != null && auth.uid === $a",
@@ -10422,6 +10448,59 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             ref.child('lastSeen').onDisconnect().set(mpTS());
         }
 
+        // ---- 助っ人のフレンドへの経験値(戦闘で獲得した経験値の30%) ----
+        // 送り方: kazinInbox/<フレンドuid>/helperExp/<id> = { from: 自分のuid, exp, t } を書き込む。受け取り側は、フレンドからの分だけ、1件ずつ1回だけ受け取って削除する
+        const HELPER_FRIEND_EXP_RATE = 0.3;     // 戦闘で獲得した経験値のうち、助っ人のフレンドに配る割合
+        const HELPER_EXP_MAX = 200;             // 1件あたりの上限(これを超える値は不正として受け取らない)
+        function friendQueueHelperExp(uid, exp) {
+            uid = frSafeId(uid); exp = Math.floor(Number(exp) || 0);
+            if (!uid || exp < 1 || exp > HELPER_EXP_MAX) return;
+            if (!Array.isArray(state.helperExpOutbox)) state.helperExpOutbox = [];
+            state.helperExpOutbox.push({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, uid, exp });
+            state.helperExpOutbox = state.helperExpOutbox.slice(-30);
+            saveGame();
+            friendFlushHelperExp();
+        }
+        async function friendFlushHelperExp() {
+            if (FR.flushingExp || !Array.isArray(state.helperExpOutbox) || !state.helperExpOutbox.length) return;
+            if (!FR.booted || !mpDb || !MP.uid) return;                       // まだ接続できていない間は控えておき、つながったら送る
+            FR.flushingExp = true;
+            try {
+                for (const o of state.helperExpOutbox.slice()) {
+                    try {
+                        await mpDb.ref(`kazinInbox/${o.uid}/helperExp/${o.id}`).set({ from: MP.uid, exp: o.exp, t: mpTS() });
+                        state.helperExpOutbox = state.helperExpOutbox.filter(x => x.id !== o.id);   // 送れたものだけ控えから消す
+                    } catch (e) { console.warn('助っ人の経験値を送れませんでした(あとで再送します)', e); break; }
+                }
+                saveGame();
+            } finally { FR.flushingExp = false; }
+        }
+        async function friendClaimHelperExp(all) {
+            if (!all || typeof all !== 'object' || FR.claimingExp || !MP.uid) return;
+            FR.claimingExp = true;
+            try {
+                let total = 0;
+                for (const id of Object.keys(all).slice(0, 50)) {
+                    const ref = mpDb.ref(`kazinInbox/${MP.uid}/helperExp/${frSafeId(id)}`);
+                    let seen = null;
+                    // 取り出して削除する(複数の端末で開いていても、1件は1回だけ受け取れる)
+                    const res = await ref.transaction(cur => { if (cur !== null) seen = cur; return null; });
+                    if (!res.committed || !seen || typeof seen !== 'object') continue;
+                    const from = frSafeId(seen.from), exp = Math.floor(Number(seen.exp));
+                    if (!from || !FR.friendUids[from]) continue;                // フレンドからの分だけ受け取る
+                    if (!(exp >= 1 && exp <= HELPER_EXP_MAX)) continue;         // 不正な値は受け取らない
+                    total += exp;
+                }
+                if (total > 0) {
+                    gainAdventureExp(total, 'helper');
+                    saveGame();
+                    updateResources();
+                    showToast(`助っ人として参戦した分の経験値 +${total} を受け取りました`);
+                }
+            } catch (e) { console.warn('助っ人の経験値の受け取りに失敗しました', e); }
+            finally { FR.claimingExp = false; }
+        }
+
         function friendAttach() {
             const me = MP.uid;
             const on = (q, fn) => { q.on('value', fn, err => console.warn('フレンド監視エラー', err)); FR.off.push(() => q.off('value', fn)); };
@@ -10434,9 +10513,12 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             });
             on(mpDb.ref(`kazinInbox/${me}/requests`), s => { FR.requests = s.val() || {}; friendNotifyNew(); friendRefreshUI(); });
             on(mpDb.ref(`kazinInbox/${me}/invites`), s => { FR.invites = s.val() || {}; friendNotifyNew(); friendRefreshUI(); });
+            on(mpDb.ref(`kazinInbox/${me}/helperExp`), s => { friendClaimHelperExp(s.val()); });   // 助っ人で参戦した分の経験値
+            friendFlushHelperExp();
             FR.hb = setInterval(() => {
                 mpDb.ref('kazinUsers/' + me).update(Object.assign(friendProfilePayload(), { online: true, lastSeen: mpTS() })).catch(() => {});   // 1分ごとに最新のステータス・スキルも公開
                 friendRefreshUI();
+                friendFlushHelperExp();   // 送れていない経験値があれば再送する
             }, 60000);
         }
 
@@ -11840,14 +11922,23 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const ct = Math.max(0, Math.min(5, Number(en.ct) || 0));
             const pct = Math.round(ct / 5 * 200) / 2;                          // 0.5%刻み
             const remain = Math.max(0, (5 - ct) / en.spd);
-            const key = `${pct}|${remain.toFixed(1)}|${ct > 3 ? 1 : 0}`;
+            const isSkill = !!en.skillName && ensureEnemyNextIsSkill(en);     // 次の行動が「スキル」(通常攻撃ではない)
+            const key = `${pct}|${remain.toFixed(1)}|${ct > 3 ? 1 : 0}|${isSkill ? en.skillName : ''}`;
             if (key === enemyChargeRingKey) return;                           // 見た目が変わらないときは書き換えない
             enemyChargeRingKey = key;
             const fill = document.getElementById('enemy-charge-fill');
             const label = document.getElementById('enemy-charge-label');
-            if (fill) fill.style.background = `conic-gradient(#fb923c 0%, #ef4444 ${pct}%, transparent ${pct}%)`;
+            const nameEl = document.getElementById('enemy-charge-name');
+            const msgEl = document.getElementById('enemy-message');
+            if (fill) fill.style.background = isSkill ? `conic-gradient(#fbbf24 0%, #d946ef ${pct}%, transparent ${pct}%)` : `conic-gradient(#fb923c 0%, #ef4444 ${pct}%, transparent ${pct}%)`;
             if (label) label.innerText = remain.toFixed(1);
             ring.classList.toggle('charging', ct > 3);                       // 「力をためている」状態(3.0以降)は縁を強調
+            ring.classList.toggle('is-skill', isSkill);                      // スキルのときは色を変える
+            if (nameEl) nameEl.innerText = isSkill ? en.skillName : '';      // ゲージの下に、使うスキルの名前を出す
+            if (msgEl) {
+                if (msgEl.dataset.baseText === undefined) msgEl.dataset.baseText = msgEl.textContent;
+                msgEl.textContent = isSkill ? `${en.skillName}の力をためている！` : msgEl.dataset.baseText;   // スキルのときはスキル名を出す
+            }
         }
 
         function battleLoop(timestamp) {
@@ -12117,8 +12208,16 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }
         }
 
+        // 敵の次の行動がスキルかどうかは、チャージの前に決めておく(画面にスキル名を出せるように)。確率は従来と同じ(skillChance)
+        function rollEnemyNextIsSkill(en) { return !!(en && en.skillName && Math.random() < (en.skillChance || 0)); }
+        function ensureEnemyNextIsSkill(en) {
+            if (en && en.nextIsSkill === undefined) en.nextIsSkill = rollEnemyNextIsSkill(en);
+            return !!(en && en.nextIsSkill);
+        }
+
         function enemyAttack() {
-            const useSkill = battleState.enemy.skillName && Math.random() < (battleState.enemy.skillChance || 0);
+            const useSkill = ensureEnemyNextIsSkill(battleState.enemy);          // 予告していた行動をそのまま実行する
+            battleState.enemy.nextIsSkill = rollEnemyNextIsSkill(battleState.enemy);   // 次の行動を決める
             if (useSkill) playKetchupSkillSound();
             else playSound('hit');
             const flash = document.getElementById('damage-flash');
