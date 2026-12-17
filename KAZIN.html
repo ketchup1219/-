@@ -1647,6 +1647,21 @@
             </div>
         </div>
 
+        <div id="modal-exchange-confirm" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
+                <h3 class="text-base font-black text-amber-300 mb-3">交換所</h3>
+                <p class="text-sm font-black text-white mb-2">本当に交換しますか？</p>
+                <div class="bg-black/40 rounded-xl py-2 px-3 mb-5">
+                    <div id="exchange-confirm-name" class="text-xs font-black text-white"></div>
+                    <div id="exchange-confirm-cost" class="text-[11px] text-amber-300 font-black mt-1 flex items-center justify-center gap-1"></div>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="confirmExchangePurchase()" class="flex-1 panel py-2 rounded font-black text-xs bg-amber-900/50 text-amber-200 border-amber-500">はい</button>
+                    <button onclick="cancelExchangePurchase()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+
         <div id="modal-casino" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
             <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
                 <h3 class="text-base font-black text-amber-300 mb-3 flex items-center justify-center"><img src="カジノボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">CASINO</h3>
@@ -4955,10 +4970,33 @@
                             <div class="text-[9px] text-slate-400">${item.desc}${monthlyLocked ? ' (今週は交換済み)' : ''}</div>
                             <div class="text-[9px] text-amber-300 font-black mt-0.5 flex items-center gap-1"><img src="${costIcon}" alt="" class="icon-coin">${item.cost.toLocaleString()}</div>
                         </div>
-                        <button onclick="purchaseExchangeItem('${tab}','${item.id}')" ${affordable ? '' : 'disabled'} class="text-[9px] font-black px-3 py-1.5 rounded-lg border ${affordable ? 'text-amber-900 bg-amber-400 border-amber-300' : 'text-slate-500 bg-slate-800/60 border-slate-700'}">${monthlyLocked ? '交換済み' : '交換'}</button>
+                        <button onclick="requestExchangePurchase('${tab}','${item.id}')" ${affordable ? '' : 'disabled'} class="text-[9px] font-black px-3 py-1.5 rounded-lg border ${affordable ? 'text-amber-900 bg-amber-400 border-amber-300' : 'text-slate-500 bg-slate-800/60 border-slate-700'}">${monthlyLocked ? '交換済み' : '交換'}</button>
                     </div>
                 `;
             }).join('');
+        }
+
+        // 交換ボタンを押したら、すぐ交換せず「本当に交換しますか？」と確認する(はい=左 / いいえ=右)
+        let pendingExchange = null;
+        function requestExchangePurchase(tab, itemId) {
+            const item = (EXCHANGE_ITEMS[tab] || []).find(i => i.id === itemId);
+            if (!item) return;
+            pendingExchange = { tab, itemId };
+            const nameEl = document.getElementById('exchange-confirm-name');
+            const costEl = document.getElementById('exchange-confirm-cost');
+            if (nameEl) nameEl.textContent = item.name;
+            if (costEl) costEl.innerHTML = `<img src="${EXCHANGE_COST_ICON[tab]}" alt="" class="icon-coin"> ${item.cost.toLocaleString()}`;
+            openModal('modal-exchange-confirm');
+        }
+        function confirmExchangePurchase() {
+            const p = pendingExchange;
+            pendingExchange = null;
+            closeModal('modal-exchange-confirm');
+            if (p) purchaseExchangeItem(p.tab, p.itemId);
+        }
+        function cancelExchangePurchase() {
+            pendingExchange = null;
+            closeModal('modal-exchange-confirm');
         }
 
         function purchaseExchangeItem(tab, itemId) {
@@ -10476,7 +10514,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             } finally { FR.flushingExp = false; }
         }
         async function friendClaimHelperExp(all) {
-            if (!all || typeof all !== 'object' || FR.claimingExp || !MP.uid) return;
+            if (!all || typeof all !== 'object' || !MP.uid) return;
+            // フレンド一覧がまだ読み込めていない間に受け取ると、フレンドからの分まで「フレンドではない」と判断して捨ててしまうので、読み込みが終わるまで待つ
+            if (!FR.friendsLoaded) { FR.pendingHelperExp = true; return; }
+            if (FR.claimingExp) { FR.pendingHelperExp = true; return; }
             FR.claimingExp = true;
             try {
                 let total = 0;
@@ -10498,7 +10539,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     showToast(`助っ人として参戦した分の経験値 +${total} を受け取りました`);
                 }
             } catch (e) { console.warn('助っ人の経験値の受け取りに失敗しました', e); }
-            finally { FR.claimingExp = false; }
+            finally {
+                FR.claimingExp = false;
+                if (FR.pendingHelperExp) { FR.pendingHelperExp = false; mpDb.ref(`kazinInbox/${MP.uid}/helperExp`).once('value').then(sn => friendClaimHelperExp(sn.val())).catch(() => {}); }   // 待たせていた分(あとから届いた分を含む)を受け取り直す
+            }
         }
 
         function friendAttach() {
@@ -10507,6 +10551,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             on(mpDb.ref('kazinFriends/' + me), s => {
                 FR.friendUids = s.val() || {};
                 FR.friendsLoaded = true;
+                if (FR.pendingHelperExp) { FR.pendingHelperExp = false; mpDb.ref(`kazinInbox/${MP.uid}/helperExp`).once('value').then(sn => friendClaimHelperExp(sn.val())).catch(() => {}); }   // フレンド一覧が読めたので、待たせていた経験値を受け取る
                 friendWatchProfiles();
                 friendSyncLocal();
                 friendRefreshUI();
@@ -11713,6 +11758,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if(partySetupSelection.sub2) battleState.party.push(createCharData('sub2', { ketchupBattle: isKetchupFest }));
             if(partySetupSelection.sub3) battleState.party.push(createCharData('sub3', { ketchupBattle: isKetchupFest }));
 
+            battleState.helperFriendUid = null; battleState.helperFriendName = '';   // 助っ人のフレンド(経験値を配る相手)。毎回リセットする
             if (helperSelection.type === 'friend' && helperSelection.friendId) {
                 const f0 = state.friends.find(x => x.id === helperSelection.friendId && isHelperSelectableFriend(x));   // ナビー・Adominは参戦させない
                 if (f0) {
@@ -11727,6 +11773,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                         isGuard: false, ct: 0,
                         skills: friendHelperSkills(f)
                     });
+                    if (f0.real && f0.uid) { battleState.helperFriendUid = frSafeId(f0.uid); battleState.helperFriendName = f0.name || 'フレンド'; }   // 本物のフレンドだけ(NPCには配らない)
                 }
             } else if (helperSelection.type === 'operator') {
                 const opHp = Math.floor(pStats.hp * 0.8);
@@ -12340,6 +12387,15 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             state.stats.questClears = (state.stats.questClears || 0) + 1;
             gainAdventureExp(50, 'quest');
             addElementExp(dq && dq.reward.elementExp ? dq.reward.elementExp : ELEMENT_EXP_PER_QUEST);
+            // 助っ人に来てくれた本物のフレンドへ、この戦闘で獲得した冒険EXP(敵を倒した30 + クエスト達成の50)の30%を配る
+            if (battleState.helperFriendUid && !battleState.multiRole) {
+                const sharedExp = Math.floor((30 + 50) * HELPER_FRIEND_EXP_RATE);
+                if (sharedExp > 0) {
+                    friendQueueHelperExp(battleState.helperFriendUid, sharedExp);
+                    remainNote += `<p class="text-[10px] text-cyan-300 text-center pt-1">助っ人の${mpEsc(battleState.helperFriendName || 'フレンド')}に、経験値 ${sharedExp} を配りました(獲得の30%)</p>`;
+                }
+            }
+            battleState.helperFriendUid = null;
             ensureDailyMissionsFresh();
             state.missions.daily.progress.questClears = (state.missions.daily.progress.questClears || 0) + 1;
             checkTitleUnlocks();
