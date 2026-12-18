@@ -668,6 +668,7 @@
         #capture-guard { position: fixed; inset: 0; z-index: 2147483647; background: #000; display: none; pointer-events: none; }
         #capture-guard.on { display: block; }
     </style>
+<base target="_blank">
 </head>
 <body>
     <div id="app-container">
@@ -4027,17 +4028,26 @@
             return ELEMENT_EXP_PER_LEVEL;
         }
 
+        function isSuperElement(elemKey) {
+            return Object.values(ELEMENT_UPGRADE_MAP).some(rule => rule.unlocks === elemKey);
+        }
+        function getElementLevelCap(elemKey) {
+            return isSuperElement(elemKey) ? 99 : 50;
+        }
         function addElementExp(amount, elemKeyArg) {
             const elemKey = (elemKeyArg && ELEMENTS[elemKeyArg]) ? elemKeyArg : state.player.element;
             if (!state.elementProgress[elemKey]) state.elementProgress[elemKey] = { level: 1, exp: 0 };
             const prog = state.elementProgress[elemKey];
+            const cap = getElementLevelCap(elemKey);
+            if (prog.level >= cap) return;
             prog.exp += amount;
             let leveledUp = false;
-            while (prog.level < 99 && prog.exp >= getElementExpNeeded(prog.level)) {
+            while (prog.level < cap && prog.exp >= getElementExpNeeded(prog.level)) {
                 prog.exp -= getElementExpNeeded(prog.level);
                 prog.level++;
                 leveledUp = true;
             }
+            if (prog.level >= cap) prog.exp = 0;
             if (leveledUp) {
                 showToast(`「${ELEMENTS[elemKey].name}」がLv.${prog.level}になりました！`);
                 checkElementUnlocks();
@@ -9362,6 +9372,7 @@
             messagingSenderId: "266871071111",
             appId: "1:266871071111:web:ffff3b65d0234fc5abb322"
         };
+
 
         const MP_MAX_PLAYERS = 4;
         const MP_ENEMY_HP_PER_PLAYER = 0.8;    // 1人増えるごとに敵HP +80%
