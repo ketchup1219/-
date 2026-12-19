@@ -1091,6 +1091,7 @@
                     <button onclick="changeContent('content-plaza', this); renderPlazaScreen();" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="広場ボタン.png" alt="広場" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">広場</span></button>
                     <button onclick="changeContent('content-exchange', this); exchangeActiveTab = 'coin'; renderExchangeTab('coin');" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="交換所ボタン.png" alt="交換所" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">交換所</span></button>
                     <button onclick="changeContent('content-zukan', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="図鑑ボタン.png" alt="図鑑" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">図鑑</span></button>
+                    <button onclick="goToGuide()" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="攻略ボタン.png" alt="攻略" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">攻略</span></button>
                     <button onclick="openModal('modal-hub')" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="ハブボタン.png" alt="ハブ" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">ハブ</span></button>
                     <button onclick="changeContent('content-settings', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="設定ボタン.png" alt="設定" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">設定</span></button>
                 </div>
@@ -1643,6 +1644,17 @@
                 <div class="flex space-x-2">
                     <button onclick="goToHub()" class="flex-1 panel py-2 rounded font-black text-xs bg-sky-900/50 text-sky-200 border-sky-500">はい</button>
                     <button onclick="closeModal('modal-hub')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-first-person-confirm" class="modal absolute inset-0 bg-black/90 z-[230] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-cyan-500/50">
+                <h3 class="text-base font-black text-cyan-300 mb-3">一人称の変更</h3>
+                <p id="first-person-confirm-text" class="text-sm font-black text-white mb-5">本当にその一人称にしますか？</p>
+                <div class="flex space-x-2">
+                    <button onclick="confirmFirstPersonChange()" class="flex-1 panel py-2 rounded font-black text-xs bg-cyan-900/50 text-cyan-200 border-cyan-500">はい</button>
+                    <button onclick="cancelFirstPersonConfirm()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
                 </div>
             </div>
         </div>
@@ -5605,9 +5617,50 @@
             firstPersonPendingNext();
         }
 
+        // 一人称変更権・オリジナル一人称変更権で変えるときは、決める前に「本当にその一人称にしますか？」と確認する(はい=左 / いいえ=右)
+        let pendingFirstPersonChange = null;   // { kind: 'ticket' | 'original', value }
+        function fpValueLabel(value) { return value === '__NAME__' ? (state.player.userName || 'ゆうしゃ') : value; }
+        function requestFirstPersonConfirm(kind, value) {
+            pendingFirstPersonChange = { kind, value };
+            const el = document.getElementById('first-person-confirm-text');
+            if (el) el.textContent = `本当に「${fpValueLabel(value)}」にしますか？`;
+            openModal('modal-first-person-confirm');
+        }
+        function confirmFirstPersonChange() {
+            const p = pendingFirstPersonChange;
+            pendingFirstPersonChange = null;
+            closeModal('modal-first-person-confirm');
+            if (!p) return;
+            if (p.kind === 'original') applyOriginalFirstPerson(p.value);
+            else applyFirstPerson(p.value);
+        }
+        function cancelFirstPersonConfirm() {
+            const p = pendingFirstPersonChange;
+            pendingFirstPersonChange = null;
+            closeModal('modal-first-person-confirm');
+            if (!p) return;
+            // 「いいえ」: 選び直せるように、もとの選択画面(入力画面)に戻る
+            if (p.kind === 'original') {
+                openOriginalFirstPersonChoice();
+                const input = document.getElementById('original-first-person-input');
+                if (input) input.value = p.value;      // 入力した内容は残す
+            } else {
+                openFirstPersonChoice('ticket');
+            }
+        }
+
         function selectFirstPerson(value) {
             const allowed = ['僕', '俺', '私', 'うち', '__NAME__'];
             if (!allowed.includes(value)) return;
+            if (firstPersonChangeMode === 'ticket') {
+                if ((state.items.firstPersonChangeTickets || 0) <= 0) { showToast('一人称変更権を持っていません', true); return; }
+                requestFirstPersonConfirm('ticket', value);   // 確認してから変更する
+                return;
+            }
+            applyFirstPerson(value);
+        }
+
+        function applyFirstPerson(value) {
             if (firstPersonChangeMode === 'ticket') {
                 if ((state.items.firstPersonChangeTickets || 0) <= 0) {
                     showToast('一人称変更権を持っていません', true);
@@ -5633,6 +5686,11 @@
                 showToast('オリジナル一人称変更権を持っていません', true);
                 return;
             }
+            requestFirstPersonConfirm('original', value);   // 確認してから設定する
+        }
+
+        function applyOriginalFirstPerson(value) {
+            if ((state.items.originalFirstPersonChangeTickets || 0) <= 0) { showToast('オリジナル一人称変更権を持っていません', true); return; }
             state.items.originalFirstPersonChangeTickets -= 1;
             state.player.firstPerson = value;
             saveGame();
@@ -6002,6 +6060,14 @@
             playSound('tap');
             try { saveGame(); } catch (e) { console.warn('saveGame before reload failed:', e); }
             setTimeout(reloadPage, 150);                    // 決定音が鳴り終わるのを少しだけ待つ
+        }
+
+        // 攻略ボタン: 進行状況を保存してから、攻略ページ(kazinsetumei.html)に移動する
+        function navigateToPage(url) { window.location.href = url; }
+        function goToGuide() {
+            playSound('tap');
+            try { saveGame(); } catch (e) { console.warn('saveGame before navigation failed:', e); }
+            navigateToPage('kazinsetumei.html');
         }
 
         function goToHub() {
