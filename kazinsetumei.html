@@ -173,13 +173,42 @@ footer{text-align:center;color:#8fa2b9;padding:24px;border-top:1px solid var(--l
 <h2>🎁 KAZIN 初回限定プレゼント</h2>
 <p>下の4種類から好きなアイテムを<strong>1つだけ</strong>選んで受け取れるよ。</p>
 <div class="grid" id="gift-options">
-<label class="mini" style="cursor:pointer"><input type="radio" name="kazin-gift" value="coins" checked><div><b>🪙 草コイン ×500,000</b><small>ゲーム内の基本通貨</small></div></label>
-<label class="mini" style="cursor:pointer"><input type="radio" name="kazin-gift" value="materials"><div><b>🪨 草の化石 ×200</b><small>装備強化などに使う素材</small></div></label>
-<label class="mini" style="cursor:pointer"><input type="radio" name="kazin-gift" value="gachaTickets"><div><b>🌱 草核 ×100</b><small>通常ガチャに使うアイテム</small></div></label>
-<label class="mini" style="cursor:pointer"><input type="radio" name="kazin-gift" value="grassJewels"><div><b>💎 草ジュエル ×30</b><small>期間限定ガチャなどに使うアイテム</small></div></label>
+<label class="mini" style="cursor:pointer;display:flex;align-items:center;gap:12px">
+  <input type="radio" name="kazin-gift" value="coins" checked>
+  <img src="草コイン.png" alt="草コイン" style="width:48px;height:48px;object-fit:contain">
+  <div><b>草コイン ×500,000</b><small>ゲーム内通貨</small></div>
+</label>
+<label class="mini" style="cursor:pointer;display:flex;align-items:center;gap:12px">
+  <input type="radio" name="kazin-gift" value="materials">
+  <img src="草の化石.png" alt="草の化石" style="width:48px;height:48px;object-fit:contain">
+  <div><b>草の化石 ×200</b><small>素材アイテム</small></div>
+</label>
+<label class="mini" style="cursor:pointer;display:flex;align-items:center;gap:12px">
+  <input type="radio" name="kazin-gift" value="gachaTickets">
+  <img src="草核.png" alt="草核" style="width:48px;height:48px;object-fit:contain">
+  <div><b>草核 ×100</b><small>ガチャアイテム</small></div>
+</label>
+<label class="mini" style="cursor:pointer;display:flex;align-items:center;gap:12px">
+  <input type="radio" name="kazin-gift" value="grassJewels">
+  <img src="草ジュエル.png" alt="草ジュエル" style="width:48px;height:48px;object-fit:contain">
+  <div><b>草ジュエル ×30</b><small>限定ガチャアイテム</small></div>
+</label>
 </div>
-<button type="button" class="game-button" id="claim-kazin-gift" style="width:100%;cursor:pointer">🎁 選んだアイテムを受け取る</button>
+<button type="button" class="game-button" id="claim-kazin-gift" style="width:100%;cursor:pointer">選んだアイテムを受け取る</button>
 <p id="gift-status" role="status" aria-live="polite" class="tip">※1つのセーブデータにつき、受け取りは1回限りです。受け取るセーブデータでKAZINを一度起動してから、このページを開いてね。</p>
+
+<div id="gift-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="gift-confirm-title"
+     style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:20px">
+  <div style="width:min(100%,360px);background:#111827;border:1px solid #64748b;border-radius:18px;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.55)">
+    <h3 id="gift-confirm-title" style="font-size:20px;font-weight:900;margin:0 0 16px">本当に受けとりますか？</h3>
+    <div id="gift-confirm-item" style="display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 20px;font-weight:800"></div>
+    <div style="display:flex;gap:10px">
+      <button type="button" id="gift-confirm-cancel" style="flex:1;padding:12px;border-radius:10px;background:#475569;color:white;font-weight:800">キャンセル</button>
+      <button type="button" id="gift-confirm-yes" style="flex:1;padding:12px;border-radius:10px;background:#16a34a;color:white;font-weight:900">受け取る</button>
+    </div>
+  </div>
+</div>
+
 </section>
 
 </main></div>
@@ -191,14 +220,19 @@ footer{text-align:center;color:#8fa2b9;padding:24px;border-top:1px solid var(--l
   const SAVE_KEY = 'kaizokus';
   const CLAIM_KEY = 'kazinGuideGiftClaimed';
   const rewards = {
-    coins: { label: '草コイン ×500,000', field: 'coins', amount: 500000, root: true },
-    materials: { label: '草の化石 ×200', field: 'materials', amount: 200, root: true },
-    gachaTickets: { label: '草核 ×100', field: 'gachaTickets', amount: 100, root: true },
-    grassJewels: { label: '草ジュエル ×30', field: 'grassJewels', amount: 30, root: false }
+    coins: { label: '草コイン ×500,000', image: '草コイン.png', field: 'coins', amount: 500000, root: true },
+    materials: { label: '草の化石 ×200', image: '草の化石.png', field: 'materials', amount: 200, root: true },
+    gachaTickets: { label: '草核 ×100', image: '草核.png', field: 'gachaTickets', amount: 100, root: true },
+    grassJewels: { label: '草ジュエル ×30', image: '草ジュエル.png', field: 'grassJewels', amount: 30, root: false }
   };
   const button = document.getElementById('claim-kazin-gift');
   const status = document.getElementById('gift-status');
   const options = document.querySelectorAll('input[name="kazin-gift"]');
+  const modal = document.getElementById('gift-confirm-modal');
+  const confirmItem = document.getElementById('gift-confirm-item');
+  const confirmYes = document.getElementById('gift-confirm-yes');
+  const confirmCancel = document.getElementById('gift-confirm-cancel');
+  let pendingReward = null;
 
   function readSave() {
     try {
@@ -207,6 +241,10 @@ footer{text-align:center;color:#8fa2b9;padding:24px;border-top:1px solid var(--l
       const data = JSON.parse(raw);
       return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
     } catch (error) { return null; }
+  }
+  function closeModal() {
+    modal.style.display = 'none';
+    pendingReward = null;
   }
   function showClaimed() {
     button.disabled = true;
@@ -230,6 +268,11 @@ footer{text-align:center;color:#8fa2b9;padding:24px;border-top:1px solid var(--l
     button.disabled = false;
     button.style.opacity = '1';
   }
+  function openConfirm(reward) {
+    pendingReward = reward;
+    confirmItem.innerHTML = `<img src="${reward.image}" alt="" style="width:54px;height:54px;object-fit:contain"><span>${reward.label}</span>`;
+    modal.style.display = 'flex';
+  }
   button.addEventListener('click', () => {
     const save = readSave();
     if (!save) {
@@ -245,20 +288,34 @@ footer{text-align:center;color:#8fa2b9;padding:24px;border-top:1px solid var(--l
       status.className = 'warn';
       return;
     }
+    openConfirm(reward);
+  });
+  confirmCancel.addEventListener('click', closeModal);
+  modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
+  confirmYes.addEventListener('click', () => {
+    const save = readSave();
+    if (!save || save[CLAIM_KEY] === true || !pendingReward) {
+      closeModal();
+      refreshState();
+      return;
+    }
+    const reward = pendingReward;
     if (reward.root) {
       save[reward.field] = Math.max(0, Number(save[reward.field]) || 0) + reward.amount;
     } else {
       if (!save.kazinData || typeof save.kazinData !== 'object' || Array.isArray(save.kazinData)) save.kazinData = {};
       save.kazinData.grassJewels = Math.max(0, Number(save.kazinData.grassJewels) || 0) + reward.amount;
     }
-    // KAZIN本体がkazinDataを再構築しても残るよう、受取フラグはルート階層に保存。
+    // 受取フラグはKAZINの専用データ再構築で消えないようルート階層に保存。
     save[CLAIM_KEY] = true;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      closeModal();
       showClaimed();
       status.textContent = `${reward.label}を付与しました！KAZIN.htmlを開き直すと所持数に反映されます。`;
       status.className = 'tip';
     } catch (error) {
+      closeModal();
       status.textContent = '保存に失敗しました。ブラウザの空き容量や設定を確認してね。';
       status.className = 'warn';
     }
