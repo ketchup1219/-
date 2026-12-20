@@ -112,6 +112,8 @@
         }
 
         .scrollbar-hide::-webkit-scrollbar { display: none; }
+        /* フレンド画面のスクロール欄: スマホで指のスクロール(慣性つき)ができるようにする。高さは画面の高さに合わせて、足りなければ中でスクロールする */
+        .friend-scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; max-height: min(360px, 56vh); min-height: 0; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
         .view-layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; background: transparent; z-index: 10; }
@@ -668,7 +670,6 @@
         #capture-guard { position: fixed; inset: 0; z-index: 2147483647; background: #000; display: none; pointer-events: none; }
         #capture-guard.on { display: block; }
     </style>
-<base target="_blank">
 </head>
 <body>
     <div id="app-container">
@@ -1361,8 +1362,8 @@
                         <button id="friend-tab-add" onclick="switchFriendTab('add')" class="flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400">フレンドになる</button>
                         <button id="friend-tab-inbox" onclick="switchFriendTab('inbox')" class="flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400">通知 (<span id="friend-inbox-count">0</span>)</button>
                     </div>
-                    <div id="friend-panel-list" class="overflow-y-auto scrollbar-hide space-y-2" style="max-height: 320px;"></div>
-                    <div id="friend-panel-add" class="overflow-y-auto scrollbar-hide hidden" style="max-height: 320px;">
+                    <div id="friend-panel-list" class="friend-scroll scrollbar-hide space-y-2"></div>
+                    <div id="friend-panel-add" class="friend-scroll scrollbar-hide hidden">
                         <div class="panel p-2 mb-2 text-center border-pink-500/30">
                             <div class="text-[9px] text-slate-400 mb-1">あなたのフレンドコード</div>
                             <button type="button" id="my-friend-code" onclick="copyMyFriendCode()" class="text-sm font-mono font-black text-pink-200 tracking-widest px-3 py-1 rounded-lg border border-pink-500/40 bg-pink-950/30 hover:bg-pink-900/50 active:scale-95 transition-transform cursor-pointer" title="タップしてコピー">----</button>
@@ -1373,7 +1374,7 @@
                         <div id="friend-code-error" class="text-[9px] text-rose-500 font-bold h-4 mb-1 text-center"></div>
                         <button onclick="addFriendByCode()" class="w-full btn-gold py-2 rounded font-black text-xs text-amber-900">フレンド申請</button>
                     </div>
-                    <div id="friend-panel-inbox" class="overflow-y-auto scrollbar-hide hidden" style="max-height: 320px;"></div>
+                    <div id="friend-panel-inbox" class="friend-scroll scrollbar-hide hidden"></div>
                     <button onclick="closeModal('modal-friend')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
@@ -10736,12 +10737,33 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (b) { b.innerText = n > 9 ? '9+' : String(n); b.style.display = n > 0 ? 'flex' : 'none'; }
             return n;
         }
+        // フレンド画面は、フレンドの状態が変わるたびに作り直される。スクロール中に作り直されると、位置が先頭に戻ったり指の動きが途切れたりして、
+        // 特にスマホでスクロールできなくなるので、指で触れている間と、慣性で動いている間は、作り直しを少し待つ
+        let friendTouching = false, friendTouchAt = 0, friendLastScrollAt = 0, friendRefreshTimer = null, friendScrollGuardBound = false;
+        function friendBindScrollGuard() {
+            const m = document.getElementById('modal-friend');
+            if (!m || friendScrollGuardBound) return;
+            friendScrollGuardBound = true;
+            m.addEventListener('touchstart', () => { friendTouching = true; friendTouchAt = Date.now(); }, { passive: true });
+            const end = () => { friendTouching = false; friendLastScrollAt = Date.now(); };
+            m.addEventListener('touchend', end, { passive: true });
+            m.addEventListener('touchcancel', end, { passive: true });
+            m.addEventListener('scroll', () => { friendLastScrollAt = Date.now(); }, { passive: true, capture: true });
+        }
         function friendRefreshUI() {
             friendUpdateBadge();
             const m = document.getElementById('modal-friend');
-            if (m && m.classList.contains('active')) renderFriendModal();
+            if (!m || !m.classList.contains('active')) return;
+            if (friendTouching && Date.now() - friendTouchAt > 5000) friendTouching = false;     // 離した通知が来なかった場合の保険
+            if (friendTouching || Date.now() - friendLastScrollAt < 500) {                        // スクロール中は少し待って、落ち着いてから更新する
+                clearTimeout(friendRefreshTimer);
+                friendRefreshTimer = setTimeout(friendRefreshUI, 300);
+                return;
+            }
+            renderFriendModal();
         }
         function friendOnOpen() {
+            friendBindScrollGuard();
             friendBoot().then(ok => {
                 if (ok) friendPublishProfile().catch(() => {});
                 friendRefreshUI();
@@ -10849,6 +10871,8 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
         function renderFriendModal() {
             friendApplyTab(friendActiveTab || 'list');
+            // 作り直しても、スクロールの位置が先頭に戻らないよう、位置を覚えておく
+            const friendScrollKeep = ['friend-panel-list', 'friend-panel-add', 'friend-panel-inbox'].map(id => { const e = document.getElementById(id); return [e, e ? e.scrollTop : 0]; });
 
             // --- マイフレンド ---
             const listEl = document.getElementById('friend-panel-list');
@@ -10919,6 +10943,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
             // --- フレンドコード ---
             document.getElementById('my-friend-code').innerText = state.player.friendCode || '----';
+            friendScrollKeep.forEach(([e, top]) => { if (e && top > 0 && e.scrollTop !== top) e.scrollTop = top; });   // スクロールの位置を戻す
         }
 
         // 助っ人として連れていく本物のフレンドは、フレンド本人の現在のステータス・スキルで戦う(NPCのフレンドは従来どおり)
