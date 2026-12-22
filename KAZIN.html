@@ -582,8 +582,13 @@
             transition: transform 0.12s, opacity 0.2s, filter 0.2s; cursor: default;
         }
  .skill-gem-btn.ready { opacity: 1; filter: none; cursor: pointer; animation: gemReadyPulse 1.4s infinite ease-in-out; }
+ .skill-gem-btn.cooling { animation: gemCooldownBlink 0.72s infinite ease-in-out; }
  .skill-gem-btn.skill-cast-lock { opacity: 0.35; filter: grayscale(0.7); cursor: wait; animation: none; }
         .skill-gem-btn:active { transform: rotate(45deg) scale(0.88); }
+        @keyframes gemCooldownBlink {
+            0%, 100% { opacity: 0.52; filter: saturate(0.7) brightness(0.72); box-shadow: 0 0 3px var(--gem-color, #94a3b8), 0 4px 8px rgba(0,0,0,0.55); }
+            50% { opacity: 0.95; filter: saturate(1.25) brightness(1.12); box-shadow: 0 0 16px var(--gem-color, #bae6fd), 0 0 28px rgba(125,211,252,0.6), 0 4px 10px rgba(0,0,0,0.55); }
+        }
         @keyframes gemReadyPulse {
             0%, 100% { box-shadow: 0 0 8px var(--gem-color, #fff), 0 4px 8px rgba(0,0,0,0.55); }
             50% { box-shadow: 0 0 20px var(--gem-color, #fff), 0 4px 12px rgba(0,0,0,0.55); }
@@ -1011,7 +1016,7 @@
                     </div>
                     <div class="panel p-3 mb-4 flex justify-between items-center border-amber-500/40">
                         <span class="text-xs font-black text-amber-300">収益速度</span>
-                        <span id="plaza-rate-display" class="text-sm font-black text-white font-mono">100 / 分</span>
+                        <span id="plaza-rate-display" class="text-sm font-black text-white font-mono">100 / 5分</span>
                     </div>
                     <div class="panel p-3 mb-4 border-purple-500/40">
                         <div class="text-xs font-black text-purple-300 mb-2">駐在キャラ (主人公以外・1人まで)</div>
@@ -1381,6 +1386,19 @@
                     <button onclick="closeModal('modal-login-bonus')" class="w-full panel py-2.5 rounded-xl text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
+            <div id="modal-helper-exp" class="modal absolute inset-0 bg-black/95 z-[60] flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-4 border-purple-500/50 max-h-[82vh] flex flex-col">
+                    <div class="flex items-center justify-center gap-2 mb-1"><span class="text-2xl">🤝</span><h3 class="text-base font-black text-purple-300 tracking-widest">助っ人報酬</h3></div>
+                    <p class="text-[10px] text-slate-400 text-center mb-3">ログイン中に助っ人として参加してくれたフレンドから、冒険経験値が届きました。</p>
+                    <div class="panel p-3 mb-3 text-center border-purple-500/30 bg-slate-950/80">
+                        <div class="text-[10px] text-slate-400">獲得した冒険経験値</div>
+                        <div id="helper-exp-total" class="text-2xl font-black text-amber-300 mt-1">+0</div>
+                    </div>
+                    <div class="text-[10px] font-black text-purple-200 mb-1">助っ人に入れてくれたフレンド</div>
+                    <div id="helper-exp-senders" class="overflow-y-auto scrollbar-hide space-y-2 flex-1 min-h-0 mb-3"></div>
+                    <button onclick="closeModal('modal-helper-exp')" class="w-full panel py-2.5 rounded-xl text-xs font-bold text-slate-300">閉じる</button>
+                </div>
+            </div>
             <div id="modal-friend" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-10 px-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-4 border-pink-500/50 max-h-[80vh] flex flex-col">
                     <h3 class="text-base font-black text-pink-300 mb-1 tracking-widest text-center border-b border-pink-500/30 pb-2 flex items-center justify-center"><img src="フレンドボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">FRIENDS</h3>
@@ -1389,7 +1407,7 @@
                         <button id="friend-tab-add" onclick="switchFriendTab('add')" class="flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400">フレンドになる</button>
                         <button id="friend-tab-inbox" onclick="switchFriendTab('inbox')" class="flex-1 py-1.5 rounded-md text-[10px] font-black text-slate-400">通知 (<span id="friend-inbox-count">0</span>)</button>
                     </div>
-                    <div id="friend-panel-list" class="friend-scroll scrollbar-hide space-y-2"></div>
+                    <div id="friend-panel-list" class="friend-scroll scrollbar-hide space-y-2" style="touch-action:pan-y; overscroll-behavior-y:contain;"></div>
                     <div id="friend-panel-add" class="friend-scroll scrollbar-hide hidden">
                         <div class="panel p-2 mb-2 text-center border-pink-500/30">
                             <div class="text-[9px] text-slate-400 mb-1">あなたのフレンドコード</div>
@@ -1405,7 +1423,12 @@
                     <button onclick="closeModal('modal-friend')" class="w-full panel py-2 mt-3 text-xs font-bold text-slate-300">閉じる</button>
                 </div>
             </div>
-            <div id="modal-gacha-rates" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-8 px-4 backdrop-blur-md">
+            <div id="modal-friend-detail" class="modal absolute inset-0 bg-black/95 z-[70] flex-col items-center justify-start pt-8 px-4 backdrop-blur-md">
+                <div class="panel w-full max-w-sm p-4 border-cyan-500/50 max-h-[88vh] flex flex-col">
+                    <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2 mb-2"><h3 class="text-base font-black text-cyan-300 tracking-widest">FRIEND PROFILE</h3><button onclick="closeModal('modal-friend-detail')" class="panel px-2 py-1 text-xs text-slate-300">閉じる</button></div>
+                    <div id="friend-detail-content" class="friend-scroll scrollbar-hide space-y-2" style="touch-action:pan-y; overscroll-behavior-y:contain;"></div>
+                </div>
+            </div>            <div id="modal-gacha-rates" class="modal absolute inset-0 bg-black/90 z-50 flex-col items-center justify-start pt-8 px-4 backdrop-blur-md">
                 <div class="panel w-full max-w-sm p-4 border-pink-500/50 max-h-[88vh] flex flex-col">
                     <div class="flex items-center justify-between border-b border-pink-500/30 pb-2 mb-2">
                         <h3 class="text-base font-black text-pink-300 tracking-widest">ガチャ提供割合</h3>
@@ -2101,6 +2124,7 @@
             adominQuestEnabled: false,   // Adominクエストの表示(管理者パネルで有効化。最初は非表示)
             pvp: { pt: 0, w: 0, l: 0, d: 0, hist: [], done: {} },   // PvPクエストの成績
             helperExpOutbox: [],   // 助っ人に来てくれたフレンドへの経験値(まだ送れていない分)
+            helperExpLoginReport: { date: '', total: 0, senders: [] }, // ログイン時に表示する助っ人経験値の内訳
             pvpEnabled: false,   // バトルクエスト(PvP)が有効か。管理者パネルでだけ切り替えられる。以前の保存項目(pvpUnlocked / pvpAdminUnlocked)は引き継がない=これまで有効だった人も全員無効
             gachaDailyFreeDate: '',
             elementProgress: {
@@ -2253,7 +2277,11 @@
             { id: 7, name: "冒険者のこころ", type: "pillow", rarity: 5, level: 1, maxLevel: 30, hp: 15, def: 3, atk: 5, enhanceCount: 0 }
         ];
 
-        const EQUIPMENT_TYPES = ['weapon', 'sub', 'head', 'bodyUp', 'bodyDown', 'accessory', 'pillow'];
+        const EQUIPMENT_TYPES = ['weapon', 'sub', 'head', 'bodyUp', 'bodyDown', 'accessory', 'pillow'];        // 管理者パネル限定装備。通常ガチャ・図鑑・全装備配布の対象には含めない。
+        const ADMIN_ONLY_EQUIPMENT = [
+            { name: 'Adominソード', type: 'weapon', rarity: 5, level: 1, maxLevel: 50, hp: 0, atk: 1000000000000, def: 0, baseHp: 0, baseAtk: 1000000000000, baseDef: 0, iconFile: 'Adominソード.png', adminOnly: true },
+            { name: 'Adominの盾', type: 'sub', rarity: 5, level: 1, maxLevel: 50, hp: 1000000000000, atk: 0, def: 1000000000000, baseHp: 1000000000000, baseAtk: 0, baseDef: 1000000000000, iconFile: 'Adominの盾.png', adminOnly: true }
+        ];
         // アクセサリーとこころはガチャから排出しない。アクセサリーは交換・イベント等でのみ入手する。
         const GACHA_EQUIPMENT_TYPES = EQUIPMENT_TYPES.filter(type => type !== 'pillow' && type !== 'accessory');
         let equipmentIdSequence = 0;
@@ -2380,13 +2408,13 @@
             if (legacyEquippedItems.length) inventory = (Array.isArray(inventory) ? inventory : []).concat(legacyEquippedItems);
             // 旧武器・旧頭防具・旧体上防具は全て取り除き、新しいカタログに含まれるものだけを残す。
             inventory = (Array.isArray(inventory) ? inventory : []).filter(item => item && (
-                (item.type !== 'weapon' || ALL_WEAPON_NAMES.has(item.name)) &&
-                (item.type !== 'head' || ALL_HEAD_NAMES.has(item.name)) &&
-                (item.type !== 'bodyUp' || ALL_BODY_UP_NAMES.has(item.name)) &&
-                (item.type !== 'bodyDown' || ALL_BODY_DOWN_NAMES.has(item.name)) &&
-                (item.type !== 'sub' || ALL_SHIELD_NAMES.has(item.name)) &&
-                (item.type !== 'accessory' || ALL_ACCESSORY_NAMES.has(item.name)) &&
-                (item.type !== 'pillow' || ALL_PILLOW_NAMES.has(item.name))
+                (item.adminOnly || item.type !== 'weapon' || ALL_WEAPON_NAMES.has(item.name)) &&
+                (item.adminOnly || item.type !== 'head' || ALL_HEAD_NAMES.has(item.name)) &&
+                (item.adminOnly || item.type !== 'bodyUp' || ALL_BODY_UP_NAMES.has(item.name)) &&
+                (item.adminOnly || item.type !== 'bodyDown' || ALL_BODY_DOWN_NAMES.has(item.name)) &&
+                (item.adminOnly || item.type !== 'sub' || ALL_SHIELD_NAMES.has(item.name)) &&
+                (item.adminOnly || item.type !== 'accessory' || ALL_ACCESSORY_NAMES.has(item.name)) &&
+                (item.adminOnly || item.type !== 'pillow' || ALL_PILLOW_NAMES.has(item.name))
             ));
             if (!inventory.some(item => item && item.type === 'weapon')) {
                 inventory.unshift({ id: createEquipmentId('starter'), name: '冒険者のナイフ', type: 'weapon', rarity: 1, level: 1, maxLevel: 30, hp: 0, def: 0, atk: 8, enhanceCount: 0 });
@@ -4776,6 +4804,10 @@
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             state.adominQuestEnabled = !!k.adominQuestEnabled;
             state.helperExpOutbox = Array.isArray(k.helperExpOutbox) ? k.helperExpOutbox.filter(o => o && typeof o.uid === 'string' && Number(o.exp) >= 1).slice(-30).map(o => ({ id: String(o.id || '').slice(0, 40), uid: frSafeId(o.uid), exp: Math.floor(Number(o.exp)) })) : [];
+            if (k.helperExpLoginReport && typeof k.helperExpLoginReport === 'object') {
+                const hr = k.helperExpLoginReport;
+                state.helperExpLoginReport = { date: String(hr.date || ''), total: Math.max(0, Math.floor(Number(hr.total) || 0)), senders: Array.isArray(hr.senders) ? hr.senders.slice(0, 100).map(x => ({ uid: frSafeId(x?.uid), exp: Math.max(0, Math.floor(Number(x?.exp) || 0)) })).filter(x => x.uid && x.exp > 0) : [] };
+            }
             state.pvpEnabled = !!k.pvpEnabled;
             {
                 const pv = (k.pvp && typeof k.pvp === 'object') ? k.pvp : {};
@@ -4885,6 +4917,7 @@
                 pvp: state.pvp,
                 pvpEnabled: !!state.pvpEnabled,
                 helperExpOutbox: Array.isArray(state.helperExpOutbox) ? state.helperExpOutbox.slice(-30) : [],
+                helperExpLoginReport: state.helperExpLoginReport || { date: '', total: 0, senders: [] },
                 gachaDailyFreeDate: state.gachaDailyFreeDate || '',
                 loginBonus: state.loginBonus,
                 recruitedChars: state.recruitedChars,
@@ -4994,12 +5027,36 @@
             setTimeout(() => showToast(`ログインボーナスがポストに届きました（連続${bonus.streak}日目）`), 500);
         }
 
-        function openLoginBonusModal() {
+function openLoginBonusModal() {
             playSound('tap');
             updateLoginBonusDisplay();
             openModal('modal-login-bonus');
         }
-
+        function getHelperReportSender(uid) {
+            const p = FR.profiles?.[uid];
+            if (p) return { name: p.name || 'フレンド', icon: p.icon || '👤', im: p.im || '' };
+            const f = (state.friends || []).find(x => x && x.real && String(x.uid) === String(uid));
+            return { name: f?.name || 'フレンド', icon: f?.icon || '👤', im: f?.iconImage || '' };
+        }
+        function renderHelperExpReport(report) {
+            const totalEl = document.getElementById('helper-exp-total');
+            const listEl = document.getElementById('helper-exp-senders');
+            if (!totalEl || !listEl || !report) return;
+            totalEl.innerText = `+${Math.max(0, Math.floor(Number(report.total) || 0)).toLocaleString()}`;
+            const senders = Array.isArray(report.senders) ? report.senders : [];
+            listEl.innerHTML = senders.length ? senders.map(x => {
+                const p = getHelperReportSender(x.uid);
+                return `<div class="panel p-2 flex items-center border-purple-500/30"><div class="w-10 h-10 rounded-xl bg-slate-800 border border-purple-400/40 overflow-hidden flex items-center justify-center text-xl mr-2 shrink-0">${friendIconHtml({ iconImage: p.im, icon: p.icon })}</div><div class="flex-1 min-w-0"><div class="text-xs font-black text-white truncate">${mpEsc(p.name)}</div><div class="text-[9px] text-slate-400">助っ人として参加</div></div><div class="text-xs font-black text-amber-300 ml-2">+${Math.max(0, Math.floor(Number(x.exp) || 0)).toLocaleString()} XP</div></div>`;
+            }).join('') : '<div class="text-center text-[10px] text-slate-500 py-4">助っ人の情報を取得できませんでした</div>';
+        }
+        function showHelperExpReport(report) {
+            if (!report || !(Number(report.total) > 0)) return;
+            renderHelperExpReport(report);
+            openModal('modal-helper-exp');
+        }
+        function refreshHelperExpReport() {
+            if (state.helperExpLoginReport?.total > 0) renderHelperExpReport(state.helperExpLoginReport);
+        }
         function updateStaminaRecovery() {
             const now = Date.now();
             const elapsed = now - (state.player.lastStaminaUpdateTime || now);
@@ -5015,7 +5072,9 @@
         const PLAZA_MAX_LEVEL = 15;
 
         function getPlazaIncomeRate(level) {
-            return 100 * Math.pow(2, level - 1);
+            // 広場収益はLv.1の100/5分からLv.15の1000/5分まで均等に上昇。
+            const safeLevel = Math.max(1, Math.min(PLAZA_MAX_LEVEL, Math.floor(Number(level) || 1)));
+            return Math.round(100 + (safeLevel - 1) * (1000 - 100) / (PLAZA_MAX_LEVEL - 1));
         }
 
         function getPlazaUpgradeCost(level) {
@@ -5031,16 +5090,17 @@
                 return;
             }
             const last = state.plaza.lastUpdateTime || now;
-            const elapsedMin = (now - last) / 60000;
-            if (elapsedMin <= 0) return;
+            const payoutIntervalMs = 5 * 60000;
+            const elapsedMs = now - last;
+            const completedPayouts = Math.floor(elapsedMs / payoutIntervalMs);
+            if (completedPayouts <= 0) return;
             const rate = getPlazaIncomeRate(state.plaza.level);
-            const earned = Math.floor(elapsedMin * rate);
-            if (earned > 0) {
-                state.player.coins += earned;
-                state.plaza.lastUpdateTime = now;
-                updateResources();
-                saveGame();
-            }
+            const earned = completedPayouts * rate;
+            state.player.coins += earned;
+            // 5分未満の経過時間は次回へ繰り越す。
+            state.plaza.lastUpdateTime = last + completedPayouts * payoutIntervalMs;
+            updateResources();
+            saveGame();
         }
 
         // ==== 交換所 (草コイン・草の化石・草核でアイテムと交換できる) ====
@@ -5192,7 +5252,7 @@
             updatePlazaIncome();
             const level = state.plaza.level;
             document.getElementById('plaza-level-display').innerText = `Lv.${level}`;
-            document.getElementById('plaza-rate-display').innerHTML = `<img src="草コイン.png" alt="草コイン" class="icon-coin icon-lg"> ${getPlazaIncomeRate(level).toLocaleString()} / 分`;
+            document.getElementById('plaza-rate-display').innerHTML = `<img src="草コイン.png" alt="草コイン" class="icon-coin icon-lg"> ${getPlazaIncomeRate(level).toLocaleString()} / 5分`;
 
             renderPlazaAssignedChar();
 
@@ -5205,7 +5265,7 @@
             const cost = getPlazaUpgradeCost(level);
             const nextRate = getPlazaIncomeRate(level + 1);
             section.innerHTML = `
-                <div class="text-xs font-black text-cyan-300 mb-2">次のレベル: Lv.${level + 1} (収益 <img src="草コイン.png" alt="草コイン" class="icon-coin icon-lg">${nextRate.toLocaleString()}/分)</div>
+                <div class="text-xs font-black text-cyan-300 mb-2">次のレベル: Lv.${level + 1} (収益 <img src="草コイン.png" alt="草コイン" class="icon-coin icon-lg">${nextRate.toLocaleString()}/5分)</div>
                 <div class="text-[10px] text-slate-300 mb-1">必要: <img src="草コイン.png" alt="草コイン" class="icon-coin">${cost.coins.toLocaleString()}</div>
                 <div class="text-[10px] text-slate-300 mb-3">+ <img src="草の化石.png" alt="草の化石" class="icon-material">${cost.fossil.toLocaleString()} または <img src="草核.png" alt="草核" class="icon-ticket">${cost.core.toLocaleString()}</div>
                 <div class="flex space-x-2">
@@ -6846,12 +6906,29 @@
                         const item = getInventoryItemById(id);
                         if (item && item.type === type) {
                             const stats = refreshEquipmentStats(item);
+
                             const isKetchupEquipment = ketchupBattle && KETCHUP_GACHA_ITEMS.some(entry => entry.name === item.name && entry.type === item.type);
-                            if (item.type === 'weapon') atk += (stats.atk || 0) * (isKetchupEquipment ? 1.2 : 1);
+
+                            const wearerElement = charId === 'player' ? state.player.element : CHAR_DB[charId]?.element;
+
+                            const wearerGroup = getBaseElement(wearerElement || 'huh');
+
+                            const equipmentGroup = getElementEquipmentGroup(item);
+
+                            // 異元素装備は、その装備自身が提供する全ステータスを半減する。
+
+                            const elementEquipmentMultiplier = equipmentGroup && equipmentGroup !== '__all__' && getBaseElement(equipmentGroup) !== wearerGroup ? 0.5 : 1;
+
+                            const equipmentMultiplier = elementEquipmentMultiplier * (isKetchupEquipment ? 1.2 : 1);
+
+                            if (item.type === 'weapon') atk += (stats.atk || 0) * equipmentMultiplier;
+
                             else {
-                                const ketchupMultiplier = isKetchupEquipment ? 1.2 : 1;
-                                hp += (stats.hp || 0) * ketchupMultiplier;
-                                def += (stats.def || 0) * ketchupMultiplier;
+
+                                hp += (stats.hp || 0) * equipmentMultiplier;
+
+                                def += (stats.def || 0) * equipmentMultiplier;
+
                             }
                         }
                     }
@@ -6861,16 +6938,8 @@
                 const b = TITLE_DB[state.titles.equipped].bonus;
                 hp += b.hp || 0; atk += b.atk || 0; def += b.def || 0;
             }
-            const equippedElementGroups = getEquippedElementGroups(charId);
-            if (equippedElementGroups.length) {
-                const elementGroup = { fire: 'fire', flame: 'fire', ice: 'ice', water: 'ice', wind: 'wind', storm: 'wind', earth: 'earth', rock: 'earth', grass: 'grass', tree: 'grass', thunder: 'thunder', electric: 'thunder' }[state.player.element];
-                const elementMultiplier = equippedElementGroups.includes('__all__') || equippedElementGroups.includes(elementGroup) ? 1.2 : 0.75;
-                hp *= elementMultiplier;
-                atk *= elementMultiplier;
-                def *= elementMultiplier;
-                spd *= elementMultiplier;
-            }
-            [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(t => {
+            // 元素補正は装備ごとに適用済み。基礎ステータス全体への重複補正は行わない。
+[1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(t => {
                 if (isSkillPanelNodeUnlocked(charId, `atk_${t}`)) atk *= 1.02;
                 if (isSkillPanelNodeUnlocked(charId, `hp_${t}`)) hp *= 1.02;
                 if (isSkillPanelNodeUnlocked(charId, `def_${t}`)) def *= 1.02;
@@ -9230,7 +9299,10 @@ function selectEquipChar(charId) {
                 const key = `${item.type}:${item.name}`;
                 if (!seen.has(key)) { seen.add(key); choices.push({ source: { ...item }, label: `${item.name}（限定）` }); }
             });
-            adminEquipmentChoices = choices;
+            // 管理者限定装備はここでのみ選択肢へ追加する。ガチャ定義や図鑑カタログには追加しない。
+            ADMIN_ONLY_EQUIPMENT.forEach(item => {
+                choices.push({ source: { ...item }, label: `${item.name}（管理者限定）` });
+            });            adminEquipmentChoices = choices;
             equipmentSelect.innerHTML = '<option value="-1">装備を選択しない</option>' + (choices.length
                 ? choices.map((choice, index) => `<option value="${index}">${choice.label}</option>`).join('')
                 : '<option value="-1">装備がありません</option>');
@@ -9320,15 +9392,25 @@ function selectEquipChar(charId) {
             const equipmentIndex = Number(document.getElementById('admin-equipment-select')?.value || -1);
             const equipmentCount = adminNumber('admin-equipment-count');
             const choice = adminEquipmentChoices[equipmentIndex];
+            let addedSelectedEquipment = 0;
             if (choice && equipmentCount > 0) {
                 const usedIds = new Set(inventory.map(item => String(item.id)));
                 for (let i = 0; i < equipmentCount; i++) {
-                    const copy = normalizeEquipmentItem({ ...choice.source, id: null, level: 1, enhanceCount: 0 }, `admin-${Date.now()}-${i}`, usedIds);
-                    if (copy) inventory.push(copy);
+                    const source = { ...choice.source, id: null, level: 1, enhanceCount: 0, fusionCount: 0 };
+                    const copy = normalizeEquipmentItem(source, `admin-${Date.now()}-${i}`, usedIds);
+                    if (!copy) continue;
+                    if (source.adminOnly && source.name === 'Adominソード') {
+                        copy.baseHp = 0; copy.baseAtk = 1000000000000; copy.baseDef = 0;
+                        copy.hp = 0; copy.atk = 1000000000000; copy.def = 0;
+                    } else if (source.adminOnly && source.name === 'Adominの盾') {
+                        copy.baseHp = 1000000000000; copy.baseAtk = 0; copy.baseDef = 1000000000000;
+                        copy.hp = 1000000000000; copy.atk = 0; copy.def = 1000000000000;
+                    }
+                    inventory.push(copy);
+                    addedSelectedEquipment++;
                 }
-            }
-
-            const ownedIndex = Number(document.getElementById('admin-owned-equipment-select')?.value || -1);
+                if (addedSelectedEquipment > 0) weaponMessage = `${choice.source.name}を${addedSelectedEquipment}個入手しました`;
+            }            const ownedIndex = Number(document.getElementById('admin-owned-equipment-select')?.value || -1);
             const action = document.getElementById('admin-equipment-action')?.value || 'enhance';
             const actionCount = adminNumber('admin-equipment-action-count');
             const ownedItem = adminOwnedEquipmentChoices[ownedIndex];
@@ -9598,7 +9680,7 @@ function selectEquipChar(charId) {
             if(!container) return;
             let html = `
                 <div class="panel p-2 flex items-center border-amber-500 bg-amber-950/30">
-                    <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500">${state.player.userIcon}</div>
+                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500">${state.player.userIcon}</div>
                     <div class="flex-1">
                         <div class="text-[9px] text-amber-400 font-black">主人公 (固定・編成から外せません)</div>
                         <div class="text-xs font-bold text-white">${state.player.userName}</div>
@@ -9612,7 +9694,7 @@ function selectEquipChar(charId) {
                 if (state.plaza.assignedChar === key) {
                     return `
                         <div class="panel p-2 flex items-center opacity-50">
-                            <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-emerald-700">🏛️</div>
+                            <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-emerald-700">🏛️</div>
                             <div class="flex-1">
                                 <div class="text-xs font-bold text-slate-400">${charData.name} (広場で勤務中)</div>
                             </div>
@@ -9621,7 +9703,7 @@ function selectEquipChar(charId) {
                 }
                 return `
                 <div onclick="toggleFormationMember('${key}')" class="panel p-2 flex items-center cursor-pointer transition-all ${formationSelection[key] ? `border-${color}-500 bg-${color}-950/30` : 'border-slate-700 opacity-60'}">
-                    <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${formationSelection[key] ? `border-${color}-500` : 'border-slate-600'}">${charData.iconImage ? `<img src="${charData.iconImage}" alt="${charData.name}" class="w-full h-full object-contain">` : charData.icon}</div>
+                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${formationSelection[key] ? `border-${color}-500` : 'border-slate-600'}">${charData.iconImage ? `<img src="${charData.iconImage}" alt="${charData.name}" class="w-full h-full object-contain">` : charData.icon}</div>
                     <div class="flex-1">
                         <div class="text-xs font-bold text-white">${charData.name}</div>
                     </div>
@@ -10927,23 +11009,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         // 他プレイヤー由来のデータは必ず無害化してから使う
         function frProfile(raw) {
             if (!raw || typeof raw !== 'object') return null;
-            return {
-                name: mpClean(raw.name, 12) || 'プレイヤー',
-                icon: mpClean(raw.icon, 8) || '👤',
-                im: mpSafeImg(raw.im),
-                hp: Math.floor(mpNum(raw.hp, 1, 9999999, 100)),
-                atk: Math.floor(mpNum(raw.atk, 0, 9999999, 10)),
-                def: Math.floor(mpNum(raw.def, 0, 9999999, 0)),
-                spd: mpNum(raw.spd, 0.1, 5, 1),
-                el: ELEMENTS[raw.el] ? raw.el : '',                          // 元素
-                et: Math.floor(mpNum(raw.et, 0, 2, 0)),                      // 装備中の元素スキルの段階(0=第1スキル)
-                wn: mpClean(raw.wn, 20),                                     // 装備中の武器の名前
-                wr: Math.floor(mpNum(raw.wr, 1, 10, 1)),                     // 装備中の武器の星
-                online: !!raw.online,
-                lastSeen: Number(raw.lastSeen) || 0
-            };
-        }
-        function frIsOnline(p) { return !!(p && p.online && (mpNow() - p.lastSeen) < FR_ONLINE_TTL); }
+            const eq = Array.isArray(raw.eq) ? raw.eq.slice(0, 8).map(x => ({ name: mpClean(x?.name, 30) || '装備なし', type: mpClean(x?.type, 16), icon: mpClean(x?.icon, 8), im: mpSafeImg(x?.im), rarity: Math.floor(mpNum(x?.rarity, 1, 10, 1)), level: Math.floor(mpNum(x?.level, 1, 999, 1)), enhanceCount: Math.floor(mpNum(x?.enhanceCount, 0, 999, 0)), fusionCount: Math.floor(mpNum(x?.fusionCount, 0, 999, 0)) })) : [];
+            return { name: mpClean(raw.name, 12) || 'プレイヤー', icon: mpClean(raw.icon, 8) || '👤', im: mpSafeImg(raw.im), hp: Math.floor(mpNum(raw.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(raw.atk, 0, 9999999, 10)), def: Math.floor(mpNum(raw.def, 0, 9999999, 0)), spd: mpNum(raw.spd, 0.1, 5, 1), el: ELEMENTS[raw.el] ? raw.el : '', et: Math.floor(mpNum(raw.et, 0, 2, 0)), wn: mpClean(raw.wn, 20), wr: Math.floor(mpNum(raw.wr, 1, 10, 1)), title: mpClean(raw.title, 40), badges: Array.isArray(raw.badges) ? raw.badges.slice(0, 3).map(x => mpClean(x, 30)) : [], eq, online: !!raw.online, lastSeen: Number(raw.lastSeen) || 0 };
+        }        function frIsOnline(p) { return !!(p && p.online && (mpNow() - p.lastSeen) < FR_ONLINE_TTL); }
         function frAgo(ts) {
             if (!ts) return 'ログイン不明';
             const m = Math.floor((mpNow() - ts) / 60000);
@@ -11002,7 +11070,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 wr: Math.max(1, Math.min(10, Number(w?.rarity) || 1))
             };
         }
-        function friendProfilePayload() {
+        function friendPublicEquipment() {
+            const out = [], eq = state.charEquip?.player?.equipped || {};
+            Object.keys(eq).forEach(type => { const item = getInventoryItemById(eq[type]); if (!item) return; out.push({name:mpClean(item.name,30),type:mpClean(item.type||type,16),icon:mpClean(item.icon,8),im:mpSafeImg(item.iconImage),rarity:Number(item.rarity)||1,level:Number(item.level)||1,enhanceCount:Number(item.enhanceCount)||0,fusionCount:Number(item.fusionCount)||0}); }); return out;
+        }        function friendProfilePayload() {
             const me = mpMyMember();
             const st = getPlayerTotalStats({});     // クエストごとの補正を含まない、通常のステータス
             const sk = friendSkillInfo();
@@ -11010,7 +11081,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 name: me.name, icon: me.icon, im: me.im,
                 hp: Math.floor(mpNum(st.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(st.atk, 0, 9999999, 10)),
                 def: Math.floor(mpNum(st.def, 0, 9999999, 0)), spd: mpNum(st.spd, 0.1, 5, 1),
-                el: sk.el, et: sk.et, wn: sk.wn, wr: sk.wr
+                el: sk.el, et: sk.et, wn: sk.wn, wr: sk.wr,
+                title: state.titles?.equipped ? (TITLE_DB[state.titles.equipped]?.name || '') : '',
+                badges: (state.badges?.equipped || []).slice(0, 3).map(k => BADGE_DB[k]?.name || '').filter(Boolean),
+                eq: friendPublicEquipment()
             };
         }
         // ステータス・装備を変えたあとや、画面を閉じる/離れるときにも最新の内容を公開する
@@ -11067,6 +11141,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             FR.claimingExp = true;
             try {
                 let total = 0;
+                const receivedBySender = {};
                 for (const id of Object.keys(all).slice(0, 50)) {
                     const ref = mpDb.ref(`kazinInbox/${MP.uid}/helperExp/${frSafeId(id)}`);
                     let seen = null;
@@ -11077,11 +11152,19 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if (!from || !FR.friendUids[from]) continue;                // フレンドからの分だけ受け取る
                     if (!(exp >= 1 && exp <= HELPER_EXP_MAX)) continue;         // 不正な値は受け取らない
                     total += exp;
+                    receivedBySender[from] = (receivedBySender[from] || 0) + exp;
                 }
                 if (total > 0) {
                     gainAdventureExp(total, 'helper');
+                    const today = getLoginDateKey();
+                    const oldReport = state.helperExpLoginReport?.date === today ? state.helperExpLoginReport : { date: today, total: 0, senders: [] };
+                    const merged = {};
+                    (oldReport.senders || []).forEach(x => { if (x?.uid) merged[x.uid] = Math.max(0, Math.floor(Number(x.exp) || 0)); });
+                    Object.keys(receivedBySender).forEach(uid => { merged[uid] = (merged[uid] || 0) + receivedBySender[uid]; });
+                    state.helperExpLoginReport = { date: today, total: (oldReport.total || 0) + total, senders: Object.keys(merged).map(uid => ({ uid, exp: merged[uid] })).filter(x => x.exp > 0) };
                     saveGame();
                     updateResources();
+                    showHelperExpReport(state.helperExpLoginReport);
                     showToast(`助っ人として参戦した分の経験値 +${total} を受け取りました`);
                 }
             } catch (e) { console.warn('助っ人の経験値の受け取りに失敗しました', e); }
@@ -11120,7 +11203,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             Object.keys(FR.friendUids).slice(0, 100).forEach(uid => {
                 if (FR.profOff[uid]) return;
                 const q = mpDb.ref('kazinUsers/' + uid);
-                const fn = s => { FR.profiles[uid] = frProfile(s.val()); friendSyncLocal(); friendRefreshUI(); };
+                const fn = s => { FR.profiles[uid] = frProfile(s.val()); friendSyncLocal(); friendRefreshUI(); refreshHelperExpReport(); };
                 q.on('value', fn, err => console.warn(err));
                 FR.profOff[uid] = () => q.off('value', fn);
             });
@@ -11327,7 +11410,11 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             return mpEsc(f.icon || '👤');
         }
 
-        function renderFriendModal() {
+        function friendDetailIcon(obj, fallback='👤') { const image=obj?.im||obj?.iconImage||''; return image ? `<img src="${mpEsc(image)}" alt="" class="w-full h-full object-cover" onerror="this.replaceWith(document.createTextNode('${fallback}'))">` : mpEsc(obj?.icon||fallback); }
+        function openFriendProfile(id) {
+            const f=(state.friends||[]).find(x=>String(x.id)===String(id)); if(!f)return; const p=f.real?(FR.profiles[f.uid]||null):null, d=p||{name:f.name,icon:f.icon,im:f.iconImage,hp:f.stats?.hp||0,atk:f.stats?.atk||0,def:f.stats?.def||0,spd:f.stats?.spd||0,el:f.skill?.el||'',title:'',badges:[],eq:[]}; const el=document.getElementById('friend-detail-content'); if(!el)return; const eq=Array.isArray(d.eq)?d.eq:[], elementName=ELEMENTS[d.el]?.name||(d.el||'未設定');
+            el.innerHTML=`<div class="flex items-center gap-3 panel p-3 border-cyan-500/30"><div class="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-cyan-400/50 flex items-center justify-center text-3xl">${friendDetailIcon(d)}</div><div class="min-w-0"><div class="text-base font-black text-white truncate">${mpEsc(d.name||'プレイヤー')}</div><div class="text-[10px] text-cyan-200">${mpEsc(d.title||'称号なし')}</div><div class="text-[9px] text-slate-400">${f.real?(frIsOnline(p)?'オンライン':frAgo(p?.lastSeen)):'NPCフレンド'}</div></div></div><div class="panel p-2"><div class="text-[10px] font-black text-amber-300 mb-1">現在のステータス</div><div class="grid grid-cols-2 gap-1 text-[10px] text-white"><div>HP <b class="text-emerald-300">${Number(d.hp)||0}</b></div><div>攻撃 <b class="text-rose-300">${Number(d.atk)||0}</b></div><div>守備 <b class="text-blue-300">${Number(d.def)||0}</b></div><div>速度 <b class="text-yellow-300">${Number(d.spd)||0}</b></div><div class="col-span-2">元素 <b class="text-cyan-300">${mpEsc(elementName)}</b></div></div></div><div class="panel p-2"><div class="text-[10px] font-black text-pink-300 mb-1">現在のプロフィール</div><div class="text-[10px] text-slate-200">称号：${mpEsc(d.title||'なし')}</div><div class="flex gap-1 mt-1">${(d.badges||[]).length?d.badges.map(b=>`<span class="px-2 py-1 rounded bg-pink-950/50 border border-pink-500/30 text-[9px] text-pink-200">${mpEsc(b)}</span>`).join(''):'<span class="text-[9px] text-slate-500">装備中バッジなし</span>'}</div></div><div class="panel p-2"><div class="text-[10px] font-black text-amber-300 mb-1">現在の装備</div>${eq.length?eq.map(x=>`<div class="flex items-center gap-2 py-1 border-b border-white/5 last:border-0"><div class="w-9 h-9 rounded-lg bg-black/40 flex items-center justify-center overflow-hidden text-xl">${friendDetailIcon(x,'⚔️')}</div><div class="flex-1 min-w-0"><div class="text-[10px] font-black text-white truncate">${mpEsc(x.name)}</div><div class="text-[8px] text-slate-400">Lv.${x.level}　強化+${x.enhanceCount}　合体${x.fusionCount}　★${x.rarity}</div></div></div>`).join(''):'<div class="text-[9px] text-slate-500">公開されている装備情報はありません</div>'}</div>`; openModal('modal-friend-detail');
+        }        function renderFriendModal() {
             friendApplyTab(friendActiveTab || 'list');
             // 作り直しても、スクロールの位置が先頭に戻らないよう、位置を覚えておく
             const friendScrollKeep = ['friend-panel-list', 'friend-panel-add', 'friend-panel-inbox'].map(id => { const e = document.getElementById(id); return [e, e ? e.scrollTop : 0]; });
@@ -11335,7 +11422,6 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             // --- マイフレンド ---
             const listEl = document.getElementById('friend-panel-list');
             document.getElementById('friend-count').innerText = state.friends.length;
-            const canInvite = !!(MP.lobbyId && MP.isHost && MP.status === 'waiting');
             if (state.friends.length === 0) {
                 listEl.innerHTML = `<div class="text-center text-[10px] text-slate-400 py-6">フレンドがいません。「フレンドになる」からフレンドコードで探してみよう！</div>`;
             } else {
@@ -11345,16 +11431,14 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     const sub = f.real
                         ? `${online ? '🟢 オンライン' : '⚫ ' + frAgo(p ? p.lastSeen : 0)}　${mpEsc(f.comment || '')}`
                         : mpEsc(f.comment || '');
-                    const inviteBtn = (f.real && online && canInvite)
-                        ? `<button data-uid="${mpEsc(f.uid)}" onclick="friendInvite(this.dataset.uid)" class="text-[9px] font-bold text-emerald-300 bg-emerald-950/50 border border-emerald-500/40 px-2 py-1 rounded-lg mr-1">招待</button>` : '';
+
                     return `
                     <div class="panel p-2 flex items-center">
-                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${online ? 'border-emerald-400' : 'border-pink-500/50'} shrink-0 overflow-hidden">${friendIconHtml(f)}</div>
+                        <button type="button" data-id="${mpEsc(f.id)}" onclick="openFriendProfile(this.dataset.id)" class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${online ? 'border-emerald-400' : 'border-pink-500/50'} shrink-0 overflow-hidden cursor-pointer active:scale-90 transition-transform" title="プロフィールを見る">${friendIconHtml(f)}</button>
                         <div class="flex-1 text-left min-w-0">
                             <div class="text-xs font-bold text-white truncate">${mpEsc(f.name)}</div>
                             <div class="text-[9px] text-slate-400 truncate">${sub}</div>
                         </div>
-                        ${inviteBtn}
                         <button data-id="${mpEsc(f.id)}" onclick="removeFriend(this.dataset.id)" class="text-[9px] font-bold text-rose-400 bg-rose-950/50 border border-rose-500/40 px-2 py-1 rounded-lg">解除</button>
                     </div>`;
                 }).join('');
@@ -11374,7 +11458,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if (!p) return '';
                     return `
                     <div class="panel p-2 flex items-center mb-1.5">
-                        <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-pink-500/50 shrink-0 overflow-hidden">${friendIconHtml({ iconImage: p.im, icon: p.icon })}</div>
+                        <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-pink-500/50 shrink-0 overflow-hidden">${friendIconHtml({ iconImage: p.im, icon: p.icon })}</div>
                         <div class="flex-1 text-left min-w-0">
                             <div class="text-xs font-bold text-white truncate">${mpEsc(p.name)}</div>
                             <div class="text-[9px] text-slate-400">フレンド申請が届いています</div>
@@ -11560,7 +11644,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             
             let html = `
                 <div class="panel p-2 flex items-center border-amber-500 bg-amber-950/30 opacity-100">
-                    <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500">${state.player.userIcon}</div>
+                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500">${state.player.userIcon}</div>
                     <div class="flex-1">
                         <div class="text-[9px] text-amber-400 font-black">主人公 (固定)</div>
                         <div class="text-xs font-bold text-white">${state.player.userName} <span class="text-[9px] text-slate-400">HP:${pStats.hp}</span></div>
@@ -11575,7 +11659,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 if (state.plaza.assignedChar === key) {
                     return `
                         <div class="panel p-2 flex items-center opacity-50">
-                            <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-emerald-700">🏛️</div>
+                            <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-emerald-700">🏛️</div>
                             <div class="flex-1">
                                 <div class="text-xs font-bold text-slate-400">${charData.name} (広場で勤務中)</div>
                             </div>
@@ -11584,7 +11668,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 }
                 return `
                 <div onclick="togglePartyMember('${key}')" class="panel p-2 flex items-center cursor-pointer transition-all ${partySetupSelection[key] ? `border-${color}-500 bg-${color}-950/30` : 'border-slate-700 opacity-60'}">
-                    <div class="w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${partySetupSelection[key] ? `border-${color}-500` : 'border-slate-600'}">${charData.icon}</div>
+                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border ${partySetupSelection[key] ? `border-${color}-500` : 'border-slate-600'}">${charData.icon}</div>
                     <div class="flex-1">
                         <div class="text-xs font-bold text-white">${charData.name} <span class="text-[9px] text-slate-400">HP:${charData.hp}</span></div>
                     </div>
@@ -12462,7 +12546,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 const item = document.createElement('div');
                 item.className = 'skill-gem-scroll-item';
                 const btn = document.createElement('div');
-                btn.className = 'skill-gem-btn';
+                btn.className = 'skill-gem-btn' + (skill.cooling ? ' cooling' : '');
                 btn.id = `skill-btn-${cIdx}-${sIdx}`;
                 btn.style.setProperty('--gem-color', skill.color || '#64748b');
                 btn.onclick = () => useSkill(cIdx, sIdx);
@@ -12618,10 +12702,13 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
                 char.skills.forEach((skill, sIdx) => {
                     if(skill.currentCt < skill.maxCt) {
+                        const cooldownBtn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
+                        if (skill.cooling && cooldownBtn) { cooldownBtn.classList.add('cooling'); cooldownBtn.classList.remove('ready'); }
                         skill.currentCt += dt;
                         if(skill.currentCt >= skill.maxCt) {
                             skill.currentCt = skill.maxCt;
-                            document.getElementById(`skill-btn-${cIdx}-${sIdx}`).classList.add('ready');
+                            skill.cooling = false;
+                            if (cooldownBtn) { cooldownBtn.classList.remove('cooling'); cooldownBtn.classList.add('ready'); }
                         }
                         const pct = (skill.currentCt / skill.maxCt) * 100;
                         const gauge = document.getElementById(`skill-gauge-${cIdx}-${sIdx}`);
@@ -12755,13 +12842,18 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
             // 発動予約時点でチャージを消費し、他のスキルの現在チャージを25%減らす
             skill.currentCt = 0;
+            skill.cooling = true;
             char.skills.forEach((other, otherIdx) => {
                 if (otherIdx !== sIdx) other.currentCt = Math.max(0, other.currentCt * 0.75);
+                if (otherIdx !== sIdx && other.currentCt > 0 && other.currentCt < other.maxCt) other.cooling = true;
                 const otherBtn = document.getElementById(`skill-btn-${cIdx}-${otherIdx}`);
-                if (otherBtn && otherIdx !== sIdx) otherBtn.classList.toggle('ready', other.currentCt >= other.maxCt);
+                if (otherBtn && otherIdx !== sIdx) {
+                    otherBtn.classList.toggle('ready', other.currentCt >= other.maxCt);
+                    otherBtn.classList.toggle('cooling', !!other.cooling && other.currentCt < other.maxCt);
+                }
             });
             const btn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
-            if (btn) btn.classList.remove('ready');
+            if (btn) { btn.classList.remove('ready'); btn.classList.add('cooling'); }
             char.casting = true;
             battleState.skillInProgress = true;
             updateBattleUI();
