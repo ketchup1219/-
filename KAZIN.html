@@ -2130,6 +2130,7 @@
             formation: { sub1: false, sub2: false, sub3: false },
             friends: [],
             post: [],
+            claimedMailIds: [],   // 受け取り済みの管理者郵便ID
             tutorialDone: false,
             tutorialGachaDone: false,
             stats: { questClears: 0, gachaPulls: 0, ssrCount: 0, enhanceCount: 0, casinoPlays: 0, protomaPlays: 0 },
@@ -4806,6 +4807,7 @@
             if (k.formation) state.formation = { ...state.formation, ...k.formation };
             if (k.friends) state.friends = k.friends;
             if (k.post) state.post = k.post;
+            if (Array.isArray(k.claimedMailIds)) state.claimedMailIds = k.claimedMailIds;
             if (k.charEquip) {
                 ['player', 'sub1', 'sub2', 'sub3'].forEach(cid => {
                     if (k.charEquip[cid]) state.charEquip[cid] = { ...state.charEquip[cid], ...k.charEquip[cid] };
@@ -4922,6 +4924,7 @@
                 formation: state.formation,
                 friends: state.friends,
                 post: state.post,
+                claimedMailIds: state.claimedMailIds,
                 charEquip: state.charEquip,
                 selectedEquipChar: state.selectedEquipChar,
                 inventory: inventory,
@@ -9868,7 +9871,7 @@ function selectEquipChar(charId) {
                         <div class="text-[9px] text-slate-400">${p.desc}</div>
                         <div class="text-[9px] text-amber-300 font-mono">${rewardLabel(p.rewards)}</div>
                     </div>
-                    <button onclick="claimPostItem(${p.id})" class="text-[9px] font-bold text-amber-900 bg-amber-400 px-2 py-1.5 rounded-lg">受取</button>
+                    <button onclick="claimPostItem('${p.id}')" class="text-[9px] font-bold text-amber-900 bg-amber-400 px-2 py-1.5 rounded-lg">受取</button>
                 </div>
             `).join('');
         }
@@ -9879,12 +9882,25 @@ function selectEquipChar(charId) {
             (Array.isArray(rewards.equipment)?rewards.equipment:[]).forEach(src=>{const count=Math.max(1,Math.min(999,Math.floor(Number(src.count)||1))),used=new Set(inventory.map(item=>String(item.id)));for(let i=0;i<count;i++){const copy=normalizeEquipmentItem({...src,id:null,count:undefined,level:1,enhanceCount:0,fusionCount:0},`mail-${Date.now()}-${i}`,used);if(copy)inventory.push(copy);}});
         }
 
+        // 管理者郵便を受け取り済みとして記録し、サーバー側の郵便を削除する
+        function markMailClaimed(item) {
+            if (!item || !item.remoteId) return;
+            const postId = String(item.id);
+            if (!Array.isArray(state.claimedMailIds)) state.claimedMailIds = [];
+            if (!state.claimedMailIds.includes(postId)) state.claimedMailIds = [...state.claimedMailIds, postId].slice(-1000);
+            removeRemoteMail(item.remoteUid, item.remoteId);
+        }
+
+        function removeRemoteMail(uid, mailId) {
+            if (uid && mailId && mpDb) mpDb.ref(`kazinInbox/${frSafeId(uid)}/mail/${frSafeId(mailId)}`).remove().catch(e => console.warn('郵便の削除に失敗しました', e));
+        }
+
         function claimPostItem(id) {
-            const item = state.post.find(p => p.id === id);
+            const item = state.post.find(p => String(p.id) === String(id));
             if(!item) return;
             applyPostRewards(item.rewards);
-            if (item.remoteUid && item.remoteId && mpDb) mpDb.ref(`kazinInbox/${frSafeId(item.remoteUid)}/mail/${frSafeId(item.remoteId)}`).remove().catch(() => {});
-            state.post = state.post.filter(p => p.id !== id);
+            markMailClaimed(item);
+            state.post = state.post.filter(p => p !== item);
             updateResources();
             updatePostBadge();
             saveGame();
@@ -9895,7 +9911,7 @@ function selectEquipChar(charId) {
 
         function claimAllPost() {
             if(state.post.length === 0) return showToast("受け取れるアイテムがありません", true);
-            state.post.forEach(p => applyPostRewards(p.rewards));
+            state.post.forEach(p => { applyPostRewards(p.rewards); markMailClaimed(p); });
             state.post = [];
             updateResources();
             updatePostBadge();
@@ -11235,7 +11251,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }
         }
 
-        function friendClaimAdminMail(all) { if (!all || typeof all !== 'object') return; Object.keys(all).slice(0,100).forEach(id=>{const raw=all[id];if(!raw||typeof raw!=='object')return;const postId=`remote-mail-${frSafeId(id)}`;if(state.post.some(p=>String(p.id)===postId))return;state.post.push({id:postId,title:mpClean(raw.title,40)||'管理者からのプレゼント',desc:mpClean(raw.desc,120)||'報酬が届いています',icon:mpClean(raw.icon,4)||'📦',rewards:raw.rewards&&typeof raw.rewards==='object'?raw.rewards:{},remoteUid:MP.uid,remoteId:id});}); updatePostBadge(); saveGame(); }
+        function friendClaimAdminMail(all) { if (!all || typeof all !== 'object') return; const claimed=new Set(Array.isArray(state.claimedMailIds)?state.claimedMailIds:[]); Object.keys(all).filter(id=>{if(!claimed.has(`remote-mail-${frSafeId(id)}`))return true;removeRemoteMail(MP.uid,id);return false;}).slice(0,100).forEach(id=>{const raw=all[id];if(!raw||typeof raw!=='object')return;const postId=`remote-mail-${frSafeId(id)}`;if(state.post.some(p=>String(p.id)===postId))return;state.post.push({id:postId,title:mpClean(raw.title,40)||'管理者からのプレゼント',desc:mpClean(raw.desc,120)||'報酬が届いています',icon:mpClean(raw.icon,4)||'📦',rewards:raw.rewards&&typeof raw.rewards==='object'?raw.rewards:{},remoteUid:MP.uid,remoteId:id});}); updatePostBadge(); saveGame(); }
         function friendAttach() {
             const me = MP.uid;
             const on = (q, fn) => { q.on('value', fn, err => console.warn('フレンド監視エラー', err)); FR.off.push(() => q.off('value', fn)); };
