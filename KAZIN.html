@@ -10592,7 +10592,8 @@ $old="                        "+$old.Replace("`n","`n                        ")
                     u: MP.uid, x: id, n: mpClean(cd.name, 12) || '仲間', i: mpClean(cd.icon, 8) || '🧭', im: '',
                     hp: Math.floor(mpNum(cd.hp, 1, 9999999, 100)), atk: Math.floor(mpNum(cd.atk, 0, 9999999, 10)),
                     def: Math.floor(mpNum(cd.def, 0, 9999999, 0)), spd: mpNum(cd.spd, 0.1, 5, 1),
-                    el: ELEMENTS[cd.element] ? cd.element : ''
+                    el: ELEMENTS[cd.element] ? cd.element : '',
+                    ...(id === 'sub1' ? { sk: cd.skills.map(multiPackSkill) } : {})
                 });
             });
 
@@ -10623,6 +10624,21 @@ $old="                        "+$old.Replace("`n","`n                        ")
         }
 
         // ---- 戦闘開始 (ホスト/ゲスト共通) ----
+        // ---- 追加キャラのスキルを送受信する形に変換 ----
+        function multiPackSkill(s) {
+            return { n: String(s.name), i: String(s.icon || ''), t: String(s.type || 'attack'), p: Number(s.power) || 0, ct: Number(s.maxCt) || 10, c: String(s.color || ''), e: String(s.element || '') };
+        }
+        function multiUnpackSkill(d, i) {
+            d = d || {};
+            return {
+                id: `mp_skill_${i}`, name: mpClean(d.n, 20) || 'スキル', icon: mpClean(d.i, 8) || '⚔️',
+                type: ['attack', 'guard', 'heal'].includes(d.t) ? d.t : 'attack',
+                power: mpNum(d.p, 0, 100, 1), maxCt: mpNum(d.ct, 1, 999, 10),
+                color: /^#[0-9a-fA-F]{3,8}$/.test(d.c) ? d.c : '#f59e0b',
+                element: ELEMENTS[d.e] ? d.e : undefined, currentCt: 0
+            };
+        }
+
         function multiBeginBattle(cfg, role) {
             const b = battleState;
             if (b.skillCastTimer) clearTimeout(b.skillCastTimer);
@@ -10638,7 +10654,7 @@ $old="                        "+$old.Replace("`n","`n                        ")
                     iconImage: (p.x && Object.prototype.hasOwnProperty.call(CHAR_DB, String(p.x))) ? (CHAR_DB[String(p.x)].iconImage || '') : mpSafeImg(p.im),
                     hp, maxHp: hp, atk: Math.floor(mpNum(p.atk, 0, 99999999, 10)), def: Math.floor(mpNum(p.def, 0, 99999999, 0)), spd: mpNum(p.spd, 0.1, 5, 1),
                     isGuard: false, ct: 0,
-                    skills: ['slash', 'fire', 'guard'].map(id => ({ ...SKILL_DB[id], currentCt: 0 }))
+                    skills: (p.x === 'sub1' && Array.isArray(p.sk) && p.sk.length) ? p.sk.slice(0, 4).map(multiUnpackSkill) : ['slash', 'fire', 'guard'].map(id => ({ ...SKILL_DB[id], currentCt: 0 }))
                 };
             });
             const e = cfg.enemy;
@@ -10939,6 +10955,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if (!c) return;
                     const sk = c.skills[ev.s] || { name: 'スキル' };
                     pulse(ev.c); playSound('skill'); flashEl('0.5', 100);
+                    playKaguyaSkillSound(c, sk);
                     showBattleLog(`${c.name}の　${sk.name}！`, `${en.name}に　${ev.d}のダメージ！`);
                     hitEnemy(ev.d, !!ev.x);
                     break;
@@ -12915,6 +12932,21 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
 
         const SKILL_MAX_DAMAGE = 9999;   // スキル1回で与えるダメージの上限(クリティカルを含む)
+        // ==== 味方カグヤのスキル効果音 (ファイル名: カグヤ+スキル名.mp3) ====
+        const KAGUYA_SKILL_SE_NAMES = new Set([
+            'クイックエッジ', '渾身の一撃', '一刀両断', 'ダイヤレイ', 'エメラルレイ', 'ルビーレイ', 'サファイレイ', '火烈斬', '水烈斬', '電烈斬', '風烈斬', '草烈斬', '土烈斬', '炎神楽', '氷神楽', '雷神楽', '嵐神楽', '花神楽', '岩神楽', '紅蓮天照斬'
+        ]);
+        function playKaguyaSkillSound(char, skill) {
+            if (!char || !/^(sub1|mp_.*:sub1)$/.test(char.id) || !skill || !KAGUYA_SKILL_SE_NAMES.has(skill.name)) return;
+            try {
+                const a = new Audio(`カグヤ${skill.name}.mp3`);
+                if (isLiteMode()) a.addEventListener('ended', () => liteReleaseAudio(a), { once: true });
+                a.volume = Math.max(0, Math.min(1, (state.settings.seVolume ?? 70) / 100));
+                const p = a.play();
+                if (p && p.catch) p.catch(() => {});
+            } catch (e) {}
+        }
+
         function useSkill(cIdx, sIdx, fromRemote) {
             if (battleState.multiRole && !fromRemote && !multiGateSkill(cIdx, sIdx)) return;
             const char = battleState.party[cIdx];
@@ -12953,6 +12985,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 }
                 playSound(skill.type === 'heal' ? 'heal' : (skill.type === 'guard' ? 'guard' : 'skill'));
                 playElementSkillEffect(skill);
+                playKaguyaSkillSound(char, skill);
 
                 if(skill.type === 'guard') {
                     char.isGuard = true;
