@@ -5344,6 +5344,20 @@ function applyStageGrassReward(stage) {
     return stage;
 }
 
+// インフィニティステージの草コインは1日5万まで（端末の日付で0時にリセット）
+const INFINITY_DAILY_COIN_LIMIT = 50000;
+function getInfinityCoinsToday() {
+    const d = new Date(), today = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    if (DB.infinityCoinDate !== today) { DB.infinityCoinDate = today; DB.infinityCoinToday = 0; }
+    return Number(DB.infinityCoinToday) || 0;
+}
+function claimInfinityCoins(amount) {
+    const used = getInfinityCoinsToday();
+    const granted = Math.max(0, Math.min(amount, INFINITY_DAILY_COIN_LIMIT - used));
+    DB.infinityCoinToday = used + granted;
+    return granted;
+}
+
 function checkStageClear(isRetreat=false) {
     const isCleared = currentStage.isBossStage ? gameState.bossDefeated : (currentStage.isScoreAttack ? (gameState.timeLeft <= 0) : (!currentStage.isEndless&&gameState.score>=currentStage.goalScore));
     const clearFxKey = currentStage ? `${currentStage.id}-${gameState.score}-${gameState.bossDefeated ? 1 : 0}` : '';
@@ -5371,8 +5385,8 @@ function checkStageClear(isRetreat=false) {
         }else{ 
             rt=`追い払ったライバルの数: ${gameState.score}`; let eTk=0, eCo=0, eMt=0; 
             if(currentStage.isEndless){ 
-                eTk=0; eCo=Math.floor(gameState.score/5)*50; eMt=Math.floor(gameState.score/30); 
-                if(eTk>0||eCo>0){ DB.gachaTickets+=eTk;DB.coins+=eCo;DB.materials+=eMt; rt+=`<br><br>🎊 探索ご褒美 🎊<br><div class="flex justify-center gap-2 mt-2">${eTk>0?`<div class="flex items-center gap-1 bg-indigo-950 px-2 py-1 rounded-lg border border-indigo-700"><span class="inline-flex relative w-4 h-4"><img src="草核.png" class="absolute inset-0 w-full h-full object-contain" onerror="fb(this,'✨','text-xs')"></span><span class="text-yellow-400 font-black">×${eTk}</span></div>`:''}${eCo>0?`<div class="flex items-center gap-1 bg-indigo-950 px-2 py-1 rounded-lg border border-indigo-700"><span class="inline-flex relative w-4 h-4"><img src="草コイン.png" class="absolute inset-0 w-full h-full object-contain" onerror="fb(this,'💰','text-xs')"></span><span class="text-yellow-400 font-black">×${eCo}</span></div>`:''}${eMt>0?`<div class="flex items-center gap-1 bg-indigo-950 px-2 py-1 rounded-lg border border-indigo-700"><span class="inline-flex relative w-4 h-4"><img src="草の化石.png" class="absolute inset-0 w-full h-full object-contain" onerror="fb(this,'🦴','text-xs')"></span><span class="text-yellow-400 font-black">×${eMt}</span></div>`:''}</div>`; }else rt+=`<br><br><span class="text-sm text-indigo-300">たくさんお見送りするとご褒美を獲得できます</span>`; 
+                eTk=0; eCo=claimInfinityCoins(Math.floor(gameState.score/5)*50); eMt=0; 
+                if(eTk>0||eCo>0){ DB.gachaTickets+=eTk;DB.coins+=eCo;DB.materials+=eMt; rt+=`<br><br>🎊 探索ご褒美 🎊<br><div class="flex justify-center gap-2 mt-2">${eTk>0?`<div class="flex items-center gap-1 bg-indigo-950 px-2 py-1 rounded-lg border border-indigo-700"><span class="inline-flex relative w-4 h-4"><img src="草核.png" class="absolute inset-0 w-full h-full object-contain" onerror="fb(this,'✨','text-xs')"></span><span class="text-yellow-400 font-black">×${eTk}</span></div>`:''}${eCo>0?`<div class="flex items-center gap-1 bg-indigo-950 px-2 py-1 rounded-lg border border-indigo-700"><span class="inline-flex relative w-4 h-4"><img src="草コイン.png" class="absolute inset-0 w-full h-full object-contain" onerror="fb(this,'💰','text-xs')"></span><span class="text-yellow-400 font-black">×${eCo}</span></div>`:''}${eMt>0?`<div class="flex items-center gap-1 bg-indigo-950 px-2 py-1 rounded-lg border border-indigo-700"><span class="inline-flex relative w-4 h-4"><img src="草の化石.png" class="absolute inset-0 w-full h-full object-contain" onerror="fb(this,'🦴','text-xs')"></span><span class="text-yellow-400 font-black">×${eMt}</span></div>`:''}</div>`; }else if(getInfinityCoinsToday()<INFINITY_DAILY_COIN_LIMIT) rt+=`<br><br><span class="text-sm text-indigo-300">たくさんお見送りするとご褒美を獲得できます</span>`; rt+=`<br><br><span class="text-xs text-indigo-300">本日の草コイン: ${getInfinityCoinsToday().toLocaleString()} / ${INFINITY_DAILY_COIN_LIMIT.toLocaleString()}${getInfinityCoinsToday()>=INFINITY_DAILY_COIN_LIMIT?'（上限に達しました）':''}</span>`; 
             }else{ 
                 let isFC=false; if(currentStage.isEx){if(DB.clearedSeimaroStage<currentStage.reqClearEx+1&&!isRetreat){DB.clearedSeimaroStage=currentStage.reqClearEx+1;isFC=true;}}else{if(DB.clearedStages<currentStage.id&&!isRetreat){DB.clearedStages=currentStage.id;isFC=true;}} 
                 if(isFC){ 
