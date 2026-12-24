@@ -227,6 +227,12 @@
         .btn-gold::after { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); animation: shimmer 3s infinite; }
         .btn-gold:active { transform: scale(0.93) translateY(2px); box-shadow: 0 2px 8px rgba(217, 119, 6, 0.4); filter: brightness(1.3); }
 
+        /* ガチャ一覧のバナー画像(画像が無いときは従来の表示のまま) */
+        .gacha-banner-img { display: none; }
+        .gacha-banner.has-img { height: auto; background: #020617; }
+        .gacha-banner.has-img .gacha-banner-img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; }
+        .gacha-banner.has-img > div:not(.gacha-banner-title) { display: none; }
+        .gacha-banner.has-img .gacha-banner-title { position: static; padding: 8px 12px; }
         .btn-gacha { 
             background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%); 
             border: 1.5px solid #fbcfe8; 
@@ -392,6 +398,11 @@
         @keyframes noticeIn { from { opacity: 0; transform: translateX(28px) scale(0.97); } to { opacity: 1; transform: translateX(0) scale(1); } }
         .nav-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
         .nav-scroll::-webkit-scrollbar { display: none; }
+        /* 下のメニュー: 左右にまだボタンがある時だけ矢印を出す */
+        .nav-arrow { position: absolute; top: 0; bottom: 0; width: 24px; z-index: 5; display: flex; align-items: center; color: #67e8f9; font-size: 14px; }
+        .nav-arrow.hidden { display: none; }
+        .nav-arrow-left { left: 0; justify-content: flex-start; padding-left: 3px; background: linear-gradient(to right, #020617 45%, transparent); }
+        .nav-arrow-right { right: 0; justify-content: flex-end; padding-right: 3px; background: linear-gradient(to left, #020617 45%, transparent); }
         .nav-btn-fixed { flex: 0 0 auto; width: var(--nav-btn-w, calc((min(100vw, 440px) - 8px) / 8)); }
         .panel.header-pill { border-top-width: 0; border-radius: 0 0 18px 18px; align-items: center; }
         .story-textbox { animation: storyBoxIn 0.3s ease-out; }
@@ -540,7 +551,8 @@
         .enemy-charge-ring.charging { border-color: #fb7185; box-shadow: 0 0 10px rgba(244,63,94,0.85), 0 2px 6px rgba(0,0,0,0.6); }
         .enemy-charge-ring.is-skill { border-color: rgba(251,191,36,0.85); }
         .enemy-charge-ring.is-skill.charging { border-color: #fbbf24; box-shadow: 0 0 12px rgba(217,70,239,0.9), 0 2px 6px rgba(0,0,0,0.6); }
-        .enemy-charge-name { position: absolute; right: 0; top: 100%; margin-top: 2px; white-space: nowrap; font-size: 10px; font-weight: 900; color: #fcd34d; text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.9); }
+        .enemy-charge-name { white-space: nowrap; font-size: 12px; font-weight: 900; color: #fb7185; background: rgba(0,0,0,0.7); border: 1px solid rgba(244,63,94,0.5); border-radius: 9999px; padding: 4px 10px; }
+        .enemy-charge-name:empty { display: none; }
         .enemy-charge-fill { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#fb923c 0%, #ef4444 0%, transparent 0%); }
         .enemy-charge-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.95), 0 0 3px rgba(0,0,0,0.9); }
         .battle-log { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: 94%; max-width: 340px; background: rgba(0,0,0,0.6); border-radius: 10px; padding: 6px 10px; text-align: center; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 15; border: 1px solid rgba(255,255,255,0.08); }
@@ -584,8 +596,9 @@
             transition: transform 0.12s, opacity 0.2s, filter 0.2s; cursor: default;
         }
  .skill-gem-btn.ready { opacity: 1; filter: none; cursor: pointer; animation: gemReadyPulse 1.4s infinite ease-in-out; }
- .skill-gem-btn.cooling { animation: gemCooldownBlink 0.72s infinite ease-in-out; }
+ .skill-gem-btn.cooling { animation: none; }
  .skill-gem-btn.skill-cast-lock { opacity: 0.35; filter: grayscale(0.7); cursor: wait; animation: none; }
+ .skill-gem-btn.skill-cast-lock.skill-casting { filter: none; animation: gemCooldownBlink 0.5s infinite ease-in-out; }   /* 押してから発動するまで点滅 */
         .skill-gem-btn:active { transform: rotate(45deg) scale(0.88); }
         @keyframes gemCooldownBlink {
             0%, 100% { opacity: 0.52; filter: saturate(0.7) brightness(0.72); box-shadow: 0 0 3px var(--gem-color, #94a3b8), 0 4px 8px rgba(0,0,0,0.55); }
@@ -861,7 +874,7 @@
                             <div class="absolute -inset-10 bg-[radial-gradient(circle,rgba(251,191,36,0.15)_0%,transparent_70%)]"></div>
                             <div id="eq-detail-rarity" class="text-amber-400 text-lg mb-1 tracking-widest relative z-10 drop-shadow-[0_0_5px_rgba(251,191,36,1)]">★★★</div>
                             <h3 id="eq-detail-name" class="font-black text-lg text-white mb-1 relative z-10">アイテム名</h3>
-                            <div class="text-xs font-bold text-slate-300 mb-2 relative z-10">強化: <span id="eq-detail-enhances" class="text-amber-300 font-mono">0</span> / 100　合体: <span id="eq-detail-fusions" class="text-fuchsia-300 font-mono">+0 / 4</span></div>
+                            <div class="text-xs font-bold text-slate-300 mb-2 relative z-10">強化: <span id="eq-detail-enhances" class="text-amber-300 font-mono">0</span> / <span id="eq-detail-max" class="font-mono">50</span>　合体: <span id="eq-detail-fusions" class="text-fuchsia-300 font-mono">+0 / 4</span></div>
                             <div class="flex justify-center space-x-3 text-xs font-bold bg-black/50 p-2 rounded-xl inline-flex mb-1 relative z-10 border border-white/10"><div class="flex flex-col px-1"><span class="text-[8px] text-slate-400">LEVEL</span><span class="text-sm text-cyan-300">Lv <span id="eq-detail-lvl">1</span></span></div><div id="eq-detail-stats-hp" class="flex flex-col px-1"><span class="text-[8px] text-slate-400">HP</span><span class="text-sm text-emerald-400">+<span id="eq-detail-hp-val">0</span></span></div><div id="eq-detail-stats-def" class="flex flex-col px-1"><span class="text-[8px] text-slate-400">DEF</span><span class="text-sm text-blue-300">+<span id="eq-detail-def-val">0</span></span></div><div id="eq-detail-stats-atk" class="flex flex-col px-1"><span class="text-[8px] text-slate-400">ATK</span><span class="text-sm text-rose-400">+<span id="eq-detail-atk-val">0</span></span></div></div>
                         </div>
                         <button id="eq-btn-equip" onclick="executeEquip()" class="w-full btn-gold py-3 rounded-xl font-black text-base tracking-widest mb-3">EQUIP - 装備する</button>
@@ -1006,9 +1019,10 @@
                     <h2 class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-purple-400 drop-shadow mb-4 flex items-center border-b border-pink-900/40 pb-2"><span class="text-2xl mr-2">💎</span> SUMMON & SOUL</h2>
                     <div class="panel p-0 mb-4 overflow-hidden border-pink-500/40 relative shadow-[0_0_20px_rgba(236,72,153,0.25)]">
                         <button type="button" onclick="openGachaRates()" class="absolute top-2 right-2 z-10 panel px-2.5 py-1 rounded-full text-[9px] font-black text-pink-100 border-pink-300/60 bg-slate-950/75 backdrop-blur-sm scale-[2] origin-top-right active:scale-[1.9] transition-transform">確率</button>
-                        <div class="bg-[url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=600&auto=format&fit=crop')] bg-cover bg-center h-44 relative">
+                        <div class="bg-[url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=600&auto=format&fit=crop')] bg-cover bg-center h-44 relative gacha-banner">
+                            <img src="通常ガチャ.png" alt="通常ガチャ" class="gacha-banner-img" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
-                            <div class="absolute bottom-2 left-3"><h3 class="font-black text-lg text-white drop-shadow">通常ガチャ</h3><p class="text-[10px] font-bold text-pink-300">👑 さまざまな装備が登場！</p></div>
+                            <div class="absolute bottom-2 left-3 gacha-banner-title"><h3 class="font-black text-lg text-white drop-shadow">通常ガチャ</h3><p class="text-[10px] font-bold text-pink-300">👑 さまざまな装備が登場！</p></div>
                         </div>
                         <div class="bg-slate-950/90 p-3 backdrop-blur-md flex justify-around gap-1">
                             <button id="daily-free-gacha-btn" onclick="requestGachaPull(1, true)" class="btn-gacha py-2 px-3 rounded-xl font-black text-xs flex flex-col items-center"><span>無料1連</span><span id="daily-free-gacha-status" class="text-[8px] text-pink-100 font-mono">本日あと1回</span></button>
@@ -1018,10 +1032,11 @@
                     </div>
                     <div class="panel p-0 mb-4 overflow-hidden border-red-500/40 relative shadow-[0_0_20px_rgba(239,68,68,0.25)]">
                         <button type="button" onclick="openGachaRates('ketchup')" class="absolute top-2 right-2 z-10 panel px-2.5 py-1 rounded-full text-[9px] font-black text-red-100 border-red-200/60 bg-slate-950/75 backdrop-blur-sm scale-[2] origin-top-right active:scale-[1.9] transition-transform">確率</button>
-                        <div class="bg-gradient-to-br from-red-700 via-red-500 to-orange-400 h-44 relative">
+                        <div class="bg-gradient-to-br from-red-700 via-red-500 to-orange-400 h-44 relative gacha-banner">
+                            <img src="ケチャップガチャ.png" alt="ケチャップガチャ" class="gacha-banner-img" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
                             <div class="absolute top-4 right-5 text-6xl drop-shadow-[0_0_12px_rgba(254,242,242,0.7)]">🍅</div>
-                            <div class="absolute bottom-2 left-3"><h3 class="font-black text-lg text-white drop-shadow">ケチャップガチャ</h3><p class="text-[10px] font-bold text-red-100">🍅 真っ赤なアイテムが登場！</p></div>
+                            <div class="absolute bottom-2 left-3 gacha-banner-title"><h3 class="font-black text-lg text-white drop-shadow">ケチャップガチャ</h3><p class="text-[10px] font-bold text-red-100">🍅 真っ赤なアイテムが登場！</p></div>
                         </div>
                         <div class="bg-slate-950/90 p-3 backdrop-blur-md flex justify-around gap-1">
                             <button onclick="requestGachaPull(1, false, 'ketchup')" class="btn-gacha py-2 px-5 rounded-xl font-black text-xs flex flex-col items-center"><span>1回引く</span><span class="text-[8px] text-red-100 font-mono"><img src="草ジュエル.png" alt="草ジュエル" class="icon-ticket"> 草ジュエル×3</span></button>
@@ -1124,6 +1139,7 @@
             </div>
 
             <div class="absolute bottom-0 w-full bg-slate-950/95 backdrop-blur-lg border-t border-white/10 pb-safe z-40">
+                <div class="relative">
                 <div id="nav-scroll" class="nav-scroll flex py-1.5 px-1">
                     <button onclick="changeContent('content-home', this)" class="nav-btn active flex flex-col items-center p-1 rounded-xl transition-all text-cyan-400 nav-btn-fixed"><img src="ホームボタン.png" alt="HOME" class="w-9 h-9 mb-0.5 object-contain drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]"><span class="text-[9px] font-black tracking-wider">HOME</span></button>
                     <button onclick="changeContent('content-equip', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="工房ボタン.png" alt="工房" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">工房</span></button>
@@ -1137,6 +1153,9 @@
                     <button onclick="openModal('modal-guide')" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="攻略ボタン.png" alt="攻略" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">攻略</span></button>
                     <button onclick="openModal('modal-hub')" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="ハブボタン.png" alt="ハブ" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">ハブ</span></button>
                     <button onclick="changeContent('content-settings', this)" class="nav-btn flex flex-col items-center p-1 rounded-xl transition-all text-slate-500 hover:text-slate-300 nav-btn-fixed"><img src="設定ボタン.png" alt="設定" class="w-9 h-9 mb-0.5 object-contain"><span class="text-[9px] font-black tracking-wider">設定</span></button>
+                </div>
+                <button type="button" id="nav-arrow-left" aria-label="左のボタンを表示" onclick="scrollBottomNav(-1)" class="nav-arrow nav-arrow-left hidden">◀</button>
+                <button type="button" id="nav-arrow-right" aria-label="右のボタンを表示" onclick="scrollBottomNav(1)" class="nav-arrow nav-arrow-right hidden">▶</button>
                 </div>
             </div>
 
@@ -1605,7 +1624,7 @@
                             <span class="text-[8px] font-bold text-amber-300 block leading-none mb-0.5">STAGE</span>
                             <span id="battle-stage-name" class="text-xs font-black text-white">---</span>
                         </div>
-                        <button onclick="confirmEscape()" class="panel px-3 py-1.5 border-slate-500/50 text-[10px] font-bold text-slate-300 hover:text-white bg-black/60">撤退</button>
+                        <div class="flex items-center gap-2"><button type="button" id="battle-speed-btn" onclick="toggleBattleSpeed()" class="hidden panel px-3 py-1.5 text-[10px] font-black bg-black/60">2倍速 OFF</button><button onclick="confirmEscape()" class="panel px-3 py-1.5 border-slate-500/50 text-[10px] font-bold text-slate-300 hover:text-white bg-black/60">撤退</button></div>
                     </div>
 
                     <div class="flex-1 flex flex-col items-center justify-center relative mt-1">
@@ -1718,9 +1737,9 @@
             <div class="panel w-full max-w-sm p-6 text-center border-sky-500/50">
                 <h3 class="text-base font-black text-sky-300 mb-3 flex items-center justify-center"><img src="ハブボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">HUB</h3>
                 <p class="text-sm font-black text-white mb-5">ハブに移動しますか？</p>
-                <div class="flex space-x-2">
-                    <button onclick="goToHub()" class="flex-1 panel py-2 rounded font-black text-xs bg-sky-900/50 text-sky-200 border-sky-500">はい</button>
-                    <button onclick="closeModal('modal-hub')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                <div class="flex space-x-3">
+                    <button onclick="goToHub()" class="flex-1 panel   font-black  bg-sky-900/50 text-sky-200 border-sky-500 py-5 rounded-xl text-lg">はい</button>
+                    <button onclick="closeModal('modal-hub')" class="flex-1 panel   font-bold  text-slate-300 py-5 rounded-xl text-lg">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1744,9 +1763,26 @@
                     <div id="exchange-confirm-name" class="text-xs font-black text-white"></div>
                     <div id="exchange-confirm-cost" class="text-[11px] text-amber-300 font-black mt-1 flex items-center justify-center gap-1"></div>
                 </div>
+                <div id="exchange-qty-box" class="mb-4">
+                    <div class="text-[10px] text-slate-400 mb-1">交換する回数（最大 <span id="exchange-qty-max">1</span>）</div>
+                    <input id="exchange-qty" type="number" inputmode="numeric" min="1" value="1" oninput="updateExchangeQty(this.value, true)" onblur="updateExchangeQty(this.value)" class="w-full bg-black/60 border border-slate-600 rounded px-2 py-2 text-center text-base font-black text-white mb-2">
+                    <div class="flex space-x-1"><button type="button" onclick="stepExchangeQty(-10)" class="panel flex-1 py-2 rounded text-[11px] font-black text-slate-200">−10</button><button type="button" onclick="stepExchangeQty(-1)" class="panel flex-1 py-2 rounded text-[11px] font-black text-slate-200">−1</button><button type="button" onclick="stepExchangeQty(1)" class="panel flex-1 py-2 rounded text-[11px] font-black text-slate-200">+1</button><button type="button" onclick="stepExchangeQty(10)" class="panel flex-1 py-2 rounded text-[11px] font-black text-slate-200">+10</button><button type="button" onclick="updateExchangeQty(Infinity)" class="panel flex-1 py-2 rounded text-[11px] font-black text-slate-200">最大</button></div>
+                </div>
                 <div class="flex space-x-2">
                     <button onclick="confirmExchangePurchase()" class="flex-1 panel py-2 rounded font-black text-xs bg-amber-900/50 text-amber-200 border-amber-500">はい</button>
                     <button onclick="cancelExchangePurchase()" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-plaza-confirm" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-6 text-center border-emerald-500/50">
+                <h3 class="text-base font-black text-emerald-300 mb-3">広場</h3>
+                <p class="text-sm font-black text-white mb-2">本当に強化しますか？</p>
+                <p id="plaza-confirm-cost" class="text-[11px] font-black text-amber-300 mb-5"></p>
+                <div class="flex space-x-3">
+                    <button onclick="confirmUpgradePlaza()" class="flex-1 panel py-4 rounded-xl font-black text-base bg-emerald-900/50 text-emerald-200 border-emerald-500">はい</button>
+                    <button onclick="closeModal('modal-plaza-confirm')" class="flex-1 panel py-4 rounded-xl font-bold text-base text-slate-300">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1755,9 +1791,9 @@
             <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
                 <h3 class="text-base font-black text-amber-300 mb-3 flex items-center justify-center"><img src="カジノボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">CASINO</h3>
                 <p class="text-sm font-black text-white mb-5">CASINOに移動しますか？</p>
-                <div class="flex space-x-2">
-                    <button onclick="goToKasino()" class="flex-1 panel py-2 rounded font-black text-xs bg-amber-900/50 text-amber-200 border-amber-500">はい</button>
-                    <button onclick="closeModal('modal-casino')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                <div class="flex space-x-3">
+                    <button onclick="goToKasino()" class="flex-1 panel   font-black  bg-amber-900/50 text-amber-200 border-amber-500 py-5 rounded-xl text-lg">はい</button>
+                    <button onclick="closeModal('modal-casino')" class="flex-1 panel   font-bold  text-slate-300 py-5 rounded-xl text-lg">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1766,9 +1802,9 @@
             <div class="panel w-full max-w-sm p-6 text-center border-cyan-500/50">
                 <h3 class="text-base font-black text-cyan-300 mb-3 flex items-center justify-center"><img src="攻略ボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">攻略</h3>
                 <p class="text-sm font-black text-white mb-5">攻略へ移動しますか？</p>
-                <div class="flex space-x-2">
-                    <button onclick="goToGuide()" class="flex-1 panel py-2 rounded font-black text-xs bg-cyan-900/50 text-cyan-200 border-cyan-500">はい</button>
-                    <button onclick="closeModal('modal-guide')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                <div class="flex space-x-3">
+                    <button onclick="goToGuide()" class="flex-1 panel   font-black  bg-cyan-900/50 text-cyan-200 border-cyan-500 py-5 rounded-xl text-lg">はい</button>
+                    <button onclick="closeModal('modal-guide')" class="flex-1 panel   font-bold  text-slate-300 py-5 rounded-xl text-lg">いいえ</button>
                 </div>
             </div>
         </div>
@@ -1777,9 +1813,9 @@
             <div class="panel w-full max-w-sm p-6 text-center border-fuchsia-500/50">
                 <h3 class="text-base font-black text-fuchsia-300 mb-3 flex items-center justify-center"><img src="音ゲーボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">ドリプロ</h3>
                 <p class="text-sm font-black text-white mb-5">ドリプロに移動しますか？</p>
-                <div class="flex space-x-2">
-                    <button onclick="goToProtoma()" class="flex-1 panel py-2 rounded font-black text-xs bg-fuchsia-900/50 text-fuchsia-200 border-fuchsia-500">はい</button>
-                    <button onclick="closeModal('modal-protoma')" class="flex-1 panel py-2 rounded font-bold text-xs text-slate-300">いいえ</button>
+                <div class="flex space-x-3">
+                    <button onclick="goToProtoma()" class="flex-1 panel   font-black  bg-fuchsia-900/50 text-fuchsia-200 border-fuchsia-500 py-5 rounded-xl text-lg">はい</button>
+                    <button onclick="closeModal('modal-protoma')" class="flex-1 panel   font-bold  text-slate-300 py-5 rounded-xl text-lg">いいえ</button>
                 </div>
             </div>
         </div>
@@ -5199,28 +5235,52 @@ function openLoginBonusModal() {
 
         // 交換ボタンを押したら、すぐ交換せず「本当に交換しますか？」と確認する(はい=左 / いいえ=右)
         let pendingExchange = null;
+        // 個数を選べるのは、スタミナ回復と元素転生の巻物以外
+        function canSelectExchangeQty(item) {
+            const e = item.effect || {};
+            return !(e.stamina || e.staminaFull || e.reincarnationScroll);
+        }
+        function exchangeOwned(tab) {
+            const field = EXCHANGE_COST_FIELD[tab];
+            const source = field === 'ketchupHeartFragments' ? state.items : state.player;
+            return Math.max(0, Number(source[field]) || 0);
+        }
+        function updateExchangeQty(value, typing = false) {
+            const p = pendingExchange;
+            const item = p && EXCHANGE_ITEMS[p.tab].find(i => i.id === p.itemId);
+            if (!item) return;
+            const max = canSelectExchangeQty(item) ? Math.max(1, Math.min(999, Math.floor(exchangeOwned(p.tab) / item.cost))) : 1;
+            p.qty = Math.max(1, Math.min(max, Math.floor(Number(value)) || 1));
+            if (value === Infinity) p.qty = max;
+            const input = document.getElementById('exchange-qty');
+            if (input && !(typing && value === '')) input.value = p.qty;   // 入力中に空欄にした時は書き換えない
+            document.getElementById('exchange-qty-max').textContent = max;
+            document.getElementById('exchange-confirm-cost').innerHTML = `<img src="${EXCHANGE_COST_ICON[p.tab]}" alt="" class="icon-coin"> ${(item.cost * p.qty).toLocaleString()}`;
+        }
+        function stepExchangeQty(delta) {
+            if (pendingExchange) updateExchangeQty(pendingExchange.qty + delta);
+        }
         function requestExchangePurchase(tab, itemId) {
             const item = (EXCHANGE_ITEMS[tab] || []).find(i => i.id === itemId);
             if (!item) return;
-            pendingExchange = { tab, itemId };
-            const nameEl = document.getElementById('exchange-confirm-name');
-            const costEl = document.getElementById('exchange-confirm-cost');
-            if (nameEl) nameEl.textContent = item.name;
-            if (costEl) costEl.innerHTML = `<img src="${EXCHANGE_COST_ICON[tab]}" alt="" class="icon-coin"> ${item.cost.toLocaleString()}`;
+            pendingExchange = { tab, itemId, qty: 1 };
+            document.getElementById('exchange-confirm-name').textContent = item.name;
+            document.getElementById('exchange-qty-box').classList.toggle('hidden', !canSelectExchangeQty(item));
+            updateExchangeQty(1);
             openModal('modal-exchange-confirm');
         }
         function confirmExchangePurchase() {
             const p = pendingExchange;
             pendingExchange = null;
             closeModal('modal-exchange-confirm');
-            if (p) purchaseExchangeItem(p.tab, p.itemId);
+            if (p) purchaseExchangeItem(p.tab, p.itemId, p.qty);
         }
         function cancelExchangePurchase() {
             pendingExchange = null;
             closeModal('modal-exchange-confirm');
         }
 
-        function purchaseExchangeItem(tab, itemId) {
+        function purchaseExchangeItem(tab, itemId, qty = 1) {
             const item = EXCHANGE_ITEMS[tab].find(i => i.id === itemId);
             if (!item) return;
             if (item.effect && item.effect.staminaFull && state.player.stamina >= state.player.maxStamina) {
@@ -5236,28 +5296,30 @@ function openLoginBonusModal() {
                 }
             }
 
+            const count = canSelectExchangeQty(item) ? Math.max(1, Math.floor(Number(qty)) || 1) : 1;
+            const totalCost = item.cost * count;
             const costField = EXCHANGE_COST_FIELD[tab];
             const owned = costField === 'materials' ? (state.player.materials || 0) : costField === 'ketchupHeartFragments' ? (state.items.ketchupHeartFragments || 0) : state.player[costField];
-            if (owned < item.cost) { showToast('数量が足りません', true); return; }
+            if (owned < totalCost) { showToast('数量が足りません', true); return; }
 
-            if (costField === 'materials') state.player.materials -= item.cost;
-            else if (costField === 'ketchupHeartFragments') state.items.ketchupHeartFragments -= item.cost;
-            else state.player[costField] -= item.cost;
+            if (costField === 'materials') state.player.materials -= totalCost;
+            else if (costField === 'ketchupHeartFragments') state.items.ketchupHeartFragments -= totalCost;
+            else state.player[costField] -= totalCost;
 
             const e = item.effect;
-            if (e.coins) state.player.coins += e.coins;
-            if (e.materials) state.player.materials = (state.player.materials || 0) + e.materials;
-            if (e.gachaTickets) state.player.gachaTickets += e.gachaTickets;
-            if (e.grassJewels) state.player.grassJewels = (state.player.grassJewels || 0) + e.grassJewels;
+            if (e.coins) state.player.coins += e.coins * count;
+            if (e.materials) state.player.materials = (state.player.materials || 0) + e.materials * count;
+            if (e.gachaTickets) state.player.gachaTickets += e.gachaTickets * count;
+            if (e.grassJewels) state.player.grassJewels = (state.player.grassJewels || 0) + e.grassJewels * count;
             if (e.stamina) state.player.stamina = Math.min(state.player.maxStamina, state.player.stamina + e.stamina);
             if (e.staminaFull) state.player.stamina = state.player.maxStamina;
             if (e.reincarnationScroll) {
                 state.items.reincarnationScroll = (state.items.reincarnationScroll || 0) + e.reincarnationScroll;
                 state.items.lastScrollWeek = getJSTWeekString();
             }
-            if (e.firstPersonChangeTicket) state.items.firstPersonChangeTickets = (state.items.firstPersonChangeTickets || 0) + e.firstPersonChangeTicket;
-            if (e.originalFirstPersonChangeTicket) state.items.originalFirstPersonChangeTickets = (state.items.originalFirstPersonChangeTickets || 0) + e.originalFirstPersonChangeTicket;
-            if (e.ketchupHeart) {
+            if (e.firstPersonChangeTicket) state.items.firstPersonChangeTickets = (state.items.firstPersonChangeTickets || 0) + e.firstPersonChangeTicket * count;
+            if (e.originalFirstPersonChangeTicket) state.items.originalFirstPersonChangeTickets = (state.items.originalFirstPersonChangeTickets || 0) + e.originalFirstPersonChangeTicket * count;
+            for (let n = 0; e.ketchupHeart && n < count; n++) {
                 const heart = {
                     id: createEquipmentId('ketchup-heart'), name: 'ケチャップのこころ', type: 'pillow', rarity: 5,
                     level: 1, maxLevel: 10, hp: 150, atk: 50, def: 100, enhanceCount: 0,
@@ -5270,7 +5332,7 @@ function openLoginBonusModal() {
             updateResources();
             saveGame();
             playSound('decide');
-            showToast(`${item.name} と交換しました`);
+            showToast(`${item.name} と交換しました${count > 1 ? `（${count}回）` : ''}`);
             renderExchangeTab(tab);
             if (e.firstPersonChangeTicket) setTimeout(() => openFirstPersonChoice('ticket'), 250);
             if (e.originalFirstPersonChangeTicket) setTimeout(openOriginalFirstPersonChoice, 250);
@@ -5298,8 +5360,8 @@ function openLoginBonusModal() {
                 <div class="text-[10px] text-slate-300 mb-1">必要: <img src="草コイン.png" alt="草コイン" class="icon-coin">${cost.coins.toLocaleString()}</div>
                 <div class="text-[10px] text-slate-300 mb-3">+ <img src="草の化石.png" alt="草の化石" class="icon-material">${cost.fossil.toLocaleString()} または <img src="草核.png" alt="草核" class="icon-ticket">${cost.core.toLocaleString()}</div>
                 <div class="flex space-x-2">
-                    <button onclick="upgradePlaza('fossil')" class="flex-1 panel py-2 rounded text-[10px] font-black text-emerald-200 border-emerald-500/40"><img src="草の化石.png" alt="" class="icon-material icon-lg"> 化石で強化</button>
-                    <button onclick="upgradePlaza('core')" class="flex-1 panel py-2 rounded text-[10px] font-black text-fuchsia-200 border-fuchsia-500/40"><img src="草核.png" alt="" class="icon-ticket icon-lg"> 草核で強化</button>
+                    <button onclick="askUpgradePlaza('fossil')" class="flex-1 panel py-2 rounded text-[10px] font-black text-emerald-200 border-emerald-500/40"><img src="草の化石.png" alt="" class="icon-material icon-lg"> 化石で強化</button>
+                    <button onclick="askUpgradePlaza('core')" class="flex-1 panel py-2 rounded text-[10px] font-black text-fuchsia-200 border-fuchsia-500/40"><img src="草核.png" alt="" class="icon-ticket icon-lg"> 草核で強化</button>
                 </div>
             `;
         }
@@ -5368,6 +5430,24 @@ function openLoginBonusModal() {
             saveGame();
             showToast('広場の駐在を解除しました');
             renderPlazaScreen();
+        }
+
+        // 広場の強化は「本当に強化しますか？」と確認してから実行する(はい=左 / いいえ=右)
+        let pendingPlazaMaterial = null;
+        function askUpgradePlaza(materialType) {
+            const level = state.plaza.level;
+            if (level >= PLAZA_MAX_LEVEL) return;
+            playSound('tap');
+            const cost = getPlazaUpgradeCost(level);
+            pendingPlazaMaterial = materialType;
+            document.getElementById('plaza-confirm-cost').textContent = `Lv.${level} → Lv.${level + 1}　草コイン ${cost.coins.toLocaleString()} ＋ ${materialType === 'fossil' ? `草の化石 ${cost.fossil.toLocaleString()}` : `草核 ${cost.core.toLocaleString()}`}`;
+            openModal('modal-plaza-confirm');
+        }
+        function confirmUpgradePlaza() {
+            const material = pendingPlazaMaterial;
+            pendingPlazaMaterial = null;
+            closeModal('modal-plaza-confirm');
+            if (material) upgradePlaza(material);
         }
 
         function upgradePlaza(materialType) {
@@ -5606,17 +5686,25 @@ function openLoginBonusModal() {
                 if (p && p.catch) p.catch(() => {});             // ファイルが無い/再生できない場合は無音のまま続行
             } catch (e) {}
         }
-        window.addEventListener('pointerdown', () => {
+        // タッチ音はボタン(押せる部品)を押したときだけ鳴らす。何もない場所のタッチやスクロールでは鳴らさない
+        const TOUCH_SE_TARGETS = 'button, a[href], summary, select, label, input[type="button"], input[type="checkbox"], input[type="radio"], [role="button"], [onclick], .cursor-pointer';
+        window.addEventListener('click', e => {
+            const el = e.target && e.target.closest ? e.target.closest(TOUCH_SE_TARGETS) : null;
+            if (!el || el.disabled) return;
+            // 画面全体を覆うタップ領域(背景など)はボタン扱いしない
+            if (!el.matches('button') && el.offsetWidth > window.innerWidth * 0.8 && el.offsetHeight > window.innerHeight * 0.6) return;
+            if (Date.now() - touchSe.lastTouchAt < 100) return;   // 同じ操作で二重に鳴らさない
             touchSe.lastTouchAt = Date.now();
             playTouchSe();
+        }, { capture: true });
+        window.addEventListener('pointerdown', () => {
             // 自動再生が許可されず止まっていたホームBGMは、最初のタッチで再開する
             if (homeBgmWanted && homeBgm && homeBgm.paused) { try { const p = homeBgm.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
         }, { capture: true, passive: true });
 
         function playSound(type) {
-            if (type === 'tap') {                                // 通常のタップ音もタッチ音.mp3に統一(直前にタッチ音が鳴っていれば二重に鳴らさない)
-                if (Date.now() - touchSe.lastTouchAt > 600) playTouchSe();
-                return;
+            if (type === 'tap') {                                // タップ音はここでは鳴らさない
+                return;   // ボタンを押したときの音は、上のclick監視で鳴らす
             }
             if(!isAudioInitialized || !synth) return;
             try {
@@ -7368,6 +7456,7 @@ function openLoginBonusModal() {
             const targetWeapon = inventory.find(item => item && item.type === 'weapon' && String(item.id) === String(engravingInsertTargetId));
             const engraving = Array.isArray(state.skillEngravings) ? state.skillEngravings.find(e => e && String(e.id) === String(engravingId)) : null;
             if (!targetWeapon || !engraving) { showToast('武器とスキルを選択してください', true); return; }
+            if (!canEngraveOnWeapon(engraving, targetWeapon)) { showToast('元素が違う武器には、このスキルを入れられません', true); return; }
             pendingSkillEngravingId = engraving.id;
             const text = document.getElementById('engraving-insert-confirm-text');
             if (text) text.textContent = `「${engraving.skillName}」を本当に入れますか？`;
@@ -7384,6 +7473,18 @@ function openLoginBonusModal() {
             closeModal('modal-engraving-insert');
             if (engravingId != null && targetWeaponId != null) performSkillEngraving(engravingId, targetWeaponId);
         }
+        // 元素の剣の固有スキルは、別の元素の剣には入れられない(同じ元素の剣[進化前後を含む]と、元素のない武器には入れられる)
+        function getElementSwordKey(weaponName) {
+            if (String(weaponName || '').startsWith('紅桜')) return '火';   // 紅桜は火・炎と同じ元素
+            const m = String(weaponName || '').match(/^(火|水|電|風|草|土|炎|氷|雷|嵐|花|岩)の剣$/);
+            const base = { '炎': '火', '氷': '水', '嵐': '風', '岩': '土', '花': '草', '雷': '電' };   // 進化後は進化前と同じ元素
+            return m ? (base[m[1]] || m[1]) : '';
+        }
+        function canEngraveOnWeapon(engraving, weapon) {
+            const from = getElementSwordKey(engraving.sourceWeaponName || engraving.weaponName);
+            const to = getElementSwordKey(weapon.name);
+            return !from || !to || from === to;
+        }
         function performSkillEngraving(engravingId, targetWeaponId) {
             const engraving = Array.isArray(state.skillEngravings) ? state.skillEngravings.find(e => e && String(e.id) === String(engravingId)) : null;
             const target = inventory.find(item => item && item.type === 'weapon' && String(item.id) === String(targetWeaponId));
@@ -7391,6 +7492,7 @@ function openLoginBonusModal() {
             if (engraving.targetWeaponId != null) { showToast('この刻印はすでに装着済みです', true); return; }
             if (String(engraving.sourceWeaponId ?? engraving.weaponId) === String(target.id)) { showToast('抜き取り元と同じ武器には装着できません', true); return; }
             if (getWeaponTotalSkillCount(target.id) >= 2) { showToast('この武器のスキルは固有スキルを含めて合計2つまでです', true); return; }
+            if (!canEngraveOnWeapon(engraving, target)) { showToast('元素が違う武器には、このスキルを入れられません', true); return; }
             engraving.targetWeaponId = target.id;
             engraving.targetWeaponName = target.name;
             saveGame();
@@ -7428,7 +7530,8 @@ function openLoginBonusModal() {
             const extractView = `${intro}<div class="text-[10px] font-black text-rose-300 mb-2">武器からスキルを抜き取る</div><div class="space-y-2">${weaponCards}</div>`;
             const targetWeaponCards = weapons.filter(w => getWeaponTotalSkillCount(w.id) < 2).map(w => { const count = getWeaponTotalSkillCount(w.id); const usersHtml = getEquipmentUsers(w.id).map(id => `<span>${getCharacterIconMarkup(id, 'w-8 h-8')}</span>`).join(''); return `<button onclick="selectEngravingTarget('${String(w.id).replace(/'/g, "\\'")}')" class="w-full panel p-4 rounded-xl flex items-center gap-4 text-left border-cyan-500/50 text-cyan-100 hover:bg-cyan-950/40 active:scale-[0.98] transition-transform"><div class="engraving-weapon-icon">${getItemIcon(w)}</div><div class="flex-1 min-w-0"><div class="text-sm font-black text-white truncate">${w.name}</div><div class="text-[10px] text-cyan-200">★${w.rarity || 1} / Lv.${w.level || 1} / 強化+${w.enhanceCount || 0} / 合体+${w.fusionCount || 0} / スキル ${count}/2</div></div><div class="flex items-center gap-1 shrink-0">${usersHtml}</div><span class="text-xl text-cyan-300">›</span></button>`; }).join('') || '<div class="text-center text-[10px] text-slate-500 py-4">装着できる武器がありません</div>';
             const insertTarget = inventory.find(w => w && w.type === 'weapon' && String(w.id) === String(engravingInsertTargetId));
-            const skillChoices = loose.length ? loose.map(e => `<button onclick="requestApplySkillEngraving('${String(e.id).replace(/'/g, "\\'")}')" class="w-full panel p-4 rounded-xl flex items-center gap-3 text-left border-amber-500/50 text-amber-100 hover:bg-amber-950/40 active:scale-[0.98] transition-transform"><div class="text-3xl">🔶</div><div class="flex-1 min-w-0"><div class="text-sm font-black truncate">${e.skillName}</div><div class="text-[10px] text-slate-400">抜き取り元: ${e.sourceWeaponName || e.weaponName || '武器'}</div></div><span class="text-xl text-amber-300">›</span></button>`).join('') : '<div class="text-center text-[10px] text-slate-500 py-4">未装着のスキルがありません</div>';
+            const usable = insertTarget ? loose.filter(e => canEngraveOnWeapon(e, insertTarget)) : loose;   // 入れられないスキルは一覧に出さない
+            const skillChoices = usable.length ? usable.map(e => `<button onclick="requestApplySkillEngraving('${String(e.id).replace(/'/g, "\\'")}')" class="w-full panel p-4 rounded-xl flex items-center gap-3 text-left border-amber-500/50 text-amber-100 hover:bg-amber-950/40 active:scale-[0.98] transition-transform"><div class="text-3xl">🔶</div><div class="flex-1 min-w-0"><div class="text-sm font-black truncate">${e.skillName}</div><div class="text-[10px] text-slate-400">抜き取り元: ${e.sourceWeaponName || e.weaponName || '武器'}</div></div><span class="text-xl text-amber-300">›</span></button>`).join('') : '<div class="text-center text-[10px] text-slate-500 py-4">この武器に入れられる未装着のスキルがありません</div>';
             const insertView = insertTarget ? `${intro}<div class="flex items-center justify-between mb-2"><div class="text-[10px] font-black text-cyan-300">2. 入れるスキルを選択</div><button onclick="openEngravingInsert()" class="panel px-2 py-1 rounded text-[9px] text-slate-300">武器を選び直す</button></div><div class="panel p-3 mb-3 border-cyan-500/40 flex items-center gap-3"><div class="engraving-weapon-icon">${getItemIcon(insertTarget)}</div><div><div class="text-sm font-black text-white">${insertTarget.name}</div><div class="text-[9px] text-cyan-200">スキル ${getWeaponTotalSkillCount(insertTarget.id)}/2</div></div></div><div class="space-y-2">${skillChoices}</div>` : `${intro}<div class="text-[10px] font-black text-cyan-300 mb-2">1. 武器一覧から入れる武器を選択</div><div class="space-y-2">${targetWeaponCards}</div>`;
             const listView = `${intro}<div class="text-[10px] font-black text-emerald-300 mb-2">現在所持している抜き取ったスキル</div><div class="space-y-2 mb-4">${looseList}</div><div class="text-[10px] font-black text-emerald-300 mb-2">装着済みの刻印</div><div class="space-y-2">${appliedList}</div>`;
             container.innerHTML = engravingViewMode === 'insert' ? insertView : engravingViewMode === 'list' ? listView : extractView;
@@ -7508,7 +7611,7 @@ function openLoginBonusModal() {
                 return `<button type="button" ${owned ? '' : 'disabled'} onclick="selectElementalSkillTier('${charId}','${element}',${i})" class="w-full panel px-3 py-2 rounded-lg flex items-center justify-between gap-2 text-left border ${cls}"><span class="text-[11px] font-black">${ELEMENTAL_SKILL_ICONS[element] || '✨'} 第${i + 1}スキル：${nm}</span><span class="text-[9px] font-bold shrink-0">${status}</span></button>`;
             }).join('')}</div></div>` : `<div class="mt-3 text-[10px] text-slate-400">この元素には装備できる元素スキルがありません</div>`;
             const scrollSnapshot = captureScrollPositions(container);
-            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP（${elementName}）</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.floor(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.floor(stats.hp)} / ${Math.floor(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">SPは元素ごとに別枠です（他の元素のSPは減りません）。中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div>${skillPicker}`;
+            container.innerHTML = `<div class="panel p-3 mb-3 border-fuchsia-500/40"><div class="flex justify-between items-center"><div><div class="text-sm font-black text-white">${charId === 'player' ? state.player.userName : CHAR_DB[charId]?.name || charId}</div><div class="text-[9px] text-slate-400">${elementName} / 冒険レベル ${state.player.adventureLevel || 1}</div></div><button onclick="resetSkillPanel('${charId}')" class="panel px-2 py-1.5 rounded text-[9px] font-black text-rose-200 border-rose-500/50">スキルリセット</button></div><div class="grid grid-cols-3 gap-1 mt-3 text-center"><div><div class="text-[8px] text-slate-400">所持SP（${elementName}）</div><div class="text-lg font-black text-amber-300">${available}</div><div class="text-[8px] text-slate-500">/ ${total}</div></div><div><div class="text-[8px] text-slate-400">攻撃力</div><div class="text-sm font-black text-rose-200">${Math.round(stats.atk)}</div></div><div><div class="text-[8px] text-slate-400">HP / 守備</div><div class="text-sm font-black text-emerald-200">${Math.round(stats.hp)} / ${Math.round(stats.def)}</div></div></div></div><div class="text-[9px] text-slate-400 mb-2">SPは元素ごとに別枠です（他の元素のSPは減りません）。中央のコアから隣接するパネルを順番に解放できます。ドラッグで自由に動かし、ピンチ（2本指）またはボタンで拡大縮小できます。</div><div class="flex items-center justify-center gap-3 mb-2"><button type="button" onclick="changeSkillPanelZoom(0.8)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">－</button><span id="skill-zoom-label" class="text-[11px] font-black text-slate-300 w-20 text-center">ズーム</span><button type="button" onclick="changeSkillPanelZoom(1.25)" class="panel px-4 py-1.5 rounded text-sm font-black text-fuchsia-200">＋</button><button type="button" onclick="resetSkillPanelView()" class="panel px-3 py-1.5 rounded text-[10px] font-black text-slate-300">位置リセット</button></div><div class="skill-tree-viewport" id="skill-tree-viewport"><div class="skill-tree-map" id="skill-tree-map"><svg class="skill-tree-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${rings}${lines}</svg>${nodeButtons}<div class="skill-tree-node core is-unlocked" style="left:50%;top:50%"><span class="skill-tree-node-label">CORE</span><span class="skill-tree-node-cost">開始地点</span></div></div></div>${skillPicker}`;
             const treeViewport = getSkillTreeViewport();
             if (treeViewport) {
                 bindSkillTreeGestures(treeViewport);
@@ -7526,9 +7629,9 @@ function openLoginBonusModal() {
             const stats = getCharTotalStats(charId);
             const nameEl = document.getElementById('eq-selected-char-name');
             if (nameEl) nameEl.innerText = charId === 'player' ? state.player.userName : CHAR_DB[charId].name;
-            document.getElementById('eq-stat-atk').innerText = stats.atk.toLocaleString();
-            document.getElementById('eq-stat-hp').innerText = stats.hp.toLocaleString();
-            document.getElementById('eq-stat-def').innerText = stats.def.toLocaleString();
+            document.getElementById('eq-stat-atk').innerText = Math.round(stats.atk).toLocaleString();
+            document.getElementById('eq-stat-hp').innerText = Math.round(stats.hp).toLocaleString();
+            document.getElementById('eq-stat-def').innerText = Math.round(stats.def).toLocaleString();
 
             const equip = getCurrentEquip();
             const types = ['weapon', 'sub', 'head', 'bodyUp', 'bodyDown', 'accessory', 'pillow'];
@@ -7640,7 +7743,7 @@ function selectEquipChar(charId) {
                                 <span class="text-[9px] text-amber-400 font-bold">強化+${item.enhanceCount}</span>
                                 ${isEquipped ? '<span class="bg-amber-500 text-black text-[8px] font-black px-1.5 py-0.2 rounded-full">装備中</span>' : ''}
                             </div>
-                            <div class="text-[9px] text-slate-400">Lv.${item.level} | HP:${item.hp} ATK:${item.atk} DEF:${item.def}</div>
+                            <div class="text-[9px] text-slate-400">Lv.${item.level} | HP:${Math.round(item.hp)} ATK:${Math.round(item.atk)} DEF:${Math.round(item.def)}</div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 ml-2 shrink-0">
@@ -7685,12 +7788,13 @@ function selectEquipChar(charId) {
             document.getElementById('eq-detail-rarity').innerText = '★'.repeat(item.rarity);
             document.getElementById('eq-detail-name').innerText = `${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''}`;
             document.getElementById('eq-detail-enhances').innerText = item.enhanceCount;
+            document.getElementById('eq-detail-max').innerText = getEquipmentMaxLevel(item);
             const fusionDisplay = document.getElementById('eq-detail-fusions');
             if (fusionDisplay) fusionDisplay.innerText = `+${item.fusionCount || 0} / 4`;
             document.getElementById('eq-detail-lvl').innerText = item.level;
-            document.getElementById('eq-detail-hp-val').innerText = item.hp;
-            document.getElementById('eq-detail-def-val').innerText = item.def;
-            document.getElementById('eq-detail-atk-val').innerText = item.atk;
+            document.getElementById('eq-detail-hp-val').innerText = Math.round(item.hp);
+            document.getElementById('eq-detail-def-val').innerText = Math.round(item.def);
+            document.getElementById('eq-detail-atk-val').innerText = Math.round(item.atk);
             renderWeaponSkillsInEquipDetail(item);
 
             const isEquipped = equip.equipped[item.type] === item.id;
@@ -7866,7 +7970,7 @@ function selectEquipChar(charId) {
             if (!candidates.length) return showToast('合体できる同じ装備がありません', true);
             pendingWeaponMerge = { baseId: base.id };
             const select = document.getElementById('weapon-merge-target');
-            select.innerHTML = candidates.map(item => `<option value="${String(item.id).replace(/"/g, '&quot;')}">${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''} / HP:${item.hp} ATK:${item.atk} DEF:${item.def}</option>`).join('');
+            select.innerHTML = candidates.map(item => `<option value="${String(item.id).replace(/"/g, '&quot;')}">${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''} / HP:${Math.round(item.hp)} ATK:${Math.round(item.atk)} DEF:${Math.round(item.def)}</option>`).join('');
             document.getElementById('weapon-merge-confirm-text').innerText = `${base.name}を本当に別の装備と合体しますか？`;
             document.getElementById('weapon-merge-cost-text').innerText = weaponMergeCostText(getWeaponMergeCost(base.rarity));
             openModal('modal-weapon-merge');
@@ -9709,7 +9813,7 @@ function selectEquipChar(charId) {
             if(!container) return;
             let html = `
                 <div class="panel p-2 flex items-center border-amber-500 bg-amber-950/30">
-                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500">${state.player.userIcon}</div>
+                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500 overflow-hidden flex-shrink-0">${state.player.userIconImage ? `<img src="${state.player.userIconImage}" alt="" class="w-full h-full object-cover">` : (state.player.userIcon || '🧙‍♂️')}</div>
                     <div class="flex-1">
                         <div class="text-[9px] text-amber-400 font-black">主人公 (固定・編成から外せません)</div>
                         <div class="text-xs font-bold text-white">${state.player.userName}</div>
@@ -9957,8 +10061,6 @@ function selectEquipChar(charId) {
         function getEventQuestEnemy(stageName) {
             const m = String(stageName || '').match(/EVENT: グリッジ討伐戦: (.+?) \[(初級|中級|上級|伝説級)\]/);
             const enemyName = m ? m[1] : '';
-$old=$old.Trim()
-$old="                        "+$old.Replace("`n","`n                        ")
             const allEnemies = Object.values(EVENT_QUEST_ENEMIES).flat();
             const enemy = allEnemies.find(item => item.name === enemyName) || allEnemies[0];
             return { ...enemy };
@@ -10644,7 +10746,7 @@ $old="                        "+$old.Replace("`n","`n                        ")
             if (b.skillCastTimer) clearTimeout(b.skillCastTimer);
             b.skillCastTimer = null;
             b.skillInProgress = false;
-            b.multiRole = role; b.multiSeq = 0; b.multiLastSeq = 0; b.multiEvents = []; b.multiLastPush = 0; b.multiResDone = false; b.multiSyncWarned = false; b.multiLastSnapAt = Date.now(); b.multiNoSnapWarned = false;
+            b.multiRole = role; b.doubleSpeed = false; b.multiSeq = 0; b.multiLastSeq = 0; b.multiEvents = []; b.multiLastPush = 0; b.multiResDone = false; b.multiSyncWarned = false; b.multiLastSnapAt = Date.now(); b.multiNoSnapWarned = false;
             b.party = cfg.party.map(p => {
                 const hp = Math.floor(mpNum(p.hp, 1, 99999999, 100));
                 return {
@@ -10834,8 +10936,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const snap = {
                 q: b.multiSeq,
                 e: [Math.max(0, Math.round(b.enemy.hp)), +b.enemy.ct.toFixed(2), ensureEnemyNextIsSkill(b.enemy) ? 1 : 0],
-                p: b.party.map(c => [Math.max(0, Math.round(c.hp)), +c.ct.toFixed(2), c.isGuard ? 1 : 0, c.skills.map(s => +s.currentCt.toFixed(2)), c.casting ? 1 : 0]),
+                p: b.party.map(c => [Math.max(0, Math.round(c.hp)), +c.ct.toFixed(2), c.isGuard ? 1 : 0, c.skills.map(s => +s.currentCt.toFixed(2)), c.casting ? (c.castingIdx || 0) + 1 : 0]),
                 busy: b.skillInProgress ? 1 : 0,
+                sp: getBattleSpeed(),
                 ev: b.multiEvents.slice()
             };
             if (res) snap.res = res;
@@ -10900,6 +11003,8 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (!s || !b.isBattling || b.multiRole !== 'guest' || b.multiResDone) return;
             b.multiLastSnapAt = Date.now(); b.multiNoSnapWarned = false;
             b.skillInProgress = !!s.busy;
+            b.doubleSpeed = Number(s.sp) === 2;
+            updateBattleSpeedButton();
             if (s.e) { b.enemy.hp = mpNum(s.e[0], 0, 999999999, b.enemy.hp); b.enemy.ct = mpNum(s.e[1], 0, 10, 0); if (s.e.length > 2) b.enemy.nextIsSkill = Number(s.e[2]) === 1; }
             (s.p || []).forEach((a, i) => {
                 const c = b.party[i];
@@ -10908,6 +11013,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 c.ct = mpNum(a[1], 0, 10, 0);
                 c.isGuard = !!a[2];
                 c.casting = !!a[4];
+                c.castingIdx = Number(a[4]) - 1;
                 (a[3] || []).forEach((v, j) => { if (c.skills[j]) c.skills[j].currentCt = mpNum(v, 0, c.skills[j].maxCt, 0); });
             });
             (s.ev || []).forEach(ev => {
@@ -10991,7 +11097,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         function multiGuestLoop(ts) {
             const b = battleState;
             if (!b.isBattling || b.multiRole !== 'guest') return;
-            const dt = Math.min(0.5, (ts - b.lastTime) / 1000);
+            const dt = Math.min(0.5, (ts - b.lastTime) / 1000) * getBattleSpeed();
             b.lastTime = ts;
             if (!b.multiNoSnapWarned && Date.now() - b.multiLastSnapAt > 6000) {
                 b.multiNoSnapWarned = true;
@@ -11739,7 +11845,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             
             let html = `
                 <div class="panel p-2 flex items-center border-amber-500 bg-amber-950/30 opacity-100">
-                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500">${state.player.userIcon}</div>
+                    <div class="w-11 h-11 bg-slate-800 rounded-xl flex items-center justify-center text-xl mr-3 border border-amber-500 overflow-hidden flex-shrink-0">${state.player.userIconImage ? `<img src="${state.player.userIconImage}" alt="" class="w-full h-full object-cover">` : (state.player.userIcon || '🧙‍♂️')}</div>
                     <div class="flex-1">
                         <div class="text-[9px] text-amber-400 font-black">主人公 (固定)</div>
                         <div class="text-xs font-bold text-white">${state.player.userName} <span class="text-[9px] text-slate-400">HP:${pStats.hp}</span></div>
@@ -12513,6 +12619,8 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             battleState.skillCastTimer = null;
             battleState.skillInProgress = false;
             battleState.multiRole = null;
+            battleState.doubleSpeed = false;
+            battleState.isStoryBattle = false;
             const isKetchupFest = isKetchupBattleStage(state.questPrep.stageName);
             const isGlitchEvent = state.questPrep.stageName.includes('EVENT: グリッジ討伐戦');
             const pStats = getPlayerTotalStats({ ketchupBattle: isKetchupFest });
@@ -12694,6 +12802,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
 
         function buildBattleUI() {
+            updateBattleSpeedButton();
             const enemySprite = document.getElementById('enemy-sprite');
             if (enemySprite) {
                 enemySprite.classList.remove('enemy-defeated');
@@ -12754,21 +12863,44 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const label = document.getElementById('enemy-charge-label');
             const nameEl = document.getElementById('enemy-charge-name');
             const msgEl = document.getElementById('enemy-message');
-            if (fill) fill.style.background = isSkill ? `conic-gradient(#fbbf24 0%, #d946ef ${pct}%, transparent ${pct}%)` : `conic-gradient(#fb923c 0%, #ef4444 ${pct}%, transparent ${pct}%)`;
+            if (fill) fill.style.background = `conic-gradient(#fb923c 0%, #ef4444 ${pct}%, transparent ${pct}%)`;
             if (label) label.innerText = remain.toFixed(1);
             ring.classList.toggle('charging', ct > 3);                       // 「力をためている」状態(3.0以降)は縁を強調
-            ring.classList.toggle('is-skill', isSkill);                      // スキルのときは色を変える
-            if (nameEl) nameEl.innerText = isSkill ? en.skillName : '';      // ゲージの下に、使うスキルの名前を出す
+            if (nameEl) nameEl.innerText = isSkill ? en.skillName : '';      // ゲージの右隣に、使うスキルの名前を通常攻撃と同じ見た目で出す
             if (msgEl) {
                 if (msgEl.dataset.baseText === undefined) msgEl.dataset.baseText = msgEl.textContent;
-                msgEl.textContent = isSkill ? `${en.skillName}の力をためている！` : msgEl.dataset.baseText;   // スキルのときはスキル名を出す
+                msgEl.textContent = msgEl.dataset.baseText;
             }
+        }
+
+        // ==== 2倍速モード(イベントクエスト・期間限定クエストのみ。マルチはホストが切り替えて全員に適用) ====
+        function canUseBattleSpeed() {
+            const stage = String(battleState.stageName || '');
+            return !battleState.pvp && !battleState.isStoryBattle && (stage.includes('EVENT: ') || stage.includes('LIMITED: '));
+        }
+        function getBattleSpeed() { return battleState.doubleSpeed && canUseBattleSpeed() ? 2 : 1; }
+        function updateBattleSpeedButton() {
+            const btn = document.getElementById('battle-speed-btn');
+            if (!btn) return;
+            const on = getBattleSpeed() === 2;
+            btn.classList.toggle('hidden', !canUseBattleSpeed());
+            btn.textContent = `2倍速 ${on ? 'ON' : 'OFF'}`;
+            btn.style.color = on ? '#fde047' : '#cbd5e1';
+            btn.style.borderColor = on ? '#facc15' : '';
+            btn.style.opacity = battleState.multiRole === 'guest' ? '0.6' : '1';
+        }
+        function toggleBattleSpeed() {
+            if (!battleState.isBattling || !canUseBattleSpeed()) return;
+            if (battleState.multiRole === 'guest') return showToast('2倍速はホストだけが切り替えられます', true);
+            playSound('tap');
+            battleState.doubleSpeed = !battleState.doubleSpeed;
+            updateBattleSpeedButton();
         }
 
         function battleLoop(timestamp) {
             if(!battleState.isBattling) return;
             
-            const dt = (timestamp - battleState.lastTime) / 1000;
+            const dt = (timestamp - battleState.lastTime) / 1000 * getBattleSpeed();
             battleState.lastTime = timestamp;
             if (battleState.multiRole === 'host') multiHostTick(timestamp);
             if (battleState.pvp) pvpTick(timestamp);
@@ -12851,6 +12983,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if (skillBtn) {
                         skillBtn.disabled = !!char.casting || char.hp <= 0;
                         skillBtn.classList.toggle('skill-cast-lock', !!char.casting);
+                        skillBtn.classList.toggle('skill-casting', !!char.casting && char.castingIdx === sIdx);
                     }
                 });
             });
@@ -12971,6 +13104,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const btn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
             if (btn) { btn.classList.remove('ready'); btn.classList.add('cooling'); }
             char.casting = true;
+            char.castingIdx = sIdx;
             battleState.skillInProgress = true;
             updateBattleUI();
             showBattleLog(`${char.name}の　${skill.name}！`, 'スキルを準備中……');
@@ -13014,7 +13148,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     applyDamageToEnemy(finalDmg, isCrit);
                 }
                 updateBattleUI();
-            }, 2000);
+            }, 2000 / getBattleSpeed());
         }
 
         function applyDamageToEnemy(dmg, isCrit) {
@@ -13558,6 +13692,23 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
     window.addEventListener('beforeprint', () => guard.classList.add('on'));
     window.addEventListener('afterprint', () => guard.classList.remove('on'));
 })();
+</script>
+<script>
+    // 下のメニューの左右矢印
+    (function () {
+        const nav = document.getElementById('nav-scroll');
+        if (!nav) return;
+        function update() {
+            const max = nav.scrollWidth - nav.clientWidth;
+            document.getElementById('nav-arrow-left').classList.toggle('hidden', nav.scrollLeft <= 2);
+            document.getElementById('nav-arrow-right').classList.toggle('hidden', nav.scrollLeft >= max - 2);
+        }
+        window.scrollBottomNav = dir => nav.scrollBy({ left: dir * nav.clientWidth * 0.6, behavior: 'smooth' });
+        nav.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        if (window.ResizeObserver) new ResizeObserver(update).observe(nav);   // 画面が表示された時にも判定し直す
+        update();
+    })();
 </script>
 </body>
 </html>
