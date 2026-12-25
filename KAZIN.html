@@ -48,7 +48,7 @@
                 if (gain) gain.gain.value = value; else connect(this);
             }
         });
-        proto.play = function () { connect(this); return nativePlay.call(this); };
+        proto.play = function () { if (this.tagName !== 'VIDEO') connect(this); return nativePlay.call(this); };
         function unlock() {
             if (!canRoute) return;
             const c = context();
@@ -188,6 +188,11 @@
         .sub-view.active { display: block; }
         .modal { display: none; animation: layerFadeIn 0.2s ease-out; }
         .modal.active { display: flex; }
+        /* 刻印メニューの背景動画(再生バーなし・タッチは下のボタンに通す) */
+        #equip-view-engraving-menu.active { position: relative; min-height: 100%; isolation: isolate; }
+        #engraving-bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; pointer-events: none; opacity: 0.75; border-radius: 12px; }
+        #engraving-bg-video::-webkit-media-controls, #engraving-bg-video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; }
+        #app-container.lite-mode #engraving-bg-video { display: none; }
         .filter-input { font-size: 16px; -webkit-user-select: text; user-select: text; }   /* 16pxでiPhoneの自動拡大を防ぐ */
         .filter-input option { background: #0f172a; }
         .login-stamp { position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 3px double #ef4444; border-radius: 50%; color: #ef4444; background: rgba(127,29,29,0.25); font-size: 17px; font-weight: 900; line-height: 30px; text-align: center; rotate: -14deg; z-index: 2; pointer-events: none; text-shadow: 0 0 3px #000; }
@@ -342,9 +347,9 @@
         .crown-cushion-icon .equip-generated-icon { width: 2.75rem !important; height: 2.75rem !important; object-fit: contain; }
         @keyframes crownFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
 
-        .rare-3 { background: linear-gradient(135deg, #f59e0b, #dc2626); color: white; border-color: #fcd34d; box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);}
+        .rare-3 { background: linear-gradient(135deg, #34d399, #065f46); color: white; border-color: #6ee7b7; box-shadow: 0 0 10px rgba(52, 211, 153, 0.5);}
         .rare-4 { background: linear-gradient(135deg, #22d3ee, #2563eb, #7c3aed); color: white; border-color: #67e8f9; box-shadow: 0 0 16px rgba(34, 211, 238, 0.7);}
-        .rare-5 { background: linear-gradient(135deg, #f43f5e, #f59e0b, #fde047, #a855f7); color: white; border-color: #fef08a; box-shadow: 0 0 22px rgba(251, 191, 36, 0.9), 0 0 38px rgba(236, 72, 153, 0.55);}
+        .rare-5 { background: linear-gradient(135deg, #f87171, #fb923c, #fde047, #4ade80, #38bdf8, #818cf8, #e879f9); color: white; border-color: #fff; box-shadow: -6px 0 16px rgba(248, 113, 113, 0.8), 6px 0 16px rgba(56, 189, 248, 0.8), 0 6px 18px rgba(232, 121, 249, 0.8); text-shadow: 0 1px 3px #000;}
         .rare-2 { background: linear-gradient(135deg, #38bdf8, #1e3a8a); color: white; border-color: #93c5fd; box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);}
         .rare-1 { background: linear-gradient(135deg, #64748b, #1e293b); color: #e2e8f0; border-color: #94a3b8; }
 
@@ -435,9 +440,11 @@
         @keyframes rainbowPulse { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.08) rotate(10deg); } }
 
         .gacha-item-ssr {
-            border-color: #fde047 !important;
-            box-shadow: 0 0 35px rgba(253, 224, 71, 0.9), 0 0 70px rgba(236, 72, 153, 0.5), inset 0 0 25px rgba(253, 224, 71, 0.3);
+            border-color: transparent !important;
+            background: linear-gradient(#1e293b, #000) padding-box, linear-gradient(135deg, #f87171, #fb923c, #fde047, #4ade80, #38bdf8, #818cf8, #e879f9) border-box !important;
+            box-shadow: -18px -12px 40px rgba(248, 113, 113, 0.75), 18px -12px 40px rgba(56, 189, 248, 0.75), 18px 16px 40px rgba(232, 121, 249, 0.75), -18px 16px 40px rgba(74, 222, 128, 0.75);
         }
+        .gacha-god-rays.rainbow { background: repeating-conic-gradient(from 0deg, rgba(248,113,113,.35) 0deg 12deg, transparent 12deg 24deg, rgba(253,224,71,.35) 24deg 36deg, transparent 36deg 48deg, rgba(74,222,128,.35) 48deg 60deg, transparent 60deg 72deg, rgba(56,189,248,.35) 72deg 84deg, transparent 84deg 96deg, rgba(232,121,249,.35) 96deg 108deg, transparent 108deg 120deg); }
         .gacha-item-ssr #gacha-rarity { background: linear-gradient(90deg, #f87171, #fde047, #4ade80, #38bdf8, #e879f9); -webkit-background-clip: text; background-clip: text; color: transparent; animation: rainbowText 2.5s linear infinite; }
         @keyframes rainbowText { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
 
@@ -960,6 +967,7 @@
                         <div id="skill-panel-content"></div>
                     </div>
                     <div id="equip-view-engraving-menu" class="sub-view">
+                        <video id="engraving-bg-video" src="刻印.mp4" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" onerror="this.style.display='none'"></video>
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel font-bold text-slate-300 mr-3 px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">◀ 工房</button><h2 class="text-base font-black text-amber-300">刻印</h2></div>
                         <div class="panel p-3 mb-3 border-amber-500/40 text-center"><div class="text-sm font-black text-white">武器刻印システム</div><p class="text-[9px] text-slate-400 mt-1">武器の固有スキルを抜き取り、別の武器へ装着できます。</p></div>
                         <div class="grid grid-cols-2 gap-2">
@@ -990,29 +998,37 @@
                     </div>
                     <div id="quest-view-event-top" class="sub-view">
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-purple-300">EVENT SELECT</h2></div>
+                        <div class="space-y-3">
+                            <div onclick="showToast('レイドバトルは準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-rose-300">レイドバトル</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
+                            <div onclick="showToast('超元素への道は準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-cyan-300">超元素への道</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
+                            <div onclick="navQuestLayer('quest-view-glitch')" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-purple-500 hover:bg-white/10"><div><div class="text-base font-black text-purple-200">グリッジ討伐隊</div><div class="text-[10px] text-slate-400 mt-0.5">グリッジとボスたちに挑戦</div></div><span class="text-xl">▶</span></div>
+                        </div>
+                    </div>
+                    <div id="quest-view-glitch" class="sub-view">
+                        <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-event-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-purple-300">グリッジ討伐隊</h2></div>
                                                 <div class="panel p-3 mb-3 border-purple-500/40 bg-gradient-to-r from-purple-950/70 to-indigo-950/60"><div class="text-[9px] font-black tracking-widest text-purple-300">GLITCH HUNT</div><div class="text-base font-black text-white mt-1">グリッジ討伐戦</div><div class="text-[10px] text-purple-200 mt-1">敵を1体ずつ選んで挑戦できます。各クエストで4種類の難易度を選択します。</div></div>
                                                 <div class="grid grid-cols-1 gap-2 mb-3">
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: デブグリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>デブグリッジ</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 獣人の警備兵', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>獣人の警備兵</b><span class="text-[10px] text-slate-400 block">草元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: チョコグリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>チョコグリッジ</b><span class="text-[10px] text-slate-400 block">huh元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ホイップグリッチ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>ホイップグリッチ</b><span class="text-[10px] text-slate-400 block">花元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: デブグリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>デブグリッジ</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 獣人の警備兵', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>獣人の警備兵</b><span class="text-[10px] text-slate-400 block">草元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: チョコグリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>チョコグリッジ</b><span class="text-[10px] text-slate-400 block">huh元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ホイップグリッチ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-emerald-500"><b>ホイップグリッチ</b><span class="text-[10px] text-slate-400 block">花元素</span></div>
                                                 </div>
                                                 <div class="grid grid-cols-1 gap-2 mb-3">
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 雑魚グリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>雑魚グリッジ</b><span class="text-[10px] text-slate-400 block">huh元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ピエログリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>ピエログリッジ</b><span class="text-[10px] text-slate-400 block">風元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ゴリラグリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>ゴリラグリッジ</b><span class="text-[10px] text-slate-400 block">岩元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: グリッジ・スコーピオン', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>グリッジ・スコーピオン</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 雑魚グリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>雑魚グリッジ</b><span class="text-[10px] text-slate-400 block">huh元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ピエログリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>ピエログリッジ</b><span class="text-[10px] text-slate-400 block">風元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ゴリラグリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>ゴリラグリッジ</b><span class="text-[10px] text-slate-400 block">岩元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: グリッジ・スコーピオン', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-blue-500"><b>グリッジ・スコーピオン</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
                                                 </div>
                                                 <div class="grid grid-cols-1 gap-2 mb-3">
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: レイダーの一員', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-amber-500"><b>レイダーの一員</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: レイダーの頭', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-amber-500"><b>レイダーの頭</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ルナリアの隊長', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-amber-500"><b>ルナリアの隊長</b><span class="text-[10px] text-slate-400 block">火元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: レイダーの一員', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-amber-500"><b>レイダーの一員</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: レイダーの頭', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-amber-500"><b>レイダーの頭</b><span class="text-[10px] text-slate-400 block">土元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: ルナリアの隊長', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-amber-500"><b>ルナリアの隊長</b><span class="text-[10px] text-slate-400 block">火元素</span></div>
                                                 </div>
                                                 <div class="grid grid-cols-1 gap-2">
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 龍グリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>龍グリッジ</b><span class="text-[10px] text-slate-400 block">炎元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 虎グリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>虎グリッジ</b><span class="text-[10px] text-slate-400 block">雷元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 鳥グリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>鳥グリッジ</b><span class="text-[10px] text-slate-400 block">風元素</span></div>
-                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 蛇グリッジ', 'quest-view-event-top')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>蛇グリッジ</b><span class="text-[10px] text-slate-400 block">花元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 龍グリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>龍グリッジ</b><span class="text-[10px] text-slate-400 block">炎元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 虎グリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>虎グリッジ</b><span class="text-[10px] text-slate-400 block">雷元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 鳥グリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>鳥グリッジ</b><span class="text-[10px] text-slate-400 block">風元素</span></div>
+                                                  <div onclick="openDifficultySelect('EVENT: グリッジ討伐戦: 蛇グリッジ', 'quest-view-glitch')" class="panel p-3 cursor-pointer border-l-4 border-red-500"><b>蛇グリッジ</b><span class="text-[10px] text-slate-400 block">花元素</span></div>
                                                 </div>
                     </div>
                     <div id="quest-view-difficulty" class="sub-view">
@@ -2053,11 +2069,11 @@
             <div id="gacha-result-container" class="gacha-result-container">
                 <div id="gacha-counter" class="hidden text-[11px] font-black text-white/70 tracking-widest mb-2"></div>
 
-                <div id="gacha-item" onclick="gachaNextReveal()" class="panel p-5 w-56 aspect-[3/4] flex flex-col items-center justify-center border-4 border-amber-400 bg-gradient-to-b from-slate-800 to-black hidden relative z-10 cursor-pointer">
+                <div id="gacha-item" onclick="gachaNextReveal()" class="panel p-5 w-56 aspect-[3/4] flex flex-col items-center justify-center border-4 border-slate-400 bg-gradient-to-b from-slate-800 to-black hidden relative z-10 cursor-pointer">
                     <div id="gacha-rarity" class="text-2xl text-amber-400 tracking-widest mb-2">★★★</div>
                     <div id="gacha-icon" class="text-6xl mb-3">🗡️</div>
                     <div id="gacha-name" class="text-base font-black text-white text-center">---</div>
-                    <div id="gacha-ssr-label" class="mt-2 text-[10px] font-black text-white bg-gradient-to-r from-pink-500 via-amber-400 to-cyan-400 px-2 py-0.5 rounded border border-white/60 hidden tracking-widest">SSR!!</div>
+                    <div id="gacha-ssr-label" class="mt-2 text-[10px] font-black text-white bg-gradient-to-r from-pink-500 via-amber-400 to-cyan-400 px-2 py-0.5 rounded border border-white/60 hidden tracking-widest">星5!!</div>
                     <div class="mt-3 text-[9px] font-black text-cyan-300 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-500/50">GET!</div>
                 </div>
 
@@ -4295,7 +4311,7 @@
         const BADGE_DB = {
             beginner: { name: 'はじめの一歩', icon: '🌱', desc: '最初のクエストをクリア', check: () => state.stats.questClears >= 1 },
             gambler: { name: 'ガチャビギナー', icon: '🎲', desc: '初めてガチャを引く', check: () => state.stats.gachaPulls >= 1 },
-            lucky: { name: 'SSRハンター', icon: '🌈', desc: 'SSRを引き当てる', check: () => state.stats.ssrCount >= 1 },
+            lucky: { name: '星5ハンター', icon: '🌈', desc: '星5を引き当てる', check: () => state.stats.ssrCount >= 1 },
             social: { name: 'フレンド', icon: '🤝', desc: 'フレンドを1人作る', check: () => state.friends.length >= 1 },
             craftsman: { name: '装備職人', icon: '🔨', desc: '装備を1回強化する', check: () => state.stats.enhanceCount >= 1 },
             story: { name: '物語の旅人', icon: '📖', desc: 'ストーリーを1章クリア', check: () => state.story.clearedChapters.length >= 1 }
@@ -9106,7 +9122,7 @@ function selectEquipChar(charId) {
             ['gacha-item', 'gacha-list', 'gacha-rainbow-ring', 'gacha-ssr-label', 'gacha-open-btn', 'gacha-skip-btn',
              'gacha-close-btn', 'gacha-counter', 'gacha-loading', 'gacha-box'].forEach(id => { const el = gachaEl(id); if (el) el.classList.add('hidden'); });
             gachaEl('gacha-item').classList.remove('gacha-item-ssr', 'gacha-card-rise');
-            gachaEl('gacha-god-rays').classList.remove('active');
+            gachaEl('gacha-god-rays').classList.remove('active', 'rainbow');
             gachaEl('gacha-flash').classList.remove('gacha-flash-pop');
             stopGachaFire();
             gachaEl('gacha-multi-grid').innerHTML = '';
@@ -9124,7 +9140,7 @@ function selectEquipChar(charId) {
 
             gachaResetUI();
             gachaEl('gacha-overlay').style.display = 'flex';
-            startGachaParticles(maxRarity >= 3);
+            startGachaParticles(maxRarity >= 5);
             setHomeBgmActive(false);
             startGachaBgm();
 
@@ -9192,12 +9208,13 @@ function selectEquipChar(charId) {
             gachaEl('gacha-open-btn').classList.add('hidden');
             gachaEl('gacha-skip-btn').classList.remove('hidden');
 
-            const isSSR = s.maxRarity >= 3;
+            const isSSR = s.maxRarity >= 5;
             const flash = gachaEl('gacha-flash');
+            flash.style.background = isSSR ? 'linear-gradient(135deg, #f87171, #fb923c, #fde047, #4ade80, #38bdf8, #818cf8, #e879f9)' : '#fff';   // 星5は虹色の光
             flash.classList.remove('gacha-flash-pop'); void flash.offsetWidth; flash.classList.add('gacha-flash-pop');
             playSound(isSSR ? 'legendary' : 'decide');
             if (isSSR) {
-                gachaEl('gacha-god-rays').classList.add('active');
+                gachaEl('gacha-god-rays').classList.add('active', 'rainbow');
                 const appEl = document.getElementById('app-container');
                 appEl.classList.add('epic-shake-once');
                 gachaSequenceTimers.push(setTimeout(() => appEl.classList.remove('epic-shake-once'), 600));
@@ -9226,7 +9243,7 @@ function selectEquipChar(charId) {
             stopGachaFire();
             s.idx = i; s.phase = 'reveal'; s.lastRevealAt = Date.now();
             const it = s.items[i];
-            const isSSR = it.rarity >= 3;
+            const isSSR = it.rarity >= 5;
             const card = gachaEl('gacha-item');
             gachaEl('gacha-rarity').innerText = '★'.repeat(it.rarity);
             gachaEl('gacha-icon').innerHTML = getItemIcon(it);
@@ -9284,7 +9301,7 @@ function selectEquipChar(charId) {
             s.phase = 'list';
             clearGachaTimers();
             ['gacha-item', 'gacha-rainbow-ring', 'gacha-ssr-label', 'gacha-counter', 'gacha-skip-btn'].forEach(id => gachaEl(id).classList.add('hidden'));
-            gachaEl('gacha-god-rays').classList.remove('active');
+            gachaEl('gacha-god-rays').classList.remove('active', 'rainbow');
 
             const grid = gachaEl('gacha-multi-grid');
             grid.className = 'gacha-grid' + (s.items.length <= 5 ? ' few' : '');
@@ -9341,7 +9358,7 @@ function selectEquipChar(charId) {
 
             const colors = isRainbow
                 ? ['#f87171', '#fb923c', '#fde047', '#4ade80', '#38bdf8', '#818cf8', '#e879f9']
-                : ['#fde68a', '#fbbf24', '#ffffff'];
+                : ['#e2e8f0', '#93c5fd', '#ffffff'];
 
             const count = liteScale(isRainbow ? 90 : 55, isRainbow ? 45 : 28);   // 追加軽量化モードでは粒子を半分に
             for (let i = 0; i < count; i++) {
@@ -10334,8 +10351,8 @@ function selectEquipChar(charId) {
             const enemy = allEnemies.find(item => item.name === enemyName) || allEnemies[0];
             return { ...enemy };
         }
-        let questDifficultyReturnView = 'quest-view-event-top';
-        function openDifficultySelect(stageName, returnView = 'quest-view-event-top') {
+        let questDifficultyReturnView = 'quest-view-glitch';
+        function openDifficultySelect(stageName, returnView = 'quest-view-glitch') {
             playSound('tap');
             questDifficultyReturnView = returnView;
             const baseCost = stageName.includes('BOSS') ? 40 : 20;
@@ -10360,7 +10377,7 @@ function selectEquipChar(charId) {
                 const div = document.createElement('div');
                 div.className = `panel p-3 flex justify-between items-center cursor-pointer border-l-4 ${d.border} hover:bg-white/10`;
                 const questLabel = `${stageName} [${d.name}]`;
-                const supportsMultiplayer = returnView === 'quest-view-event-top' || returnView === 'quest-view-limited' || returnView === 'quest-view-adomin' || stageName.includes('EVENT') || stageName.includes('LIMITED') || stageName.includes('ADOMIN');
+                const supportsMultiplayer = returnView === 'quest-view-glitch' || returnView === 'quest-view-limited' || returnView === 'quest-view-adomin' || stageName.includes('EVENT') || stageName.includes('LIMITED') || stageName.includes('ADOMIN');
                 div.onclick = () => supportsMultiplayer
                     ? openQuestModeSelect(questLabel, cost, d.rewM)
                     : showPartySetup(questLabel, cost, d.rewM);
@@ -14141,6 +14158,26 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             fx.onfinish = fx.oncancel = () => ring.remove();
             if (e.isTrusted && navigator.vibrate) navigator.vibrate(12);
         }, { capture: true });
+    })();
+</script>
+<script>
+    // 刻印メニューを開いている間だけ背景動画を再生する(追加軽量化モードでは再生しない)
+    (function () {
+        const video = document.getElementById('engraving-bg-video');
+        const menu = document.getElementById('equip-view-engraving-menu');
+        if (!video || !menu || !window.IntersectionObserver) return;
+        let visible = false;
+        function sync() {
+            const app = document.getElementById('app-container');
+            if (visible && !document.hidden && !(app && app.classList.contains('lite-mode'))) {
+                video.muted = true;
+                const p = video.play();
+                if (p && p.catch) p.catch(() => {});
+            } else video.pause();
+        }
+        new IntersectionObserver(entries => { visible = entries[entries.length - 1].isIntersecting; sync(); }).observe(menu);
+        document.addEventListener('visibilitychange', sync);
+        window.addEventListener('pointerdown', () => { if (visible && video.paused) sync(); });   // 省電力モードで自動再生できない時
     })();
 </script>
 </body>
