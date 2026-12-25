@@ -130,6 +130,7 @@
         .sub-view.active { display: block; }
         .modal { display: none; animation: layerFadeIn 0.2s ease-out; }
         .modal.active { display: flex; }
+        .login-stamp { position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 3px double #ef4444; border-radius: 50%; color: #ef4444; background: rgba(127,29,29,0.25); font-size: 17px; font-weight: 900; line-height: 30px; text-align: center; rotate: -14deg; z-index: 2; pointer-events: none; text-shadow: 0 0 3px #000; }
         .modal .code-vault-panel { max-height: 100%; overflow-y: auto; touch-action: pan-y; }   /* 小さい画面でも下の「閉じる」までスクロールできる */
 
         #bg-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
@@ -868,7 +869,7 @@
                         <button onclick="openSkillEngraving()" class="w-full mt-2 panel p-3 rounded-xl border-amber-500/50 text-amber-200 font-black text-xs tracking-widest hover:bg-amber-950/30">🔶 刻印</button>
                     </div>
                     <div id="equip-view-list" class="sub-view">
-                        <div class="flex flex-wrap gap-2 justify-between items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel font-bold text-slate-300 hover:text-white flex items-center px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">◀ 戻る</button><h2 id="equip-list-title" class="text-base font-black text-amber-300 tracking-wider">装備一覧</h2><div class="flex items-center gap-1"><div class="text-[10px] text-slate-400">件数: <span id="eq-list-count-display">0/0</span></div><button onclick="openBatchSellModal()" class="panel font-black text-rose-200 border-rose-500/50 px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">まとめて売る</button></div></div>
+                        <div class="mb-3 border-b border-white/10 pb-2"><div class="flex items-center gap-2 mb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel font-bold text-slate-300 hover:text-white flex items-center px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">◀ 戻る</button><button onclick="openBatchSellModal()" class="panel font-black text-rose-200 border-rose-500/50 px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">まとめて売る</button></div><div class="flex justify-between items-center"><h2 id="equip-list-title" class="text-base font-black text-amber-300 tracking-wider">装備一覧</h2><div class="text-[10px] text-slate-400">件数: <span id="eq-list-count-display">0/0</span></div></div></div>
                         <div id="equip-list-container" class="space-y-2"></div>
                     </div>
                     <div id="equip-view-detail" class="sub-view">
@@ -5038,7 +5039,8 @@
                 const current = day === dayInCycle && !rewardedToday;
                 const milestone = day === 7;
                 const cls = completed ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100' : current ? 'bg-amber-400/25 border-amber-300 text-amber-100 ring-1 ring-amber-300' : 'bg-slate-800/80 border-slate-600 text-slate-500';
-                return `<div class="rounded-lg border ${cls} py-1.5 flex flex-col items-center justify-center min-w-0"><span class="text-[8px] font-black">${day}日</span><span class="text-sm leading-none mt-0.5">${completed ? '✓' : milestone ? '💎' : '🎁'}</span><span class="text-[7px] mt-0.5 truncate w-full">${milestone ? '特別報酬' : 'ランダム'}</span></div>`;
+                const stamp = completed && day === dayInCycle && rewardedToday ? '<span class="login-stamp">済</span>' : '';   // 今日の分のスタンプ
+                return `<div class="relative rounded-lg border ${cls} py-1.5 flex flex-col items-center justify-center min-w-0">${stamp}<span class="text-[8px] font-black">${day}日</span><span class="text-sm leading-none mt-0.5">${completed ? '✓' : milestone ? '💎' : '🎁'}</span><span class="text-[7px] mt-0.5 truncate w-full">${milestone ? '特別報酬' : 'ランダム'}</span></div>`;
             }).join('');
         }
 
@@ -5075,6 +5077,7 @@
                 bonus.lastReward = null;
             }
             bonus.lastDate = today;
+            bonus.stampPending = today;     // カレンダーでスタンプを押す演出をまだ見せていない
             // 毎日ポストにログインボーナスを届ける（7日目は草ジュエル×3＋ランダム報酬、それ以外はランダム報酬）
             const isMilestone = bonus.streak % 7 === 0;
             const reward = pickLoginRandomReward();
@@ -5094,10 +5097,37 @@
             setTimeout(() => showToast(`ログインボーナスがポストに届きました（連続${bonus.streak}日目）`), 500);
         }
 
+// ログインボーナスがポストに届いた日は、ホームでカレンダーを開いて今日の欄にスタンプを押す(1日1回)
+        function playLoginStamp() {
+            const bonus = state.loginBonus;
+            if (!bonus || bonus.stampPending !== getLoginDateKey()) return;
+            delete bonus.stampPending;
+            saveGame();
+            const stamp = document.querySelector('#login-bonus-calendar .login-stamp');
+            const app = document.getElementById('app-container');
+            if (!stamp || !stamp.animate || (app && app.classList.contains('lite-mode'))) return;   // 追加軽量化モードは動かさずに表示
+            const fx = stamp.animate(
+                [{ scale: '3.5', opacity: 0 }, { scale: '0.8', opacity: 1, offset: 0.65 }, { scale: '1.15', offset: 0.82 }, { scale: '1', opacity: 1 }],
+                { duration: 650, delay: 450, easing: 'ease-in', fill: 'backwards' });
+            fx.onfinish = () => {
+                playSound('guard');
+                document.getElementById('login-bonus-calendar').animate([{ translate: '0 0' }, { translate: '0 4px' }, { translate: '0 -2px' }, { translate: '0 0' }], { duration: 220 });
+            };
+        }
+        setInterval(() => {
+            if (!state.loginBonus || state.loginBonus.stampPending !== getLoginDateKey()) return;
+            const main = document.getElementById('view-main');
+            if (!main || !main.offsetHeight || document.querySelector('.modal.active')) return;   // ホームが表示されて、他の画面が開いていない時
+            updateLoginBonusDisplay();
+            openModal('modal-login-bonus');
+            playLoginStamp();
+        }, 800);
+
 function openLoginBonusModal() {
             playSound('tap');
             updateLoginBonusDisplay();
             openModal('modal-login-bonus');
+            playLoginStamp();
         }
         function getHelperReportSender(uid) {
             const p = FR.profiles?.[uid];
@@ -11095,6 +11125,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     if (ev.sk) playKetchupSkillSound(); else playSound('hit');
                     flashEl(ev.sk ? '1' : '0.8', ev.sk ? 260 : 150);
                     showDamagePopup('char-icon-' + ev.t, ev.d, ev.sk ? 'crit' : 'normal');
+                    showEnemySkillName(ev.sk ? en.skillName : '');   // マルチの参加者も同じタイミングで表示
                     showBattleLog(`${en.name}の　${ev.sk ? en.skillName : 'こうげき'}！`, `${t ? t.name : ''}に　${ev.d}のダメージ！`);
                     break;
                 }
@@ -11122,7 +11153,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 if (c.hp <= 0) return;
                 c.ct = Math.min(3, c.ct + c.spd * dt);
                 c.skills.forEach((sk, si) => {
-                    if (sk.currentCt < sk.maxCt) sk.currentCt = Math.min(sk.maxCt, sk.currentCt + dt);
+                    if (sk.currentCt < sk.maxCt && !(c.casting && c.castingIdx === si)) sk.currentCt = Math.min(sk.maxCt, sk.currentCt + dt);   // 発動待ちのスキルはためない
                     const pct = (sk.currentCt / sk.maxCt) * 100;
                     const g = document.getElementById(`skill-gauge-${ci}-${si}`);
                     if (g) g.style.background = `conic-gradient(from -45deg, transparent 0%, transparent ${pct}%, rgba(0,0,0,0.75) ${pct}%, rgba(0,0,0,0.75) 100%)`;
@@ -12817,6 +12848,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
 
         function buildBattleUI() {
+            showEnemySkillName('');
             updateBattleSpeedButton();
             const enemySprite = document.getElementById('enemy-sprite');
             if (enemySprite) {
@@ -12881,7 +12913,6 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (fill) fill.style.background = `conic-gradient(#fb923c 0%, #ef4444 ${pct}%, transparent ${pct}%)`;
             if (label) label.innerText = remain.toFixed(1);
             ring.classList.toggle('charging', ct > 3);                       // 「力をためている」状態(3.0以降)は縁を強調
-            if (nameEl) nameEl.innerText = isSkill ? en.skillName : '';      // ゲージの右隣に、使うスキルの名前を通常攻撃と同じ見た目で出す
             if (msgEl) {
                 if (msgEl.dataset.baseText === undefined) msgEl.dataset.baseText = msgEl.textContent;
                 msgEl.textContent = msgEl.dataset.baseText;
@@ -12949,7 +12980,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 }
 
                 char.skills.forEach((skill, sIdx) => {
-                    if(skill.currentCt < skill.maxCt) {
+                    if(skill.currentCt < skill.maxCt && !(char.casting && char.castingIdx === sIdx)) {   // 発動待ちのスキルはためない
                         const cooldownBtn = document.getElementById(`skill-btn-${cIdx}-${sIdx}`);
                         if (skill.cooling && cooldownBtn) { cooldownBtn.classList.add('cooling'); cooldownBtn.classList.remove('ready'); }
                         skill.currentCt += dt;
@@ -13212,11 +13243,22 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             return !!(en && en.nextIsSkill);
         }
 
+        // スキル名は、敵が実際にスキル(紅桜抜刀斬)を放った瞬間だけゲージの右隣に出す
+        let enemySkillNameTimer = null;
+        function showEnemySkillName(name) {
+            const el = document.getElementById('enemy-charge-name');
+            if (!el) return;
+            clearTimeout(enemySkillNameTimer);
+            el.innerText = name || '';
+            if (name) enemySkillNameTimer = setTimeout(() => { el.innerText = ''; }, 2000);
+        }
+
         function enemyAttack() {
             const useSkill = ensureEnemyNextIsSkill(battleState.enemy);          // 予告していた行動をそのまま実行する
             battleState.enemy.nextIsSkill = rollEnemyNextIsSkill(battleState.enemy);   // 次の行動を決める
             if (useSkill) playKetchupSkillSound();
             else playSound('hit');
+            showEnemySkillName(useSkill ? battleState.enemy.skillName : '');
             const flash = document.getElementById('damage-flash');
             flash.style.opacity = useSkill ? '1' : '0.8'; setTimeout(() => flash.style.opacity = '0', useSkill ? 260 : 150);
 
