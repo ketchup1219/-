@@ -9,7 +9,9 @@
         if (!proto || !AudioCtx) return;
         const probe = document.createElement('audio');
         probe.volume = 0.5;
-        if (probe.volume === 0.5) return;                       // 音量が効く端末はそのまま
+        // iOSは端末によって「設定した値が読めるのに実際の音量は変わらない」ので、機種名でも判定する
+        const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+        if (!isIOS && probe.volume === 0.5) return;             // 音量が効く端末はそのまま
         const canRoute = /^https?:$/.test(location.protocol);   // ファイルを直接開いた場合は通すと無音になるので、音量0(消音)だけ反映
         const wanted = new WeakMap(), gains = new WeakMap();
         const nativePlay = proto.play;
@@ -983,7 +985,7 @@
                             <div onclick="navQuestLayer('quest-view-daily')" class="panel p-0 overflow-hidden cursor-pointer border-blue-500/40 relative"><div class="bg-gradient-to-r from-blue-600 to-cyan-600 p-1 text-[9px] font-black tracking-widest text-white">DAILY QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">デイリークエスト</h3><p class="text-[10px] text-blue-200 mt-0.5">日替わり素材クエスト</p></div><span class="text-3xl">📅</span></div></div>
                             <div onclick="navQuestLayer('quest-view-limited')" class="panel p-0 overflow-hidden cursor-pointer border-red-500/50 relative"><div class="bg-gradient-to-r from-red-600 via-orange-500 to-rose-600 p-1 text-[9px] font-black tracking-widest text-white">LIMITED QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">期間限定クエスト</h3><p class="text-[10px] text-red-200 mt-0.5">開催期間中だけ挑戦できる特別クエスト</p></div><img src="ケチャップアイコン.png" alt="ケチャップイベント" class="w-12 h-12 object-contain"></div></div>
                             <div id="quest-pvp-card" onclick="openPvpQuest()" class="panel p-0 overflow-hidden cursor-pointer border-rose-500/50 relative"><div class="bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 p-1 text-[9px] font-black tracking-widest text-white">PLAYER VS PLAYER</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">バトルクエスト</h3><p id="quest-pvp-sub" class="text-[10px] text-rose-200 mt-1">ほかのプレイヤーと対戦しよう（PvP）</p></div><span id="quest-pvp-icon" class="text-3xl">⚔️</span></div></div>
-                            <div id="quest-adomin-card" onclick="navQuestLayer('quest-view-adomin')" class="hidden panel p-0 overflow-hidden cursor-pointer border-sky-500/50 relative"><div class="bg-gradient-to-r from-sky-600 via-indigo-500 to-violet-600 p-1 text-[9px] font-black tracking-widest text-white">ADOMIN QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">Adominクエスト</h3><p class="text-[10px] text-sky-200 mt-1">Adominに挑戦しよう（マルチ対応）</p></div><img src="Adomin.png" alt="Adomin" class="w-12 h-12 object-contain"></div></div>
+                            <div id="quest-adomin-card" onclick="renderAdominDaily(); navQuestLayer('quest-view-adomin')" class="hidden panel p-0 overflow-hidden cursor-pointer border-sky-500/50 relative"><div class="bg-gradient-to-r from-sky-600 via-indigo-500 to-violet-600 p-1 text-[9px] font-black tracking-widest text-white">ADOMIN QUEST</div><div class="p-3 flex items-center justify-between"><div><h3 class="font-black text-base text-white">Adominクエスト</h3><p class="text-[10px] text-sky-200 mt-1">Adominに挑戦しよう（マルチ対応）</p></div><img src="Adomin.png" alt="Adomin" class="w-12 h-12 object-contain"></div></div>
                         </div>
                     </div>
                     <div id="quest-view-event-top" class="sub-view">
@@ -1069,6 +1071,8 @@
                         <div onclick="openDifficultySelect('LIMITED: ケチャップイベント', 'quest-view-adomin')" class="panel p-3 mt-2 flex items-center justify-between cursor-pointer border-l-4 border-red-500 hover:bg-white/10">
                             <div><div class="text-sm font-black text-red-200">ケチャップイベント・討伐戦</div><div class="text-[9px] text-slate-400 mt-0.5">初級〜伝説級 / 特別報酬あり</div></div><span class="text-xl">▶</span>
                         </div>
+                        <h3 class="text-xs font-black text-sky-300 mt-4 mb-2">デイリークエスト(全曜日)</h3>
+                        <div id="adomin-daily-list" class="space-y-2"></div>
                     </div>
                     <div id="quest-view-story-mode" class="sub-view">
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-cyan-300">冒険クエスト - 章選択</h2></div>
@@ -1864,11 +1868,12 @@
         <div id="modal-extreme-lock" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
             <div class="panel w-full max-w-sm p-5 text-center border-purple-500/50">
                 <h3 class="text-lg font-black text-purple-300 mb-3">🔒 極級の解放条件</h3>
-                <p class="text-sm font-black text-white leading-relaxed mb-3">初級・中級・上級・伝説級のすべてを、全滅せずに連続でクリアする</p>
+                <p class="text-sm font-black text-white leading-relaxed mb-3">同じ敵の初級・中級・上級・伝説級のすべてを、全滅せずに連続でクリアする</p>
                 <ul class="text-xs text-slate-300 text-left leading-relaxed mb-4 space-y-1">
                     <li>・クリアする順番は自由です。</li>
                     <li>・一度でも全滅（撤退・途中終了を含む）すると、最初からやり直しです。</li>
-                    <li>・別のクエストをプレイしても、最初からやり直しです。</li>
+                    <li>・別のクエスト（別の敵を含む）をプレイしても、最初からやり直しです。</li>
+                    <li>・極級は敵ごとに解放されます。</li>
                 </ul>
                 <button onclick="closeModal('modal-extreme-lock')" class="w-full panel py-4 rounded-xl font-black text-base bg-purple-900/50 text-purple-200 border-purple-500">理解した</button>
             </div>
@@ -8978,6 +8983,73 @@ function selectEquipChar(charId) {
                 if (p && p.catch) p.catch(() => {});
             } catch (e) {}
         }
+        // 通常攻撃の音(攻撃.mp3)と会心の一撃の音(会心の一撃.mp3)。連続で鳴るので数個を使い回す
+        const attackSe = { normal: { url: '攻撃.mp3', pool: [], next: 0 }, crit: { url: '会心の一撃.mp3', pool: [], next: 0 }, counter: { url: 'カウンター.mp3', pool: [], next: 0 } };
+        Object.values(attackSe).forEach(se => { for (let i = 0; i < 4; i++) { const a = new Audio(se.url); a.preload = 'auto'; se.pool.push(a); } });
+        // iPhoneは操作の中で一度再生した音声しか後から鳴らせないので、最初のタッチで準備する
+        window.addEventListener('pointerdown', () => {
+            Object.values(attackSe).forEach(se => se.pool.forEach(a => {
+                a.muted = true;
+                const done = () => { a.pause(); a.currentTime = 0; a.muted = a.volume === 0; };
+                const p = a.play();
+                if (p && p.then) p.then(done).catch(() => { a.muted = false; });
+            }));
+        }, { once: true, capture: true });
+        // カウンター: 戦闘画面全体を揺らす
+        function shakeBattleScreen() {
+            const view = document.getElementById('view-battle');
+            if (!view || !view.animate) return;
+            const moves = ['0 0', '-14px 6px', '12px -8px', '-10px -5px', '9px 7px', '-6px 3px', '3px -2px', '0 0'];
+            view.animate(moves.map(translate => ({ translate })), { duration: 420, easing: 'ease-out' });
+        }
+        // 会心の一撃: 敵のあたりを中心に画面にひびが入り、約1秒で消える
+        function crackBattleScreen() {
+            const view = document.getElementById('view-battle');
+            if (!view) return;
+            view.querySelectorAll('.screen-crack').forEach(el => el.remove());
+            const box = view.getBoundingClientRect();
+            const w = box.width || window.innerWidth, h = box.height || window.innerHeight;
+            const enemy = document.getElementById('enemy-sprite')?.getBoundingClientRect();
+            const cx = enemy && enemy.width ? enemy.left + enemy.width / 2 - box.left : w / 2;
+            const cy = enemy && enemy.height ? enemy.top + enemy.height / 2 - box.top : h * 0.35;
+            const rand = (a, b) => a + Math.random() * (b - a);
+            const point = (angle, r) => `${(cx + Math.cos(angle) * r).toFixed(0)},${(cy + Math.sin(angle) * r).toFixed(0)}`;
+            const count = 11, reach = Math.max(w, h);
+            let main = '', ring = '';
+            const angles = Array.from({ length: count }, (_, i) => (i + rand(-0.3, 0.3)) / count * Math.PI * 2);
+            angles.forEach((angle, i) => {
+                // 中心から外へ、折れ曲がりながら伸びる割れ目
+                main += `M${point(angle, 0)}`;
+                for (let r = rand(25, 60); r < reach; r += rand(45, 110)) main += ` L${point(angle + rand(-0.12, 0.12), r)}`;
+                // 隣の割れ目とつなぐ蜘蛛の巣状の線
+                const next = angles[(i + 1) % count] + (i === count - 1 ? Math.PI * 2 : 0);
+                [42, 105].forEach(r => { ring += `M${point(angle, r * rand(0.8, 1.2))} L${point((angle + next) / 2, r * rand(0.7, 1))} L${point(next, r * rand(0.8, 1.2))} `; });
+            });
+            const path = (d, color, width) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="bevel"/>`;
+            const layer = document.createElement('div');
+            layer.className = 'screen-crack';
+            layer.style.cssText = 'position:absolute;inset:0;z-index:80;pointer-events:none;overflow:hidden;';
+            layer.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}" preserveAspectRatio="none">`
+                + path(main + ring, 'rgba(0,0,0,0.75)', 5) + path(main, '#fff', 2.2) + path(ring, 'rgba(255,255,255,0.85)', 1.2)
+                + `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="14" fill="rgba(255,255,255,0.8)"/></svg>`;
+            view.appendChild(layer);
+            if (layer.animate) layer.animate([{ opacity: 1 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: 1100, fill: 'forwards' });
+            setTimeout(() => layer.remove(), 1100);
+        }
+        function playAttackSound(isCrit, kind) {
+            const se = attackSe[kind || (isCrit ? 'crit' : 'normal')];
+            const volume = Math.max(0, Math.min(1, (state.settings.seVolume ?? 70) / 100));
+            if (volume === 0) return;
+            const a = se.pool[se.next++ % se.pool.length];
+            if (a.error) return playSound('attack');   // ファイルが無い時はこれまでの音
+            try {
+                a.volume = volume;
+                a.muted = false;
+                a.currentTime = 0;
+                const p = a.play();
+                if (p && p.catch) p.catch(() => {});
+            } catch (e) {}
+        }
         function playKetchupSkillSound() {
             try {
                 const a = new Audio(KETCHUP_SKILL_SE_URL);
@@ -10282,7 +10354,7 @@ function selectEquipChar(charId) {
                 diffs.push({ name: "伝説級", costM: 4, rewM: 3.0, color: "text-red-300", border: "border-red-500" });
             }
             
-            if (isGlitchEvent && getEventStreak().unlocked) diffs.push({ name: "極級", costM: 5, rewM: 4.0, color: "text-purple-300", border: "border-purple-500" });   // イベントクエスト限定
+            if (isGlitchEvent && isExtremeUnlocked(stageName)) diffs.push({ name: "極級", costM: 5, rewM: 4.0, color: "text-purple-300", border: "border-purple-500" });   // イベントクエスト限定
             diffs.forEach(d => {
                 const cost = baseCost * d.costM;
                 const div = document.createElement('div');
@@ -10301,12 +10373,13 @@ function selectEquipChar(charId) {
                 locked.innerHTML = '<div><span class="text-slate-300 font-black text-sm">🔒 伝説級</span><div class="text-[9px] text-slate-500">初級・中級・上級をすべてクリアすると解放</div></div><span class="text-xs text-slate-500">未解放</span>';
                 container.appendChild(locked);
             }
-            if (isGlitchEvent && !getEventStreak().unlocked) {
-                const cleared = getEventStreak().pending ? [] : getEventStreak().cleared;   // 途中で閉じた戦闘があれば途切れている
+            if (isGlitchEvent && !isExtremeUnlocked(stageName)) {
+                const streak = getEventStreak();
+                const cleared = streak.pending || streak.enemy !== eventEnemyName(stageName) ? [] : streak.cleared;   // 途中で閉じた戦闘があれば途切れている
                 const locked = document.createElement('div');
                 locked.className = 'panel p-3 border-l-4 border-purple-500 opacity-80 cursor-pointer';
                 locked.onclick = () => openModal('modal-extreme-lock');   // 解放前に押したら条件を表示
-                locked.innerHTML = `<div class="text-purple-300 font-black text-sm">🔒 極級</div><div class="text-[10px] text-slate-400 mt-1">初級・中級・上級・伝説級を連続でクリアすると解放（全滅・撤退・別のクエストで最初から）</div><div class="text-[11px] font-black text-purple-200 mt-1">${EVENT_STREAK_LEVELS.map(d => `${cleared.includes(d) ? '✅' : '⬜'}${d}`).join('　')}</div>`;
+                locked.innerHTML = `<div class="text-purple-300 font-black text-sm">🔒 極級</div><div class="text-[10px] text-slate-400 mt-1">この敵の初級・中級・上級・伝説級を連続でクリアすると解放（全滅・撤退・別のクエストで最初から）</div><div class="text-[11px] font-black text-purple-200 mt-1">${EVENT_STREAK_LEVELS.map(d => `${cleared.includes(d) ? '✅' : '⬜'}${d}`).join('　')}</div>`;
                 container.appendChild(locked);
             }
             navQuestLayer('quest-view-difficulty');
@@ -10826,7 +10899,7 @@ function selectEquipChar(charId) {
                 const cost = Number(l.cost) || 0;
                 if (state.player.stamina < cost) return showToast('スタミナが足りません', true);
                 if (/\[伝説級\]/.test(l.stageName || '') && !state.ketchupEvent?.legendaryUnlocked) return showToast('伝説級はまだ解放されていません', true);
-                if (/EVENT: .*\[極級\]/.test(l.stageName || '') && !getEventStreak().unlocked) return showToast('極級はまだ解放されていません', true);
+                if (/EVENT: .*\[極級\]/.test(l.stageName || '') && !isExtremeUnlocked(l.stageName)) return showToast('極級はまだ解放されていません', true);
 
                 if (MP.lobbyId) mpLeaveLobby();
                 await mpPrepareThumb();
@@ -10843,6 +10916,9 @@ function selectEquipChar(charId) {
                     await mRef.remove(); mRef.onDisconnect().cancel();
                     return showToast('ロビーは満員でした', true);
                 }
+
+                const joinDaily = dailyTypeFromStage(l.stageName);
+                if (joinDaily && dailyQuestRemaining(joinDaily) <= 0) { await mRef.remove(); mRef.onDisconnect().cancel(); return showToast('本日の挑戦回数の上限に達しました', true); }
 
                 const prev = state.questPrep || {};
                 state.questPrep = { stageName: l.stageName, cost, mult: Number(l.mult) || 1, dailyType: null, mode: 'multi', returnView: prev.returnView || 'quest-view-top' };
@@ -11261,9 +11337,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             switch (ev.k) {
                 case 'auto':
                     if (!c) return;
-                    pulse(ev.c); playSound('attack');
-                    showBattleLog(`${c.name}の　こうげき！`, `${en.name}に　${ev.d}のダメージ！`);
-                    hitEnemy(ev.d, false);
+                    pulse(ev.c); playAttackSound(!!ev.x); if (ev.x) crackBattleScreen();
+                    showBattleLog(`${c.name}の　${ev.x ? '会心の一撃！' : 'こうげき！'}`, `${en.name}に　${ev.d}のダメージ！`);
+                    hitEnemy(ev.d, !!ev.x);
                     break;
                 case 'skill': {
                     if (!c) return;
@@ -11294,8 +11370,15 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     const t = b.party[ev.t];
                     if (ev.sk) playKetchupSkillSound(); else playSound('hit');
                     flashEl(ev.sk ? '1' : '0.8', ev.sk ? 260 : 150);
-                    showDamagePopup('char-icon-' + ev.t, ev.d, ev.sk ? 'crit' : 'normal');
+                    if (!ev.r) showDamagePopup('char-icon-' + ev.t, ev.d, ev.sk ? 'crit' : 'normal');
                     showEnemySkillName(ev.sk ? en.skillName : '');   // マルチの参加者も同じタイミングで表示
+                    if (ev.r) {   // カウンター
+                        showDamagePopup('char-icon-' + ev.t, 'カウンター', 'normal');
+                        playAttackSound(false, 'counter'); shakeBattleScreen();   // 参加者の端末でも鳴らす
+                        showBattleLog(`${t ? t.name : ''}の　カウンター！`, `${en.name}に　${ev.r}のダメージ！`);
+                        hitEnemy(ev.r, false);
+                        break;
+                    }
                     showBattleLog(`${en.name}の　${ev.sk ? en.skillName : 'こうげき'}！`, `${t ? t.name : ''}に　${ev.d}のダメージ！`);
                     break;
                 }
@@ -11966,6 +12049,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
         function renderDailyQuestView() {
             ensureDailyQuestFresh();
+            renderAdominDaily();
             const dow = getJSTDayOfWeek();
             const todayEl = document.getElementById('daily-quest-today');
             if (todayEl) todayEl.innerText = `本日(${DAILY_WEEKDAY_NAMES[dow]}曜日)`;
@@ -11999,6 +12083,30 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     </div>
                 `).join('');
             }
+        }
+        // Adominクエスト内のデイリー: 曜日に関係なく全種類。ソロ/マルチを選べる(1日の回数は通常のデイリーと共通)
+        function renderAdominDaily() {
+            const list = document.getElementById('adomin-daily-list');
+            if (!list) return;
+            list.innerHTML = Object.entries(DAILY_QUEST_TYPES).map(([type, q]) => {
+                const remain = dailyQuestRemaining(type);
+                return `<div onclick="startAdominDaily('${type}')" class="panel p-3 flex items-center border-l-4 ${q.accent} ${remain > 0 ? 'cursor-pointer' : 'opacity-50'}">
+                    <div class="flex-1"><div class="text-xs font-black text-white">${q.name}</div>
+                    <div class="text-[9px] text-slate-300 mt-0.5">報酬(1回): ${dailyRewardHtml(type)}</div>
+                    <div class="text-[9px] font-black mt-0.5 text-amber-300">本日の残り ${remain}/${q.limit} 回 / マルチ対応</div></div>
+                    <span class="text-[10px] text-slate-400"><img src="スタミナ.png" alt="スタミナ" class="icon-stamina"> ${DAILY_QUEST_COST}</span></div>`;
+            }).join('');
+        }
+        function startAdominDaily(type) {
+            const q = DAILY_QUEST_TYPES[type];
+            if (!q) return;
+            if (dailyQuestRemaining(type) <= 0) return showToast('本日の挑戦回数の上限に達しました', true);
+            openQuestModeSelect(`DAILY: ${q.name}`, DAILY_QUEST_COST, 1);
+        }
+        // クエスト名からデイリーの種類を調べる(マルチでは名前しか引き継がれないため)
+        function dailyTypeFromStage(stageName) {
+            const found = Object.entries(DAILY_QUEST_TYPES).find(([, q]) => stageName === `DAILY: ${q.name}`);
+            return found ? found[0] : null;
         }
         function askStartDailyQuest(type) {
             const q = DAILY_QUEST_TYPES[type];
@@ -12168,7 +12276,8 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
 
         function executeBattleStart() {
-            if (state.questPrep.dailyType && dailyQuestRemaining(state.questPrep.dailyType) <= 0) return showToast('本日の挑戦回数の上限に達しました', true);
+            const startType = state.questPrep.dailyType || dailyTypeFromStage(state.questPrep.stageName);
+            if (startType && dailyQuestRemaining(startType) <= 0) return showToast('本日の挑戦回数の上限に達しました', true);
             if(state.player.stamina < state.questPrep.cost) return showToast("スタミナが足りません", true);
             state.player.stamina -= state.questPrep.cost;
             updateResources(); saveGame();
@@ -13218,6 +13327,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             battleLogTimer = setTimeout(() => log.classList.remove('show'), 1600);
         }
 
+        const CRITICAL_HIT_RATE = 0.02, CRITICAL_HIT_MULT = 2;
         function charAutoAttack(cIdx) {
             const char = battleState.party[cIdx];
             if(char.hp <= 0) return;
@@ -13229,12 +13339,14 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 icon.classList.add('char-action-anim');
             }
 
-            playSound('attack');
             const affinity = getElementAffinityMultiplier(char.element, battleState.enemy.element);
-            const dmg = Math.max(1, Math.floor(char.atk * (0.8 + Math.random()*0.4) * affinity));
-            showBattleLog(`${char.name}の　こうげき！`, `${battleState.enemy.name}に　${dmg}のダメージ！${getElementAffinityNote(affinity)}`);
-            multiEmit({ k: 'auto', c: cIdx, d: dmg });
-            applyDamageToEnemy(dmg, false);
+            const isCrit = Math.random() < CRITICAL_HIT_RATE;   // 会心の一撃: 通常攻撃の2倍
+            const dmg = Math.max(1, Math.floor(char.atk * (0.8 + Math.random()*0.4) * affinity)) * (isCrit ? CRITICAL_HIT_MULT : 1);
+            playAttackSound(isCrit);
+            if (isCrit) crackBattleScreen();
+            showBattleLog(`${char.name}の　${isCrit ? '会心の一撃！' : 'こうげき！'}`, `${battleState.enemy.name}に　${dmg}のダメージ！${getElementAffinityNote(affinity)}`);
+            multiEmit({ k: 'auto', c: cIdx, d: dmg, x: isCrit ? 1 : 0 });
+            applyDamageToEnemy(dmg, isCrit);
         }
 
         function getSkillIconHtml(skill) {
@@ -13425,6 +13537,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (name) enemySkillNameTimer = setTimeout(() => { el.innerText = ''; }, 2000);
         }
 
+        const COUNTER_RATE = 0.02, COUNTER_REFLECT = 0.5;
         function enemyAttack() {
             const useSkill = ensureEnemyNextIsSkill(battleState.enemy);          // 予告していた行動をそのまま実行する
             battleState.enemy.nextIsSkill = rollEnemyNextIsSkill(battleState.enemy);   // 次の行動を決める
@@ -13447,6 +13560,18 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 target.isGuard = false;
             }
             dmg = Math.max(1, dmg - Math.floor(target.def * 0.5));
+
+            // カウンター(2%): 攻撃を受けずに跳ね返し、受けるはずだったダメージの50%を敵に与える
+            if (Math.random() < COUNTER_RATE) {
+                const back = Math.max(1, Math.floor(dmg * COUNTER_REFLECT));
+                const counterIdx = battleState.party.indexOf(target);
+                showDamagePopup(`char-icon-${counterIdx}`, 'カウンター', 'normal');
+                playAttackSound(false, 'counter'); shakeBattleScreen();
+                showBattleLog(`${target.name}の　カウンター！`, `${battleState.enemy.name}に　${back}のダメージ！`);
+                multiEmit({ k: 'eatk', t: counterIdx, d: 0, r: back, sk: useSkill ? 1 : 0 });
+                applyDamageToEnemy(back, false);
+                return;
+            }
             
             target.hp = Math.max(0, target.hp - dmg);
             
@@ -13479,9 +13604,16 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         // ==== 極級の解放: イベントクエストの初級・中級・上級・伝説級を、途切れずに全部クリアする(順番は自由) ====
         // 全滅・撤退・途中終了・別のクエストのプレイで、最初からやり直し。一度解放すればそのまま
         const EVENT_STREAK_LEVELS = ['初級', '中級', '上級', '伝説級'];
+        // 解放は敵(クエスト)ごと。unlocked は { 敵の名前: true }、enemy は今連続クリア中の敵
+        function eventEnemyName(stageName) {
+            const m = String(stageName || '').match(/EVENT: グリッジ討伐戦: (.+?) \[(?:初級|中級|上級|伝説級|極級)\]/) || String(stageName || '').match(/EVENT: グリッジ討伐戦: (.+)$/);
+            return m ? m[1] : '';
+        }
+        function isExtremeUnlocked(stageName) { return !!getEventStreak().unlocked[eventEnemyName(stageName)]; }
         function getEventStreak() {
             const v = state.eventStreak || {};
-            state.eventStreak = { cleared: Array.isArray(v.cleared) ? v.cleared.filter(d => EVENT_STREAK_LEVELS.includes(d)) : [], pending: !!v.pending, unlocked: !!v.unlocked };
+            const unlocked = v.unlocked && typeof v.unlocked === 'object' ? v.unlocked : {};   // 以前の「全クエスト解放」は引き継がない
+            state.eventStreak = { enemy: String(v.enemy || ''), cleared: Array.isArray(v.cleared) ? v.cleared.filter(d => EVENT_STREAK_LEVELS.includes(d)) : [], pending: !!v.pending, unlocked };
             return state.eventStreak;
         }
         function eventStreakBreak() {
@@ -13492,7 +13624,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         function eventStreakStart(stageName) {
             const st = getEventStreak();
             const isEvent = String(stageName || '').includes('EVENT: グリッジ討伐戦');
-            if (st.pending || !isEvent) st.cleared = [];   // 前の戦闘が勝利で終わっていない、または別のクエスト
+            const enemy = eventEnemyName(stageName);
+            if (st.pending || !isEvent || st.enemy !== enemy) st.cleared = [];   // 前の戦闘が勝利で終わっていない、または別のクエスト(別の敵も含む)
+            st.enemy = enemy;
             st.pending = isEvent;
             saveGame();
         }
@@ -13502,9 +13636,10 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const st = getEventStreak();
             st.pending = false;
             if (EVENT_STREAK_LEVELS.includes(m[1]) && !st.cleared.includes(m[1])) st.cleared.push(m[1]);
-            if (!st.unlocked && EVENT_STREAK_LEVELS.every(d => st.cleared.includes(d))) {
-                st.unlocked = true;
-                setTimeout(() => showToast('イベントクエストの「極級」が解放されました！'), 800);
+            const enemy = eventEnemyName(stageName);
+            if (!st.unlocked[enemy] && EVENT_STREAK_LEVELS.every(d => st.cleared.includes(d))) {
+                st.unlocked[enemy] = true;
+                setTimeout(() => showToast(`${enemy}の「極級」が解放されました！`), 800);
             }
             saveGame();
         }
@@ -13541,7 +13676,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 return;
             }
             
-            const dType = state.questPrep && state.questPrep.dailyType;
+            const dType = state.questPrep && (state.questPrep.dailyType || dailyTypeFromStage(state.questPrep.stageName));
             const dq = dType ? DAILY_QUEST_TYPES[dType] : null;
             const isKetchupFest = (state.questPrep?.stageName || '').includes('LIMITED: ケチャップイベント') || (state.questPrep?.stageName || '').includes('LIMITED: ケチャップふぇす') || (state.questPrep?.stageName || '').includes('LIMITED: ケチャップフェス');
             const row = (label, val, color) => `<div class="flex justify-between items-center bg-black/50 p-2 rounded"><span>${label}</span><span class="${color} font-black">+${val.toLocaleString()}</span></div>`;
@@ -13549,8 +13684,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             if (dq) {
                 // デイリークエスト: 種類ごとの報酬。勝利した回数だけが1日の回数に数えられる(敗北・撤退は数えない)
                 ensureDailyQuestFresh();
+                const canReward = dailyQuestRemaining(dType) > 0;
                 state.dailyQuest.counts[dType] = Math.min(dq.limit, (state.dailyQuest.counts[dType] || 0) + 1);
-                const r = dq.reward;
+                const r = canReward ? dq.reward : {};
                 if (r.coins) { state.player.coins += r.coins; rewardRows += row('<img src="草コイン.png" alt="コイン" class="icon-coin"> 草コイン', r.coins, 'text-amber-300'); }
                 if (r.materials) { state.player.materials = (state.player.materials || 0) + r.materials; rewardRows += row('<img src="草の化石.png" alt="化石" class="icon-material"> 草の化石', r.materials, 'text-emerald-300'); }
                 if (r.gachaTickets) { state.player.gachaTickets += r.gachaTickets; rewardRows += row('<img src="草核.png" alt="草核" class="icon-ticket"> 草核', r.gachaTickets, 'text-fuchsia-300'); }
