@@ -1,6 +1,62 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script>
+    // iPhone/iPadのブラウザは audio.volume を無視するので、Web Audio の音量ノードを通して設定を反映する
+    (function () {
+        const proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!proto || !AudioCtx) return;
+        const probe = document.createElement('audio');
+        probe.volume = 0.5;
+        if (probe.volume === 0.5) return;                       // 音量が効く端末はそのまま
+        const canRoute = /^https?:$/.test(location.protocol);   // ファイルを直接開いた場合は通すと無音になるので、音量0(消音)だけ反映
+        const wanted = new WeakMap(), gains = new WeakMap();
+        const nativePlay = proto.play;
+        let ctx = null;
+        function context() {
+            if (!ctx) {
+                ctx = new AudioCtx();
+                // マナーモードでも今まで通り鳴るようにする(対応しているiOSのみ)
+                try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+            }
+            return ctx;
+        }
+        const waiting = new Set();                              // 音声の準備ができるまで待っている要素
+        function connect(el) {
+            if (!canRoute || gains.has(el)) return;
+            if (context().state !== 'running') { waiting.add(el); return; }
+            try {
+                const gain = ctx.createGain();
+                gain.gain.value = wanted.has(el) ? wanted.get(el) : 1;
+                ctx.createMediaElementSource(el).connect(gain);
+                gain.connect(ctx.destination);
+                gains.set(el, gain);
+            } catch (e) { console.warn('音量調整を適用できませんでした', e); }
+            waiting.delete(el);
+        }
+        Object.defineProperty(proto, 'volume', {
+            configurable: true,
+            get() { return wanted.has(this) ? wanted.get(this) : 1; },
+            set(v) {
+                const value = Math.max(0, Math.min(1, Number(v) || 0));
+                wanted.set(this, value);
+                this.muted = value === 0;
+                const gain = gains.get(this);
+                if (gain) gain.gain.value = value; else connect(this);
+            }
+        });
+        proto.play = function () { connect(this); return nativePlay.call(this); };
+        function unlock() {
+            if (!canRoute) return;
+            const c = context();
+            const flush = () => Array.from(waiting).forEach(connect);
+            if (c.state === 'running') flush(); else c.resume().then(flush).catch(() => {});
+        }
+        ['pointerdown', 'touchend', 'click'].forEach(type => window.addEventListener(type, unlock, true));
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx) unlock(); });
+    })();
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>KAZIN - ULTIMATE MAX</title>
@@ -130,6 +186,8 @@
         .sub-view.active { display: block; }
         .modal { display: none; animation: layerFadeIn 0.2s ease-out; }
         .modal.active { display: flex; }
+        .filter-input { font-size: 16px; -webkit-user-select: text; user-select: text; }   /* 16pxでiPhoneの自動拡大を防ぐ */
+        .filter-input option { background: #0f172a; }
         .login-stamp { position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 3px double #ef4444; border-radius: 50%; color: #ef4444; background: rgba(127,29,29,0.25); font-size: 17px; font-weight: 900; line-height: 30px; text-align: center; rotate: -14deg; z-index: 2; pointer-events: none; text-shadow: 0 0 3px #000; }
         .modal .code-vault-panel { max-height: 100%; overflow-y: auto; touch-action: pan-y; }   /* 小さい画面でも下の「閉じる」までスクロールできる */
 
@@ -870,6 +928,7 @@
                     </div>
                     <div id="equip-view-list" class="sub-view">
                         <div class="mb-3 border-b border-white/10 pb-2"><div class="flex items-center gap-2 mb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel font-bold text-slate-300 hover:text-white flex items-center px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">◀ 戻る</button><button onclick="openBatchSellModal()" class="panel font-black text-rose-200 border-rose-500/50 px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">まとめて売る</button></div><div class="flex justify-between items-center"><h2 id="equip-list-title" class="text-base font-black text-amber-300 tracking-wider">装備一覧</h2><div class="text-[10px] text-slate-400">件数: <span id="eq-list-count-display">0/0</span></div></div></div>
+                        <div id="eq-filter-bar" class="flex gap-2 mb-3"><input id="eq-filter-name" type="search" placeholder="名前で絞り込み" oninput="onWeaponFilterInput('eq')" class="filter-input flex-1 min-w-0 bg-black/60 border border-slate-600 rounded-lg px-3 py-2 text-white"><select id="eq-filter-rarity" onchange="onWeaponFilterInput('eq')" class="filter-input bg-black/60 border border-slate-600 rounded-lg px-2 py-2 text-amber-300 font-black"><option value="0">すべての星</option><option value="5">★5</option><option value="4">★4</option><option value="3">★3</option><option value="2">★2</option><option value="1">★1</option></select></div>
                         <div id="equip-list-container" class="space-y-2"></div>
                     </div>
                     <div id="equip-view-detail" class="sub-view">
@@ -889,6 +948,7 @@
                         <div class="panel p-3 border-cyan-500/30">
                             <h4 class="text-[10px] font-black text-cyan-300 mb-1 border-b border-cyan-900 pb-1">ENHANCE (強化)</h4>
                             <div class="flex justify-between items-center text-[10px] mb-2.5 px-1"><span id="eq-enhance-cost-standard">必要: <span class="text-amber-200"><img src="草コイン.png" alt="草コイン" class="icon-coin"> <span id="eq-cost-coin">100</span></span> / <span class="text-emerald-300"><img src="草の化石.png" alt="草の化石" class="icon-material"> <span id="eq-cost-mat">1</span></span></span><span id="eq-enhance-own-standard">所持: <img src="草コイン.png" alt="草コイン" class="icon-coin"> <span id="eq-own-coin">0</span> / <img src="草の化石.png" alt="草の化石" class="icon-material"> <span id="eq-own-mat">0</span></span><span id="eq-enhance-cost-fragment" class="hidden text-red-300">必要: <span id="eq-cost-fragment">5</span>個</span><span id="eq-enhance-own-fragment" class="hidden text-red-300">所持: <span id="eq-own-fragment">0</span>個</span></div>
+                            <button id="eq-btn-heart-assign" onclick="openHeartChoice(true)" class="hidden w-full panel py-3 rounded-xl font-bold text-xs text-amber-200 border-amber-500/50"></button>
                             <button id="eq-btn-enhance-normal" onclick="executeEnhance('all')" class="w-full panel py-2.5 rounded-xl font-bold text-xs text-cyan-300 border-cyan-500/50 hover:bg-cyan-900/30">強化実行</button>
                         </div>
                         <div id="eq-detail-weapon-skills" class="panel p-3 mt-3 border-amber-500/30"></div>
@@ -901,14 +961,15 @@
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel font-bold text-slate-300 mr-3 px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">◀ 工房</button><h2 class="text-base font-black text-amber-300">刻印</h2></div>
                         <div class="panel p-3 mb-3 border-amber-500/40 text-center"><div class="text-sm font-black text-white">武器刻印システム</div><p class="text-[9px] text-slate-400 mt-1">武器の固有スキルを抜き取り、別の武器へ装着できます。</p></div>
                         <div class="grid grid-cols-2 gap-2">
-                            <button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel p-4 rounded-xl border-slate-500/50 text-slate-200 font-black text-xs">🔨<br>工房<br><span class="text-[9px] font-normal">工房に戻る</span></button>
-                            <button onclick="openEngravingInsert()" class="panel p-4 rounded-xl border-cyan-500/50 text-cyan-200 font-black text-xs">🔷<br>刻印<br><span class="text-[9px] font-normal">武器にスキルを入れる</span></button>
-                            <button onclick="openEngravingExtract()" class="panel p-4 rounded-xl border-rose-500/50 text-rose-200 font-black text-xs">🔻<br>抽出<br><span class="text-[9px] font-normal">武器からスキルを抜く</span></button>
-                            <button onclick="openEngravingList()" class="panel p-4 rounded-xl border-emerald-500/50 text-emerald-200 font-black text-xs">📖<br>スキル一覧<br><span class="text-[9px] font-normal">抜き取ったスキル</span></button>
+                            <button onclick="switchSubView('content-equip', 'equip-view-top')" class="panel p-4 rounded-xl border-slate-500/50 text-slate-200 font-black text-xs"><img src="工房ボタン.png" alt="" class="w-12 h-12 mx-auto mb-1 object-contain" onerror="this.outerHTML='🔨<br>'">工房<br><span class="text-[9px] font-normal">工房に戻る</span></button>
+                            <button onclick="openEngravingInsert()" class="panel p-4 rounded-xl border-cyan-500/50 text-cyan-200 font-black text-xs"><img src="刻印ボタン.png" alt="" class="w-12 h-12 mx-auto mb-1 object-contain" onerror="this.outerHTML='🔷<br>'">刻印<br><span class="text-[9px] font-normal">武器にスキルを入れる</span></button>
+                            <button onclick="openEngravingExtract()" class="panel p-4 rounded-xl border-rose-500/50 text-rose-200 font-black text-xs"><img src="抽出ボタン.png" alt="" class="w-12 h-12 mx-auto mb-1 object-contain" onerror="this.outerHTML='🔻<br>'">抽出<br><span class="text-[9px] font-normal">武器からスキルを抜く</span></button>
+                            <button onclick="openEngravingList()" class="panel p-4 rounded-xl border-emerald-500/50 text-emerald-200 font-black text-xs"><img src="スキル一覧ボタン.png" alt="" class="w-12 h-12 mx-auto mb-1 object-contain" onerror="this.outerHTML='📖<br>'">スキル一覧<br><span class="text-[9px] font-normal">抜き取ったスキル</span></button>
                         </div>
                     </div>
                     <div id="equip-view-engraving" class="sub-view">
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="openSkillEngraving()" class="panel font-bold text-slate-300 mr-3 px-5 py-3 text-base rounded-xl flex-shrink-0 whitespace-nowrap">◀ 刻印メニュー</button><h2 class="text-base font-black text-amber-300">ENGRAVING</h2></div>
+                        <div id="eng-filter-bar" class="flex gap-2 mb-3"><input id="eng-filter-name" type="search" placeholder="名前で絞り込み" oninput="onWeaponFilterInput('eng')" class="filter-input flex-1 min-w-0 bg-black/60 border border-slate-600 rounded-lg px-3 py-2 text-white"><select id="eng-filter-rarity" onchange="onWeaponFilterInput('eng')" class="filter-input bg-black/60 border border-slate-600 rounded-lg px-2 py-2 text-amber-300 font-black"><option value="0">すべての星</option><option value="5">★5</option><option value="4">★4</option><option value="3">★3</option><option value="2">★2</option><option value="1">★1</option></select></div>
                         <div id="skill-engraving-content"></div>
                     </div>
                 </div>
@@ -1791,6 +1852,28 @@
             </div>
         </div>
 
+        <div id="modal-heart-choice" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-5 text-center border-amber-500/50">
+                <h3 class="text-base font-black text-amber-300 mb-2">こころの強化</h3>
+                <p id="heart-choice-note" class="text-xs text-slate-200 mb-4"></p>
+                <div class="space-y-2 mb-3"><button onclick="chooseHeartStat('hp')" class="panel w-full py-4 rounded-xl font-black text-base text-white flex justify-between px-5"><span>HP</span><span id="heart-gain-hp" class="text-emerald-300 font-mono"></span></button><button onclick="chooseHeartStat('def')" class="panel w-full py-4 rounded-xl font-black text-base text-white flex justify-between px-5"><span>守備力</span><span id="heart-gain-def" class="text-emerald-300 font-mono"></span></button><button onclick="chooseHeartStat('atk')" class="panel w-full py-4 rounded-xl font-black text-base text-white flex justify-between px-5"><span>攻撃力</span><span id="heart-gain-atk" class="text-emerald-300 font-mono"></span></button></div>
+                <button onclick="closeModal('modal-heart-choice')" class="w-full panel py-3 rounded-xl font-bold text-sm text-slate-300">やめる</button>
+            </div>
+        </div>
+
+        <div id="modal-extreme-lock" class="modal absolute inset-0 bg-black/90 z-[220] flex-col items-center justify-center p-4 backdrop-blur-md">
+            <div class="panel w-full max-w-sm p-5 text-center border-purple-500/50">
+                <h3 class="text-lg font-black text-purple-300 mb-3">🔒 極級の解放条件</h3>
+                <p class="text-sm font-black text-white leading-relaxed mb-3">初級・中級・上級・伝説級のすべてを、全滅せずに連続でクリアする</p>
+                <ul class="text-xs text-slate-300 text-left leading-relaxed mb-4 space-y-1">
+                    <li>・クリアする順番は自由です。</li>
+                    <li>・一度でも全滅（撤退・途中終了を含む）すると、最初からやり直しです。</li>
+                    <li>・別のクエストをプレイしても、最初からやり直しです。</li>
+                </ul>
+                <button onclick="closeModal('modal-extreme-lock')" class="w-full panel py-4 rounded-xl font-black text-base bg-purple-900/50 text-purple-200 border-purple-500">理解した</button>
+            </div>
+        </div>
+
         <div id="modal-casino" class="modal absolute inset-0 bg-black/90 z-[200] flex-col items-center justify-center p-4 backdrop-blur-md">
             <div class="panel w-full max-w-sm p-6 text-center border-amber-500/50">
                 <h3 class="text-base font-black text-amber-300 mb-3 flex items-center justify-center"><img src="カジノボタン.png" alt="" class="w-7 h-7 mr-2 object-contain">CASINO</h3>
@@ -2388,6 +2471,20 @@
         function isKetchupEquipment(item) {
             return !!item && (!!item.isKetchup || KETCHUP_GACHA_ITEMS.some(k => k.type === item.type && k.name === item.name));
         }
+        // こころは強化1回ごとにHP・守備力・攻撃力の1つを選んで伸ばす(星5のケチャップのこころで HP+35・守備力+20・攻撃力+15)。
+        // 選んでいない分(これまでの強化)は、従来どおりHPと守備力が両方伸びる。あとから無料で選び直せる
+        const HEART_GROWTH = { hp: 5, def: 2, atk: 3 };                       // 未選択分の自動成長
+        const HEART_PICK = { hp: 35 / 5.1, def: 20 / 5.1, atk: 15 / 5.1 };     // 選んだ時の伸び(5.1 = 星5×1.2×0.85)
+        function applyHeartPicks(item, unit, fusionMultiplier, count) {
+            const picks = (Array.isArray(item.heartPicks) ? item.heartPicks : []).filter(k => HEART_GROWTH[k]).slice(0, count);
+            item.heartPicks = picks;
+            const unpicked = count - picks.length;
+            const times = k => picks.filter(p => p === k).length;
+            const value = (base, k) => Math.round((base + (times(k) * HEART_PICK[k] + (k === 'atk' ? 0 : unpicked * HEART_GROWTH[k])) * unit) * fusionMultiplier * 10) / 10;
+            item.hp = value(item.baseHp, 'hp');
+            item.def = value(item.baseDef, 'def');
+            item.atk = value(0, 'atk');
+        }
         function refreshEquipmentStats(item) {
             if (!item) return item;
             const rarity = Math.max(1, equipmentNumber(item.rarity, 1));
@@ -2413,6 +2510,7 @@
             item.hp = Math.round((item.baseHp + (isWeapon ? 0 : count * 5 * rarity * statMult * ENHANCE_STAT_MULT)) * fusionMultiplier * 10) / 10;
             item.atk = Math.round((item.baseAtk + (isWeapon ? count * 3 * rarity * statMult * ENHANCE_STAT_MULT : 0)) * fusionMultiplier * 10) / 10;
             item.def = Math.round((item.baseDef + (isWeapon ? 0 : count * 2 * rarity * statMult * ENHANCE_STAT_MULT)) * fusionMultiplier * 10) / 10;
+            if (item.type === 'pillow') applyHeartPicks(item, rarity * statMult * ENHANCE_STAT_MULT, fusionMultiplier, count);
             return item;
         }
 
@@ -4868,6 +4966,7 @@
             if (Array.isArray(k.zukanRewardsClaimed)) state.zukanRewardsClaimed = k.zukanRewardsClaimed;
             if (k.homeBgmFile) state.settings.homeBgmFile = k.homeBgmFile;
             if (k.dailyQuest) state.dailyQuest = { date: k.dailyQuest.date || '', counts: { coin: 0, fossil: 0, xp: 0, core: 0, ...(k.dailyQuest.counts || {}) } };
+            if (k.eventStreak) state.eventStreak = k.eventStreak;
             if (k.ketchupEvent) state.ketchupEvent = { ...state.ketchupEvent, ...k.ketchupEvent, clearedDifficulties: Array.isArray(k.ketchupEvent.clearedDifficulties) ? k.ketchupEvent.clearedDifficulties : [] };
             state.adominQuestEnabled = !!k.adominQuestEnabled;
             state.helperExpOutbox = Array.isArray(k.helperExpOutbox) ? k.helperExpOutbox.filter(o => o && typeof o.uid === 'string' && Number(o.exp) >= 1).slice(-30).map(o => ({ id: String(o.id || '').slice(0, 40), uid: frSafeId(o.uid), exp: Math.floor(Number(o.exp)) })) : [];
@@ -4981,6 +5080,7 @@
                 homeBgmFile: state.settings.homeBgmFile || 'ホームBGM.mp3',
                 dailyQuest: state.dailyQuest,
                 ketchupEvent: state.ketchupEvent,
+                eventStreak: state.eventStreak,
                 adominQuestEnabled: !!state.adominQuestEnabled,
                 pvp: state.pvp,
                 pvpEnabled: !!state.pvpEnabled,
@@ -6198,6 +6298,7 @@ function openLoginBonusModal() {
             battleState.stageName = 'チュートリアルステージ';
             battleState.rewardMult = 0;
             battleState.isBattling = true;
+            eventStreakStart(battleState.stageName);
             battleState.isStoryBattle = false;
             battleState.isTutorialBattle = true;
             battleState.lastResult = null;
@@ -6978,6 +7079,7 @@ function openLoginBonusModal() {
             battleState.stageName = 'ストーリーバトル';
             battleState.rewardMult = 0;
             battleState.isBattling = true;
+            eventStreakStart(battleState.stageName);
             battleState.lastResult = null;
             battleState.isStoryBattle = true;
             battleState.storyBattleEnemyDef = enemyDef;
@@ -7079,6 +7181,7 @@ function openLoginBonusModal() {
                                 hp += (stats.hp || 0) * equipmentMultiplier;
 
                                 def += (stats.def || 0) * equipmentMultiplier;
+                                if (item.type === 'pillow') atk += (stats.atk || 0) * equipmentMultiplier;   // こころは攻撃力も伸ばせる
 
                             }
                         }
@@ -7356,6 +7459,7 @@ function openLoginBonusModal() {
         }
         function openEngravingInsert() {
             playSound('tap');
+            resetItemFilter('eng');
             engravingViewMode = 'insert';
             engravingInsertTargetId = null;
             switchSubView('content-equip', 'equip-view-engraving');
@@ -7363,6 +7467,7 @@ function openLoginBonusModal() {
         }
         function openEngravingExtract() {
             playSound('tap');
+            resetItemFilter('eng');
             engravingViewMode = 'extract';
             switchSubView('content-equip', 'equip-view-engraving');
             renderSkillEngraving();
@@ -7547,7 +7652,9 @@ function openLoginBonusModal() {
             const container = document.getElementById('skill-engraving-content');
             if (!container) return;
             const records = Array.isArray(state.skillEngravings) ? state.skillEngravings : [];
-            const weapons = inventory.filter(item => item && item.type === 'weapon').sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
+            const weapons = applyItemFilter(inventory.filter(item => item && item.type === 'weapon'), 'eng').sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
+            // 絞り込み欄は、武器一覧を表示している時だけ出す
+            document.getElementById('eng-filter-bar').classList.toggle('hidden', engravingViewMode === 'list' || (engravingViewMode === 'insert' && !!engravingInsertTargetId));
             const weaponCards = weapons.length ? weapons.map(weapon => {
                 const engraving = getSkillEngravingForSourceWeapon(weapon.id);
                 const skillName = WEAPON_UNIQUE_SKILL_NAMES[weapon.name] || `${weapon.name}・固有技`;
@@ -7555,7 +7662,7 @@ function openLoginBonusModal() {
                 const status = engraving ? (engraving.targetWeaponId != null ? '抜き取り・装着済み' : '抜き取り済み') : '';
                 const usersHtml = getEquipmentUsers(weapon.id).map(id => `<span>${getCharacterIconMarkup(id, 'w-8 h-8')}</span>`).join('');
                 return `<div class="panel p-3 flex items-center gap-3 border-amber-500/30"><div class="engraving-weapon-icon">${getItemIcon(weapon)}</div><div class="flex-1 min-w-0"><div class="text-xs font-black text-white truncate">${weapon.name}</div><div class="text-[9px] text-amber-200 truncate">${skillName}</div><div class="text-[8px] text-slate-400">★${weapon.rarity || 1} / Lv.${weapon.level || 1} / 強化+${weapon.enhanceCount || 0} / 合体+${weapon.fusionCount || 0}</div></div><div class="flex items-center gap-1 shrink-0">${usersHtml}</div>${engraving ? `<span class="text-[9px] font-black text-emerald-300 shrink-0">${status}</span>` : `<button onclick="extractWeaponSkill('${safeId}')" class="panel px-2.5 py-2 rounded-lg text-[9px] font-black text-amber-200 border-amber-500/60 shrink-0">抜き取る</button>`}</div>`;
-            }).join('') : '<div class="text-center text-[10px] text-slate-500 py-4">所持している武器がありません</div>';
+            }).join('') : '<div class="text-center text-[10px] text-slate-500 py-4">該当する武器がありません</div>';
             const loose = records.filter(e => e.targetWeaponId == null);
             const looseList = loose.length ? loose.map(e => `<div class="panel p-3 border-cyan-500/30 flex items-center gap-3"><div class="text-2xl">🔶</div><div><div class="text-xs font-black text-amber-100">${e.skillName}</div><div class="text-[9px] text-slate-400">抜き取り元: ${e.sourceWeaponName || e.weaponName || '武器'}</div></div></div>`).join('') : '<div class="text-center text-[10px] text-slate-500 py-4">抜き取った未装着の刻印はありません</div>';
             const applied = records.filter(e => e.targetWeaponId != null);
@@ -7746,11 +7853,27 @@ function selectEquipChar(charId) {
             renderEquipList();
         }
 
+        // ==== 名前と星の絞り込み(装備一覧: eq / 刻印の武器一覧: eng) ====
+        let equipFilterType = null;
+        function onWeaponFilterInput(key) {
+            if (key === 'eq') renderEquipList(); else renderSkillEngraving();
+        }
+        function resetItemFilter(key) {
+            const name = document.getElementById(`${key}-filter-name`), rarity = document.getElementById(`${key}-filter-rarity`);
+            if (name) name.value = '';
+            if (rarity) rarity.value = '0';
+        }
+        function applyItemFilter(list, key) {
+            const q = (document.getElementById(`${key}-filter-name`)?.value || '').trim().toLowerCase();
+            const star = Number(document.getElementById(`${key}-filter-rarity`)?.value) || 0;
+            return list.filter(i => (!q || String(i.name || '').toLowerCase().includes(q)) && (!star || (Number(i.rarity) || 1) === star));
+        }
         function renderEquipList() {
             const container = document.getElementById('equip-list-container');
             const equip = getCurrentEquip();
             const type = equip.currentType;
-            const filtered = inventory.filter(i => i.type === type).sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
+            if (equipFilterType !== type) { equipFilterType = type; resetItemFilter('eq'); }   // 種類を切り替えたら絞り込みを解除
+            const filtered = applyItemFilter(inventory.filter(i => i.type === type), 'eq').sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0));
             const limit = parseInt(state.settings.equipDisplayCount) || 10;
             const itemsToShow = filtered.slice(0, limit * (equipPageByType[type] || 1));
 
@@ -7824,6 +7947,10 @@ function selectEquipChar(charId) {
             document.getElementById('eq-detail-name').innerText = `${item.name}${item.fusionCount ? ` +${item.fusionCount}` : ''}`;
             document.getElementById('eq-detail-enhances').innerText = item.enhanceCount;
             document.getElementById('eq-detail-max').innerText = getEquipmentMaxLevel(item);
+            const heartRest = item.type === 'pillow' ? Math.max(0, (item.enhanceCount || 0) - (item.heartPicks || []).length) : 0;
+            const heartBtn = document.getElementById('eq-btn-heart-assign');
+            heartBtn.classList.toggle('hidden', heartRest === 0);
+            heartBtn.textContent = `これまでの強化を割り振る(無料・残り${heartRest}回)`;
             const fusionDisplay = document.getElementById('eq-detail-fusions');
             if (fusionDisplay) fusionDisplay.innerText = `+${item.fusionCount || 0} / 4`;
             document.getElementById('eq-detail-lvl').innerText = item.level;
@@ -8047,7 +8174,34 @@ function selectEquipChar(charId) {
             openEquipDetail(base.id);
         }
 
-        function executeEnhance(mode) {
+        // こころの強化先を選ぶ画面。free=true は、これまでの強化分の割り振り(コストなし)
+        let heartChoiceFree = false;
+        function openHeartChoice(free) {
+            const item = getInventoryItemById(getCurrentEquip().currentItemId);
+            if (!item || item.type !== 'pillow') return;
+            heartChoiceFree = !!free;
+            const unit = Math.max(1, Number(item.rarity) || 1) * (isKetchupEquipment(item) ? KETCHUP_EQUIPMENT_STAT_MULT : 1) * ENHANCE_STAT_MULT * (1 + (item.fusionCount || 0) * 0.05);
+            ['hp', 'def', 'atk'].forEach(k => { document.getElementById(`heart-gain-${k}`).textContent = `+${Math.round(HEART_PICK[k] * unit - (free && k !== 'atk' ? HEART_GROWTH[k] * unit : 0))}`; });
+            document.getElementById('heart-choice-note').textContent = free
+                ? `これまでの強化1回分を割り振ります(無料・残り${item.enhanceCount - item.heartPicks.length}回)。選ぶと元に戻せません。`
+                : '伸ばす能力を1つ選んでください。選ぶと強化され、元に戻せません。';
+            openModal('modal-heart-choice');
+        }
+        function chooseHeartStat(stat) {
+            const item = getInventoryItemById(getCurrentEquip().currentItemId);
+            closeModal('modal-heart-choice');
+            if (!item || !HEART_GROWTH[stat]) return;
+            if (!heartChoiceFree) return executeEnhance('all', stat);
+            refreshEquipmentStats(item);
+            if (item.heartPicks.length >= item.enhanceCount) return;
+            item.heartPicks.push(stat);
+            refreshEquipmentStats(item);
+            updateEquipTopDisplay();
+            saveGame();
+            openEquipDetail(item.id);
+        }
+
+        function executeEnhance(mode, heartStat) {
             const equip = getCurrentEquip();
             const item = getInventoryItemById(equip.currentItemId);
             if (!item) return;
@@ -8056,6 +8210,7 @@ function selectEquipChar(charId) {
             item.maxLevel = maxLv;
             if (item.level >= maxLv) return showToast(`この装備は最大レベルです (Lv.${maxLv})`, true);
 
+            if (item.type === 'pillow' && !heartStat) return openHeartChoice(false);
             const isKetchupHeart = item.isKetchupHeart || item.name === 'ケチャップのこころ';
             const enhanceCost = getEnhanceCost(item);
             const costCoin = enhanceCost.coin;
@@ -8071,6 +8226,10 @@ function selectEquipChar(charId) {
                 state.player.materials -= costMat;
             }
             
+            if (item.type === 'pillow') {   // 選んだ能力を記録(未割り振りの過去分はそのまま残す)
+                refreshEquipmentStats(item);
+                item.heartPicks.push(heartStat);
+            }
             item.enhanceCount += 1;
             item.level += 1;
             refreshEquipmentStats(item);
@@ -10062,12 +10221,12 @@ function selectEquipChar(charId) {
             renderPostModal();
         }
 
-        // クエストの難易度ごとの敵のステータス倍率(初級を1倍として、中級2倍・上級3倍・伝説級5倍)。敵のHPと攻撃力に掛ける
+        // クエストの難易度ごとの敵のステータス倍率(初級を1倍として、中級2倍・上級3倍・伝説級5倍・極級10倍)。敵のHPと攻撃力に掛ける
         const ADVENTURE_ENEMY_STAT_MULT = 1.5;   // 冒険クエストの敵のHP・攻撃力の倍率
         const EVENT_ENEMY_STAT_MULT = 1.5;       // イベントクエストの敵のHP・攻撃力の倍率
-        const QUEST_DIFFICULTY_STAT_MULT = { '初級': 1, '中級': 2, '上級': 3, '伝説級': 5 };
+        const QUEST_DIFFICULTY_STAT_MULT = { '初級': 1, '中級': 2, '上級': 3, '伝説級': 5, '極級': 10 };
         function questDifficultyStatMult(stageName) {
-            const m = String(stageName || '').match(/\[(初級|中級|上級|伝説級)\]/);
+            const m = String(stageName || '').match(/\[(初級|中級|上級|伝説級|極級)\]/);
             return m ? QUEST_DIFFICULTY_STAT_MULT[m[1]] : 1;   // 難易度の無いクエスト(デイリーなど)は等倍
         }
         // イベント敵は冒険クエスト登場時の基礎ステータスを使用。初級は倍率1倍。
@@ -10097,7 +10256,7 @@ function selectEquipChar(charId) {
             ]
         };
         function getEventQuestEnemy(stageName) {
-            const m = String(stageName || '').match(/EVENT: グリッジ討伐戦: (.+?) \[(初級|中級|上級|伝説級)\]/);
+            const m = String(stageName || '').match(/EVENT: グリッジ討伐戦: (.+?) \[(初級|中級|上級|伝説級|極級)\]/);
             const enemyName = m ? m[1] : '';
             const allEnemies = Object.values(EVENT_QUEST_ENEMIES).flat();
             const enemy = allEnemies.find(item => item.name === enemyName) || allEnemies[0];
@@ -10123,6 +10282,7 @@ function selectEquipChar(charId) {
                 diffs.push({ name: "伝説級", costM: 4, rewM: 3.0, color: "text-red-300", border: "border-red-500" });
             }
             
+            if (isGlitchEvent && getEventStreak().unlocked) diffs.push({ name: "極級", costM: 5, rewM: 4.0, color: "text-purple-300", border: "border-purple-500" });   // イベントクエスト限定
             diffs.forEach(d => {
                 const cost = baseCost * d.costM;
                 const div = document.createElement('div');
@@ -10139,6 +10299,14 @@ function selectEquipChar(charId) {
                 const locked = document.createElement('div');
                 locked.className = 'panel p-3 flex justify-between items-center border-l-4 border-slate-600 opacity-70';
                 locked.innerHTML = '<div><span class="text-slate-300 font-black text-sm">🔒 伝説級</span><div class="text-[9px] text-slate-500">初級・中級・上級をすべてクリアすると解放</div></div><span class="text-xs text-slate-500">未解放</span>';
+                container.appendChild(locked);
+            }
+            if (isGlitchEvent && !getEventStreak().unlocked) {
+                const cleared = getEventStreak().pending ? [] : getEventStreak().cleared;   // 途中で閉じた戦闘があれば途切れている
+                const locked = document.createElement('div');
+                locked.className = 'panel p-3 border-l-4 border-purple-500 opacity-80 cursor-pointer';
+                locked.onclick = () => openModal('modal-extreme-lock');   // 解放前に押したら条件を表示
+                locked.innerHTML = `<div class="text-purple-300 font-black text-sm">🔒 極級</div><div class="text-[10px] text-slate-400 mt-1">初級・中級・上級・伝説級を連続でクリアすると解放（全滅・撤退・別のクエストで最初から）</div><div class="text-[11px] font-black text-purple-200 mt-1">${EVENT_STREAK_LEVELS.map(d => `${cleared.includes(d) ? '✅' : '⬜'}${d}`).join('　')}</div>`;
                 container.appendChild(locked);
             }
             navQuestLayer('quest-view-difficulty');
@@ -10658,6 +10826,7 @@ function selectEquipChar(charId) {
                 const cost = Number(l.cost) || 0;
                 if (state.player.stamina < cost) return showToast('スタミナが足りません', true);
                 if (/\[伝説級\]/.test(l.stageName || '') && !state.ketchupEvent?.legendaryUnlocked) return showToast('伝説級はまだ解放されていません', true);
+                if (/EVENT: .*\[極級\]/.test(l.stageName || '') && !getEventStreak().unlocked) return showToast('極級はまだ解放されていません', true);
 
                 if (MP.lobbyId) mpLeaveLobby();
                 await mpPrepareThumb();
@@ -10806,6 +10975,7 @@ function selectEquipChar(charId) {
             };
             b.stageName = cfg.stage; b.rewardMult = Number(cfg.mult) || 1;
             b.isBattling = true; b.lastResult = null; b.isStoryBattle = false;
+            eventStreakStart(b.stageName);
 
 setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             document.getElementById('battle-stage-name').innerText = b.stageName;
@@ -12426,6 +12596,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             battleState.stageName = free ? 'PVP QUEST（フリー対戦）' : 'PVP QUEST';
             battleState.rewardMult = 1;
             battleState.isBattling = true;
+            eventStreakStart(battleState.stageName);
             battleState.lastResult = null;
 
             document.getElementById('battle-stage-name').innerText = battleState.stageName;
@@ -12740,6 +12911,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             battleState.stageName = state.questPrep.stageName;
             battleState.rewardMult = state.questPrep.mult;
             battleState.isBattling = true;
+            eventStreakStart(battleState.stageName);
             battleState.lastResult = null;
 
             document.getElementById('battle-stage-name').innerText = battleState.stageName;
@@ -13304,8 +13476,42 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             setTimeout(() => popup.remove(), 1000);
         }
 
+        // ==== 極級の解放: イベントクエストの初級・中級・上級・伝説級を、途切れずに全部クリアする(順番は自由) ====
+        // 全滅・撤退・途中終了・別のクエストのプレイで、最初からやり直し。一度解放すればそのまま
+        const EVENT_STREAK_LEVELS = ['初級', '中級', '上級', '伝説級'];
+        function getEventStreak() {
+            const v = state.eventStreak || {};
+            state.eventStreak = { cleared: Array.isArray(v.cleared) ? v.cleared.filter(d => EVENT_STREAK_LEVELS.includes(d)) : [], pending: !!v.pending, unlocked: !!v.unlocked };
+            return state.eventStreak;
+        }
+        function eventStreakBreak() {
+            const st = getEventStreak();
+            st.cleared = []; st.pending = false;
+            saveGame();
+        }
+        function eventStreakStart(stageName) {
+            const st = getEventStreak();
+            const isEvent = String(stageName || '').includes('EVENT: グリッジ討伐戦');
+            if (st.pending || !isEvent) st.cleared = [];   // 前の戦闘が勝利で終わっていない、または別のクエスト
+            st.pending = isEvent;
+            saveGame();
+        }
+        function eventStreakWin(stageName) {
+            const m = String(stageName || '').match(/EVENT: グリッジ討伐戦: .+ \[(初級|中級|上級|伝説級|極級)\]/);
+            if (!m) return;
+            const st = getEventStreak();
+            st.pending = false;
+            if (EVENT_STREAK_LEVELS.includes(m[1]) && !st.cleared.includes(m[1])) st.cleared.push(m[1]);
+            if (!st.unlocked && EVENT_STREAK_LEVELS.every(d => st.cleared.includes(d))) {
+                st.unlocked = true;
+                setTimeout(() => showToast('イベントクエストの「極級」が解放されました！'), 800);
+            }
+            saveGame();
+        }
+
         function battleWin() {
             if(!battleState.isBattling) return;
+            eventStreakWin(battleState.stageName);
             battleState.isBattling = false;
             if (battleState.multiRole) multiOnBattleEnd('win');
             cancelAnimationFrame(battleState.animationFrameId);
@@ -13365,8 +13571,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                     state.player.grassJewels = (state.player.grassJewels || 0) + jewelCount;
                     rewardRows += row('<img src="草ジュエル.png" alt="草ジュエル" class="w-5 h-5 object-contain inline-block align-middle"> 草ジュエル', jewelCount, 'text-red-300');
                 }
+                // クリアした難易度は伝説級も含めてすべて記録する(イベントミッションの判定に使う)
+                if (!state.ketchupEvent.clearedDifficulties.includes(ketchupDifficulty)) state.ketchupEvent.clearedDifficulties.push(ketchupDifficulty);
                 if (['初級', '中級', '上級'].includes(ketchupDifficulty)) {
-                    if (!state.ketchupEvent.clearedDifficulties.includes(ketchupDifficulty)) state.ketchupEvent.clearedDifficulties.push(ketchupDifficulty);
                     if (['初級', '中級', '上級'].every(difficulty => state.ketchupEvent.clearedDifficulties.includes(difficulty))) {
                         state.ketchupEvent.legendaryUnlocked = true;
                     }
@@ -13406,6 +13613,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
         function battleLose() {
             if(!battleState.isBattling) return;
+            eventStreakBreak();
             battleState.isBattling = false;
             if (battleState.multiRole) multiOnBattleEnd('lose');
             cancelAnimationFrame(battleState.animationFrameId);
@@ -13517,6 +13725,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         function executeEscape() {
             if (battleState.pvp) { closeModal('modal-confirm'); pvpForfeit(); return; }   // PvP: 撤退は降参(敗北)
             closeModal('modal-confirm');
+            eventStreakBreak();
             battleState.isBattling = false;
             if (battleState.multiRole) multiOnEscape();
             cancelAnimationFrame(battleState.animationFrameId);
