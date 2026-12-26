@@ -2298,6 +2298,7 @@
         const ELEMENT_EXP_PER_QUEST = 20;
         const ELEMENT_MAX_LEVEL = 50;             // 元素(火・水・風・土・草・電・huh)のレベル上限
         const SUPER_ELEMENT_MAX_LEVEL = 99;       // 超元素(炎・氷・嵐・岩・花・雷)のレベル上限
+        const SUPER_ELEMENT_ENABLED = false;    // 超元素の解放(アンロック)を一時停止中。再開するときは true にする
         const SUPER_ELEMENT_KEYS = new Set(Object.values(ELEMENT_UPGRADE_MAP).map(r => r.unlocks));
         function getElementMaxLevel(key) { return SUPER_ELEMENT_KEYS.has(key) ? SUPER_ELEMENT_MAX_LEVEL : ELEMENT_MAX_LEVEL; }
         const ADVENTURE_MAX_LEVEL = 120;
@@ -4505,7 +4506,7 @@
             Object.keys(ELEMENT_UPGRADE_MAP).forEach(baseElem => {
                 const rule = ELEMENT_UPGRADE_MAP[baseElem];
                 const prog = state.elementProgress[baseElem];
-                if (prog && prog.level >= rule.atLevel && !state.elementUnlocked.includes(rule.unlocks)) {
+                if (SUPER_ELEMENT_ENABLED && prog && prog.level >= rule.atLevel && !state.elementUnlocked.includes(rule.unlocks)) {
                     state.elementUnlocked.push(rule.unlocks);
                     showToast(`新しい元素「${ELEMENTS[rule.unlocks].name}」が解放されました！`);
                     saveGame();
@@ -10188,7 +10189,7 @@ function openCharStyle() {
             const rows = [];
             rows.push('<div class="text-[10px] font-black text-slate-400 tracking-widest pt-1 pb-0.5 px-1">元素</div>');
             BASE_ELEMENTS.forEach(key => rows.push(renderElementRow(key, true)));
-            rows.push('<div class="text-[10px] font-black text-amber-400 tracking-widest pt-2 pb-0.5 px-1 border-t border-white/10 mt-2">超元素</div>');
+            rows.push(`<div class="text-[10px] font-black text-amber-400 tracking-widest pt-2 pb-0.5 px-1 border-t border-white/10 mt-2">超元素${SUPER_ELEMENT_ENABLED ? '' : '（🔒解放は一時停止中）'}</div>`);
             Object.keys(ELEMENT_UPGRADE_MAP).forEach(baseKey => {
                 const rule = ELEMENT_UPGRADE_MAP[baseKey];
                 const unlocked = state.elementUnlocked.includes(rule.unlocks);
