@@ -14822,7 +14822,9 @@ function kbrEsc(s) { return String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt
 #app-container.kz-hide *{visibility:hidden!important}
 #app-container.kz-hide #home-player-icon,#app-container.kz-hide #home-player-icon *,#app-container.kz-hide #kz-end,#app-container.kz-hide #kz-end *{visibility:visible!important}
 #kz-end .count{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 18px #8b5cf6,0 2px 4px #000}
-#kz-end.dark{background:radial-gradient(circle,#0b0620,#000 70%)}
+#kz-end.dark{background:radial-gradient(circle,rgba(11,6,32,.15),rgba(0,0,0,.35))}
+/* ホーム画面.png は表示したままにする */
+#app-container.kz-hide #view-main{visibility:visible!important}
 #kz-end i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:kz-fly 2.6s ease-out forwards}
 @keyframes kz-fly{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
 #kz-end .hole{position:absolute;width:min(92%,380px);aspect-ratio:1;transform:translate(-50%,-50%) scale(0);opacity:0;transition:transform 3s cubic-bezier(.2,.8,.2,1),opacity 3s;pointer-events:none;border-radius:50%;cursor:pointer}
@@ -14831,14 +14833,16 @@ function kbrEsc(s) { return String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt
 #kz-end .hole.suck{transition:transform 2.4s cubic-bezier(.6,0,.9,.4);transform:translate(-50%,-50%) scale(9) rotate(900deg)}
 #kz-end .black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s 1.6s}
 #kz-end .black.show{opacity:1}
-#kz-end .off{position:absolute;bottom:14px;right:14px;font-size:11px;color:#94a3b8;border:1px solid #475569;border-radius:8px;padding:6px 10px}
 @keyframes kz-spin{to{transform:rotate(360deg)}}
 </style>
 <script>
 // ==== 〇時イベント(kazinlive への移行) ====
 let kzGlobal = null, kzStarted = false;
 function kzLocal() { try { return JSON.parse(localStorage.getItem('kazin_end')); } catch (e) { return null; } }
-function kzActive() { return [kzLocal(), kzGlobal].some(c => c && c.at && (typeof mpNow === 'function' ? mpNow() : Date.now()) >= c.at); }
+function kzActive() { const done = Number(localStorage.getItem('kazin_end_done'));   // 移動を終えたイベントは再発動しない
+    return [kzLocal(), kzGlobal].some(c => c && c.at && c.at !== done && (typeof mpNow === 'function' ? mpNow() : Date.now()) >= c.at); }
+// 「戻る」で画面がそのまま復元された場合は読み込み直す
+window.addEventListener('pageshow', ev => { if (ev.persisted && kzStarted) location.reload(); });
 function kzTick() {
     if (!kzActive()) { if (kzStarted) location.reload(); return; }
     if (kzStarted) return;
@@ -14859,10 +14863,6 @@ function kzStart() {
     const app = document.getElementById('app-container');
     app.classList.add('kz-lock');
     const layer = document.createElement('div'); layer.id = 'kz-end'; app.appendChild(layer);   // 全操作を受け止める
-    if (kzLocal() || localStorage.getItem('kazin_end_admin')) {
-        const off = document.createElement('button'); off.className = 'off'; off.textContent = '管理者: 解除';
-        off.onclick = ev => { ev.stopPropagation(); kzDisable(); }; layer.appendChild(off);
-    }
     const count = document.createElement('div'); count.className = 'count'; layer.appendChild(count);
     const end = Date.now() + 60000;   // ホームに戻ってから60秒
     const vanish = () => {
@@ -14893,6 +14893,9 @@ function kzStart() {
                 hole.onclick = () => {
                     hole.onclick = null;
                     playSound('decide');
+                    const cfg = [kzLocal(), kzGlobal].filter(c => c && c.at && (typeof mpNow === 'function' ? mpNow() : Date.now()) >= c.at);
+                    cfg.forEach(c => localStorage.setItem('kazin_end_done', c.at));
+                    if (kzLocal()) localStorage.removeItem('kazin_end');
                     hole.style.left = '50%'; hole.style.top = '50%';
                     hole.classList.add('suck'); black.classList.add('show');
                     setTimeout(() => { try { saveGame(); } catch (e) {} navigateToPage('kazinlive.html'); }, 2800);
@@ -14911,6 +14914,7 @@ function kzStart() {
 async function kzEnable() {
     const scope = document.getElementById('kz-scope').value, v = document.getElementById('kz-at').value;
     const at = v ? new Date(v).getTime() : Date.now() + 10000;
+    localStorage.removeItem('kazin_end_done');
     if (scope === 'me') { localStorage.setItem('kazin_end', JSON.stringify({ at })); }
     else {
         try { await mpInit(); await mpDb.ref('kazinEvent/end').set({ at }); localStorage.setItem('kazin_end_admin', '1'); }
@@ -14927,6 +14931,7 @@ async function kzDisable() {
     showToast('解除しました');
 }
 window.addEventListener('load', async () => {
+    if (location.hash === '#kzoff') await kzDisable();   // 管理者用: URLの末尾に #kzoff を付けて開くと解除
     setInterval(kzTick, 1000);
     try {
         await mpInit();
