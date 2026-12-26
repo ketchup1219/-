@@ -7250,6 +7250,13 @@ function openLoginBonusModal() {
             'ランペイジ砂漠2.png': ['グリッジ・スコーピオン', 'レイダーの一員', 'レイダーの頭', 'ルナリアの隊長'],
             '草原2.png': ['龍グリッジ', '虎グリッジ', '鳥グリッジ', '蛇グリッジ']
         };
+        // 防御力の計算: 防御が上がるほど軽減するが、効果は次第にゆるやかになり、最低でも攻撃の一定割合は通る
+        const DEF_WEIGHT = 0.5;          // 防御力の効き
+        const DEF_MIN_DAMAGE = 0.15;     // 最低でも通るダメージの割合
+        function applyDefense(atk, def) {
+            const guard = Math.max(0, Number(def) || 0) * DEF_WEIGHT;
+            return Math.max(1, Math.ceil(atk * DEF_MIN_DAMAGE), Math.floor(atk * atk / ((atk + guard) || 1)));
+        }
         function setBattleBackground(file) {
             // イベントクエスト(追憶の戦場)は敵ごとの背景を使う
             const stage = battleState.stageName || (state.questPrep && state.questPrep.stageName) || '';
@@ -13126,7 +13133,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const target = alive[Math.floor(Math.random() * alive.length)];
             let dmg = raw;
             if (target.isGuard) { dmg = Math.floor(dmg * 0.2); target.isGuard = false; }
-            dmg = Math.max(1, dmg - Math.floor(target.def * 0.5));
+            dmg = applyDefense(dmg, target.def);
             target.hp = Math.max(0, target.hp - dmg);
             const realIdx = battleState.party.findIndex(c => c === target);
             playSound('hit');
@@ -13885,7 +13892,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 dmg = Math.floor(dmg * 0.2);
                 target.isGuard = false;
             }
-            dmg = Math.max(1, dmg - Math.floor(target.def * 0.5));
+            dmg = applyDefense(dmg, target.def);
 
             // カウンター(2%): 攻撃を受けずに跳ね返し、受けるはずだったダメージの50%を敵に与える
             if (Math.random() < COUNTER_RATE) {
@@ -14665,7 +14672,7 @@ async function applyTransferCode() {
 const BOSS_RUSH_STAGE = 'EVENT: 試練のほこら: ボスラッシュ';
 const KBR_DIFF = { '初級': 1, '中級': 2, '上級': 3, '伝説級': 5, '極級': 10 };   // 敵の強さと報酬の倍率
 const KBR_ROUTE = { normal: ['通常ルート', 1, 1], strong: ['強敵ルート', 1.45, 2], special: ['特殊ルート', 1.15, 1.5], hidden: ['隠しルート', 1.7, 3] };   // [名前, 強さ, 報酬]
-const KBR_REWARD = { kill: { coins: 500, materials: 10 }, special: { gachaTickets: 1 }, m5: { gachaTickets: 5 }, m10: { gachaTickets: 10 }, m15: { grassJewels: 5 }, clear: { grassJewels: 15, gachaTickets: 20 }, first: { grassJewels: 1 }, hidden: { grassJewels: 3 } };
+const KBR_REWARD = { kill: { coins: 500, materials: 10 }, special: { gachaTickets: 1 }, m5: { gachaTickets: 5 }, m10: { gachaTickets: 10 }, m15: {}, clear: { gachaTickets: 20 }, first: {}, hidden: {} };
 
 // 敵: [名前, 画像, HP, 攻撃力, 速さ, 元素, 能力]
 const KBR_ENEMIES = [
