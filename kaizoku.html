@@ -10194,6 +10194,22 @@ DB.coins = (DB.coins || 0) + 100000000000000000
     const code = String(raw || '').trim();
     if (!code) { showAlert('コードを入力してくれ！'); return; }
 
+    // チュートリアルスキップ（報酬なし）
+    if (code === '114514') {
+      DB.tutorialCompleted = DB.tutorialGachaCompleted = DB.tutorialEquipCompleted = true;
+      currentTutorialScenario = null;
+      hideEl('tutorial-overlay');
+      positionTutorialArrow(null);
+      document.querySelectorAll('.tutorial-highlight, .animate-pulse[id^="nav-btn-"], #btn-start-navigation')
+        .forEach(function(e){ e.classList.remove('tutorial-highlight', 'animate-pulse'); });
+      updateLockStatus();
+      try { saveGame(); } catch(e) {}
+      try { updateHeaderUI(); } catch(e) {}
+      closeCodeRedeemModal();
+      showAlert('チュートリアルをスキップしたぞ！');
+      return;
+    }
+
     const entry = REDEEM_CODES[code];
     if (!entry) { showAlert('そのコードは正しくないぞ！\n確認してもう一度試してくれ！'); return; }
 
