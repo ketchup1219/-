@@ -4636,6 +4636,8 @@ function saveGame() { try{ writeSave(); updateMyDataOnFirebase(); checkMissions(
 function writeSave() {
     let prev={}; try { prev=JSON.parse(localStorage.getItem('kaizokus'))||{}; } catch(e){}
     const out=Object.assign({}, DB, {kzBgmVolume:DB.bgmVolume, kzSeVolume:DB.seVolume});
+    // KAZINのデータは常に保存済みの最新を残す（古い控えで上書きしない）
+    if(prev.kazinData!==undefined) out.kazinData=prev.kazinData; else delete out.kazinData;
     ['bgmVolume','seVolume'].forEach(k=>{ const v=prev[k]; if(Number.isInteger(v)&&(v>1||v===0)) out[k]=v; else delete out[k]; });
     localStorage.setItem('kaizokus',JSON.stringify(out));
 }
