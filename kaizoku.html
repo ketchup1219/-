@@ -4631,7 +4631,14 @@ const TUTORIAL_SCENARIOS = { 'battle': [{character:'🦜',text:'ようこそ！�
 let currentTutorialScenario=null, tutorialStep=0;
 
 // --- セーブロード・スタミナ ---
-function saveGame() { try{ localStorage.setItem('kaizokus',JSON.stringify(DB)); updateMyDataOnFirebase(); checkMissions(); }catch(e){} }
+function saveGame() { try{ writeSave(); updateMyDataOnFirebase(); checkMissions(); }catch(e){} }
+// 音量は海賊ゲーム専用の名前で保存し、KAZINの音量(0〜100)は上書きしない
+function writeSave() {
+    let prev={}; try { prev=JSON.parse(localStorage.getItem('kaizokus'))||{}; } catch(e){}
+    const out=Object.assign({}, DB, {kzBgmVolume:DB.bgmVolume, kzSeVolume:DB.seVolume});
+    ['bgmVolume','seVolume'].forEach(k=>{ const v=prev[k]; if(Number.isInteger(v)&&(v>1||v===0)) out[k]=v; else delete out[k]; });
+    localStorage.setItem('kaizokus',JSON.stringify(out));
+}
 function loadGame() {
     try { const saved=localStorage.getItem('kaizokus'); if(saved){ const p=JSON.parse(saved); if(p&&typeof p==='object') for(let k in p) if(p[k]!==undefined&&p[k]!==null) DB[k]=p[k]; } }catch(e){}
     if(!DB.userId||DB.userId==='user_001') DB.userId='PIRATE_'+Math.random().toString(36).substr(2,9).toUpperCase();
@@ -4643,6 +4650,9 @@ function loadGame() {
     if(!DB.crewStats) DB.crewStats={};
     if(!DB.lastPlayedRankingWeek) DB.lastPlayedRankingWeek=''; if(!DB.lastRankingRewardWeek) DB.lastRankingRewardWeek='';
     if(DB.bgmVolume === undefined) DB.bgmVolume = 0.5; if(DB.seVolume === undefined) DB.seVolume = 0.5;
+    if(DB.kzBgmVolume!==undefined) DB.bgmVolume=DB.kzBgmVolume; if(DB.kzSeVolume!==undefined) DB.seVolume=DB.kzSeVolume;
+    // KAZINが0〜100で保存した音量を0〜1に直す
+    ['bgmVolume','seVolume'].forEach(k=>{ let v=Number(DB[k]); if(!Number.isFinite(v)) v=0.5; if(v>1) v/=100; DB[k]=Math.max(0,Math.min(1,v)); });
     saveGame();
 }
 function getItemLevel(id) { return DB.itemLevels[id]||1; }
@@ -10191,7 +10201,7 @@ DB.coins = (DB.coins || 0) + 100000000000000000
   window.redeemCode = function(){
     const input = $('code-redeem-input');
     const raw = input ? input.value : '';
-    const code = String(raw || '').trim();
+    const code = String(raw || '').normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
     if (!code) { showAlert('コードを入力してくれ！'); return; }
 
     // チュートリアルスキップ（報酬なし）
