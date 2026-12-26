@@ -5155,6 +5155,10 @@
                 if (p.level > cap) { p.level = cap; p.exp = 0; }
             });
             if (k.elementUnlocked) state.elementUnlocked = k.elementUnlocked;
+            // 一時停止中は、使用中の超元素を元の基本元素に戻す(解放の記録は残す)
+            if (!SUPER_ELEMENT_ENABLED && SUPER_ELEMENT_KEYS.has(state.player.element)) {
+                state.player.element = Object.keys(ELEMENT_UPGRADE_MAP).find(key => ELEMENT_UPGRADE_MAP[key].unlocks === state.player.element);
+            }
             if (k.skillPanels) state.skillPanels = { ...state.skillPanels, ...k.skillPanels };
             if (Array.isArray(k.skillEngravings)) {
                 state.skillEngravings = k.skillEngravings.filter(e => e && (e.sourceWeaponId != null || e.weaponId != null)).map(e => ({
@@ -10091,7 +10095,7 @@ function openCharStyle() {
         const BASE_ELEMENTS = ['fire', 'ice', 'wind', 'earth', 'grass', 'thunder', 'huh'];
 
         function isElementUnlocked(elemKey) {
-            return BASE_ELEMENTS.includes(elemKey) || state.elementUnlocked.includes(elemKey);
+            return BASE_ELEMENTS.includes(elemKey) || (SUPER_ELEMENT_ENABLED && state.elementUnlocked.includes(elemKey));
         }
 
         let pendingElementKey = null;
@@ -10189,10 +10193,10 @@ function openCharStyle() {
             const rows = [];
             rows.push('<div class="text-[10px] font-black text-slate-400 tracking-widest pt-1 pb-0.5 px-1">元素</div>');
             BASE_ELEMENTS.forEach(key => rows.push(renderElementRow(key, true)));
-            rows.push(`<div class="text-[10px] font-black text-amber-400 tracking-widest pt-2 pb-0.5 px-1 border-t border-white/10 mt-2">超元素${SUPER_ELEMENT_ENABLED ? '' : '（🔒解放は一時停止中）'}</div>`);
+            rows.push(`<div class="text-[10px] font-black text-amber-400 tracking-widest pt-2 pb-0.5 px-1 border-t border-white/10 mt-2">超元素${SUPER_ELEMENT_ENABLED ? '' : '（🔒一時停止中）'}</div>`);
             Object.keys(ELEMENT_UPGRADE_MAP).forEach(baseKey => {
                 const rule = ELEMENT_UPGRADE_MAP[baseKey];
-                const unlocked = state.elementUnlocked.includes(rule.unlocks);
+                const unlocked = isElementUnlocked(rule.unlocks);
                 rows.push(renderElementRow(rule.unlocks, unlocked, baseKey, rule.atLevel));
             });
             listEl.innerHTML = rows.join('');
