@@ -14703,7 +14703,7 @@ function kbrBtn(label, fn, sub = '') { return `<button type="button" class="b" o
 function openBossRush() {
   const d = kbrData();
   kbrView(`<h2 class="text-2xl font-black text-rose-400">BOSS RUSH</h2><small>20連戦・分岐ルート。全滅か撤退で終了(再開なし)。スタミナ30</small>`
-    + Object.keys(KBR_DIFF).map(k => kbrBtn(k, `kbrPrepare('${k}')`, `強さ・報酬 ×${KBR_DIFF[k]}`)).join('')
+    + Object.keys(KBR_DIFF).map(k => kbrBtn(k, `kbrPrepare('${k}')`, `強さ・報酬 ×${KBR_DIFF[k]}　必要スタミナ 30`)).join('')
     + kbrBtn('挑戦記録・ランキング', 'kbrRecords()') + kbrBtn('戻る', 'kbrClose()'));
 }
 function kbrPrepare(k) { kbrDiff = k; kbrClose(); showPartySetup(BOSS_RUSH_STAGE, 30, 1); }
@@ -14785,6 +14785,9 @@ function kbrEnd(clear) {   // 報酬は1回の挑戦につき一度だけ付与
   KBR.newKills.forEach(k => { d.killed[k] = 1; kbrAdd(KBR_REWARD.first); });
   if (KBR.hidden) d.hidden++;
   if (KBR.kills > d.best) { d.best = KBR.kills; d.party = KBR.party; }
+  const r = (d.diff || (d.diff = {}))[kbrDiff] || (d.diff[kbrDiff] = { best: 0, clears: 0, fastest: 0 });   // 難易度ごとの記録
+  r.best = Math.max(r.best, KBR.kills);
+  if (clear) { r.clears++; if (!r.fastest || time < r.fastest) r.fastest = time; }
   Object.entries(KBR.loot).forEach(([k, v]) => state.player[k] = (state.player[k] || 0) + v);
   saveGame(); updateResources(); kbrShare();
   const names = { coins: '草コイン', materials: '草の化石', gachaTickets: '草核', grassJewels: '草ジュエル' };
@@ -14798,20 +14801,29 @@ function kbrExit() {
   openBossRush();
 }
 async function kbrShare() {
-  try { await mpInit(); const d = kbrData(); await mpDb.ref('kazinRush/' + firebase.auth().currentUser.uid).set({ name: state.player.userName || '名無し', best: d.best, clears: d.clears, fastest: d.fastest }); }
+  try { await mpInit(); const d = kbrData(); await mpDb.ref('kazinRush/' + firebase.auth().currentUser.uid).set({ name: state.player.userName || '名無し', best: d.best, clears: d.clears, fastest: d.fastest, diff: d.diff || {} }); }
   catch (e) { console.warn('記録の共有に失敗', e); }
 }
 function kbrTime(ms) { return ms ? `${Math.floor(ms / 60000)}分${Math.floor(ms / 1000) % 60}秒` : '-'; }
-async function kbrRecords() {
+function kbrRecords() {
   const d = kbrData();
-  const mine = `<div class="b">最高撃破数 ${d.best} / 完全クリア ${d.clears}回<small>最速 ${kbrTime(d.fastest)}　挑戦 ${d.tries}回　隠しボス撃破 ${d.hidden}回<br>最終挑戦 ${d.last ? new Date(d.last).toLocaleString('ja-JP') : '-'}<br>最高記録のパーティ: ${kbrEsc(d.party.join('、') || '-')}</small></div>`;
-  const show = rank => kbrView(mine + '<div class="font-black mt-3">ランキング</div>' + rank + kbrBtn('戻る', 'openBossRush()'));
+  kbrView(`<div class="b">最高撃破数 ${d.best} / 完全クリア ${d.clears}回<small>最速 ${kbrTime(d.fastest)}　挑戦 ${d.tries}回　隠しボス撃破 ${d.hidden}回<br>最終挑戦 ${d.last ? new Date(d.last).toLocaleString('ja-JP') : '-'}<br>最高記録のパーティ: ${kbrEsc(d.party.join('、') || '-')}</small></div>`
+    + '<div class="font-black mt-3">ランキングを選択</div>'
+    + kbrBtn('総合', "kbrRanking('')", 'すべての難易度')
+    + Object.keys(KBR_DIFF).map(k => kbrBtn(k, `kbrRanking('${k}')`)).join('')
+    + kbrBtn('戻る', 'openBossRush()'));
+}
+async function kbrRanking(diff) {   // diff が空なら総合
+  const show = body => kbrView(`<div class="font-black text-lg">${diff || '総合'}ランキング</div>` + body + kbrBtn('戻る', 'kbrRecords()'));
   show('<small>読み込み中…</small>');
+  const token = document.getElementById('kbr').firstChild;   // 画面を移動した後は上書きしない
   try {
     await mpInit();
-    const rows = Object.values((await mpDb.ref('kazinRush').once('value')).val() || {}).sort((a, b) => b.best - a.best || (a.fastest || 1e15) - (b.fastest || 1e15)).slice(0, 10);
-    if (document.getElementById('kbr')) show(rows.map((r, i) => `<div class="b">${i + 1}. ${kbrEsc(r.name)}<small>撃破${Number(r.best) || 0}　クリア${Number(r.clears) || 0}回　最速${kbrTime(r.fastest)}</small></div>`).join('') || '<small>まだ記録がありません</small>');
-  } catch (e) { console.warn(e); show('<small>ランキングを読み込めません(Firebaseの設定を確認してください)</small>'); }
+    const all = Object.values((await mpDb.ref('kazinRush').once('value')).val() || {});
+    const rows = all.map(r => { const x = diff ? (r.diff || {})[diff] : r; return x && { name: r.name, best: Number(x.best) || 0, clears: Number(x.clears) || 0, fastest: Number(x.fastest) || 0 }; })
+      .filter(Boolean).sort((a, b) => b.best - a.best || (a.fastest || 1e15) - (b.fastest || 1e15)).slice(0, 10);
+    if (token.isConnected) show(rows.map((r, i) => `<div class="b">${i + 1}. ${kbrEsc(r.name)}<small>撃破${r.best}　クリア${r.clears}回　最速${kbrTime(r.fastest)}</small></div>`).join('') || '<small>まだ記録がありません</small>');
+  } catch (e) { console.warn(e); if (token.isConnected) show('<small>ランキングを読み込めません(Firebaseの設定を確認してください)</small>'); }
 }
 function kbrEsc(s) { return String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`); }
 </script>
@@ -14821,7 +14833,21 @@ function kbrEsc(s) { return String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt
 #kz-end{position:absolute;inset:0;z-index:500;overflow:hidden;transition:background 2s}
 #app-container.kz-hide *{visibility:hidden!important}
 #app-container.kz-hide #home-player-icon,#app-container.kz-hide #home-player-icon *,#app-container.kz-hide #kz-end,#app-container.kz-hide #kz-end *{visibility:visible!important}
-#kz-end .count{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 18px #8b5cf6,0 2px 4px #000}
+#kz-end .count{position:absolute;left:50%;top:22%;width:220px;height:220px;margin:-110px 0 0 -110px;--c:#8b5cf6;--p:100}
+#kz-end .count .ring,#kz-end .count .orbit{position:absolute;inset:0;border-radius:50%}
+#kz-end .count .ring{background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.08) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);filter:drop-shadow(0 0 14px var(--c))}
+#kz-end .count .orbit{inset:-18px;border:2px dashed var(--c);opacity:.7;animation:kz-spin 9s linear infinite}
+#kz-end .count .orbit.o2{inset:-34px;border-style:dotted;animation-duration:14s;animation-direction:reverse}
+#kz-end .count b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:92px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 0 12px var(--c),0 0 36px var(--c),3px 0 #f0f8,-3px 0 #0ff8;animation:kz-num .9s cubic-bezier(.2,1.4,.4,1)}
+#kz-end .count .wave{position:absolute;inset:20px;border-radius:50%;border:4px solid var(--c);animation:kz-wave 1s ease-out forwards}
+#kz-end .count.danger{--c:#f43f5e;animation:kz-shake .35s linear}
+#kz-end .alarm{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #e11d48;opacity:0;animation:kz-alarm 1s ease-out}
+#kz-end i.rise{width:3px;height:3px;bottom:-10px;animation:kz-rise 3s linear forwards}
+@keyframes kz-num{0%{transform:scale(2.2);opacity:0;filter:blur(8px)}60%{opacity:1;filter:none}}
+@keyframes kz-wave{to{transform:scale(2.2);opacity:0}}
+@keyframes kz-shake{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,3px)}}
+@keyframes kz-alarm{30%{opacity:.85}}
+@keyframes kz-rise{to{transform:translateY(-100vh);opacity:0}}
 #kz-end.dark{background:radial-gradient(circle,rgba(11,6,32,.15),rgba(0,0,0,.35))}
 /* ホーム画面.png は表示したままにする */
 #app-container.kz-hide #view-main{visibility:visible!important}
@@ -14903,11 +14929,26 @@ function kzStart() {
             }, 3100);
         }, 3400 + 2000);
     };
+    let shown = -1;
     const step = () => {
         const left = Math.ceil((end - Date.now()) / 1000);
         if (left <= 0) return vanish();
-        count.textContent = left;
-        setTimeout(step, 200);
+        count.style.setProperty('--p', Math.max(0, (end - Date.now()) / 600));
+        if (left !== shown) {   // 1秒ごとの演出
+            shown = left;
+            const danger = left <= 10;
+            count.innerHTML = `<div class="orbit"></div><div class="orbit o2"></div><div class="ring"></div><div class="wave"></div><b>${left}</b>`;
+            count.classList.remove('danger'); void count.offsetWidth; count.classList.toggle('danger', danger);
+            const add = (tag, cls, ms) => { const el = document.createElement(tag); el.className = cls; layer.appendChild(el); setTimeout(() => el.remove(), ms); return el; };
+            if (danger) { add('div', 'alarm', 1000); playSound('tap'); }
+            for (let n = 0; n < (danger ? 18 : 6); n++) {
+                const p = add('i', 'rise', 3000);
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.animationDelay = `${Math.random() * .5}s`;
+                if (danger) p.style.boxShadow = '0 0 10px #f43f5e';
+            }
+        }
+        setTimeout(step, 50);
     };
     step();
 }
