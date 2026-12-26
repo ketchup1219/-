@@ -1019,11 +1019,15 @@
                             <div onclick="showToast('超元素への道は準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-cyan-300">超元素への道</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
                             <div onclick="showToast('覚醒の遺跡は準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-emerald-300">覚醒の遺跡</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
                             <div onclick="showToast('鍵クエストは準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-amber-300">鍵クエスト</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
-                            <div onclick="showToast('試練のほこらは準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-orange-300">試練のほこら</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
+                            <div onclick="navQuestLayer('quest-view-trial')" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-orange-500 hover:bg-white/10"><div><div class="text-base font-black text-orange-300">試練のほこら</div><div class="text-[10px] text-slate-400 mt-0.5">ボスラッシュに挑戦</div></div><span class="text-xl">▶</span></div>
                             <div onclick="navQuestLayer('quest-view-glitch')" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-purple-500 hover:bg-white/10"><div><div class="text-base font-black text-purple-200">追憶の戦場</div><div class="text-[10px] text-slate-400 mt-0.5">グリッジとボスたちに挑戦</div></div><span class="text-xl">▶</span></div>
                         </div>
                     </div>
-                    <div id="quest-view-glitch" class="sub-view">
+                    <div id="quest-view-trial" class="sub-view">
+                    <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-event-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-orange-300">試練のほこら</h2></div>
+                    <div onclick="openBossRush()" class="panel p-4 cursor-pointer border-l-4 border-rose-500"><div class="text-base font-black text-rose-300">ボスラッシュ</div><div class="text-[10px] text-slate-400 mt-1">20連戦・分岐ルートの高難易度コンテンツ</div></div>
+                </div>
+                <div id="quest-view-glitch" class="sub-view">
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-event-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-purple-300">追憶の戦場</h2></div>
                                                 <div class="panel p-3 mb-3 border-purple-500/40 bg-gradient-to-r from-purple-950/70 to-indigo-950/60"><div class="text-[9px] font-black tracking-widest text-purple-300">GLITCH HUNT</div><div class="text-base font-black text-white mt-1">グリッジ討伐戦</div><div class="text-[10px] text-purple-200 mt-1">敵を1体ずつ選んで挑戦できます。各クエストで4種類の難易度を選択します。</div></div>
                                                 <div class="grid grid-cols-1 gap-2 mb-3">
@@ -1400,6 +1404,13 @@
                         </div>
                     </div>
                     <div class="border-t border-white/10 pt-3 mb-3">
+                    <div class="text-[10px] font-black text-violet-300 mb-2">〇時イベント(kazinliveへ移行)</div>
+                    <input id="kz-at" type="datetime-local" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white">
+                    <select id="kz-scope" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"><option value="me">自分だけ</option><option value="all">全員</option></select>
+                    <div class="flex gap-2"><button type="button" onclick="kzEnable()" class="flex-1 panel py-2 rounded text-xs text-violet-200">有効にする</button><button type="button" onclick="kzDisable()" class="flex-1 panel py-2 rounded text-xs text-slate-300">解除</button></div>
+                    <div class="text-[9px] text-slate-400 mt-1">日時が空欄なら10秒後。自分のUID: <span id="kz-uid" style="user-select:all">-</span></div>
+                </div>
+                <div class="border-t border-white/10 pt-3 mb-3">
                         <div class="text-[10px] font-black text-sky-300 mb-2">Adominクエスト</div>
                         <label class="text-[10px] font-black text-sky-200 flex items-center"><input id="admin-adomin-quest" type="checkbox" class="mr-2 w-4 h-4">Adominクエストを有効にする（クエスト一覧に表示）</label>
                         <label class="text-[10px] font-black text-rose-200 flex items-center mt-2"><input id="admin-pvp-unlock" type="checkbox" class="mr-2 w-4 h-4">バトルクエスト(PvP)を有効にする（オフの間は全員、鍵がかかって遊べません）</label>
@@ -5091,6 +5102,7 @@
             else state.player.adventureRankIndex = 0;
             if (k.lastStaminaUpdateTime !== undefined) state.player.lastStaminaUpdateTime = k.lastStaminaUpdateTime;
             if (k.grassJewels !== undefined) state.player.grassJewels = Math.max(0, Number(k.grassJewels) || 0);
+            if (k.bossRush) state.player.bossRush = k.bossRush;
             if (k.rouletteDate !== undefined) state.player.rouletteDate = k.rouletteDate;
             if (k.userIconImage !== undefined) state.player.userIconImage = k.userIconImage;
             if (k.friendCode !== undefined) state.player.friendCode = k.friendCode;
@@ -5216,6 +5228,7 @@
                 adventureLevel: state.player.adventureLevel,
                 adventureRankIndex: state.player.adventureRankIndex,
                 lastStaminaUpdateTime: state.player.lastStaminaUpdateTime,
+                bossRush: state.player.bossRush || null,
                 rouletteDate: state.player.rouletteDate || '',
                 grassJewels: state.player.grassJewels || 0,
                 userIconImage: state.player.userIconImage,
@@ -7231,7 +7244,19 @@ function openLoginBonusModal() {
         }
 
         const KETCHUP_BATTLE_BG = 'ケチャップ戦.png';
+        const EVENT_BATTLE_BGS = {
+            '地下下水道2.png': ['デブグリッジ'], 'せいまろ帝国2.png': ['獣人の警備兵'], 'スイーツ工場2.png': ['チョコグリッジ', 'ホイップグリッチ'],
+            'キングテント2.png': ['雑魚グリッジ', 'ピエログリッジ'], '雪山2.png': ['ゴリラグリッジ'],
+            'ランペイジ砂漠2.png': ['グリッジ・スコーピオン', 'レイダーの一員', 'レイダーの頭', 'ルナリアの隊長'],
+            '草原2.png': ['龍グリッジ', '虎グリッジ', '鳥グリッジ', '蛇グリッジ']
+        };
         function setBattleBackground(file) {
+            // イベントクエスト(追憶の戦場)は敵ごとの背景を使う
+            const stage = battleState.stageName || (state.questPrep && state.questPrep.stageName) || '';
+            if (!file && stage.includes('EVENT: グリッジ討伐戦')) {
+                const found = Object.entries(EVENT_BATTLE_BGS).find(([, names]) => names.some(n => stage.includes(n)));
+                if (found) file = found[0];
+            }
             const arena = document.querySelector('#view-battle .battle-arena-bg');
             if (!arena) return;
             if (file) {
@@ -9921,19 +9946,25 @@ function openCharStyle() {
             if (allEquipmentCheck) allEquipmentCheck.checked = false;
 
             const choices = [];
-            const seen = new Set();
-            inventory.forEach(item => {
-                const key = `${item.type}:${item.name}`;
-                if (!seen.has(key)) { seen.add(key); choices.push({ source: item, label: `${item.name}（${eqTypeNames[item.type] || item.type}）` }); }
+            // すべての装備を、工房と同じ順(種類順 → レアリティの高い順)で並べる
+            const defaultEquipment = (def, type) => {
+                const rarity = def.rarity || 1, isWeapon = type === 'weapon';
+                const isKetchup = KETCHUP_GACHA_ITEMS.some(k => k.type === type && k.name === def.name);
+                const isHeart = isKetchup && type === 'pillow' && def.name === 'ケチャップのこころ';
+                const hp = isHeart ? 150 : rarity * 30, atk = isHeart ? 50 : rarity * (isWeapon ? 40 : 10), dfn = isHeart ? 100 : (isWeapon ? 5 : rarity * 25);
+                return { name: def.name, type, rarity, hp, atk, def: dfn, baseHp: hp, baseAtk: atk, baseDef: dfn, iconFile: def.iconFile || `${def.name}.png`,
+                    ...(isKetchup ? { isKetchup: true } : {}), ...(isHeart ? { isKetchupHeart: true } : {}) };
+            };
+            EQUIPMENT_TYPES.forEach(type => {
+                const list = new Map();
+                getZukanCatalog(type).forEach(def => list.set(def.name, defaultEquipment(def, type)));
+                KETCHUP_GACHA_ITEMS.filter(k => k.type === type && !list.has(k.name)).forEach(k => list.set(k.name, defaultEquipment(k, type)));
+                ADMIN_ONLY_EQUIPMENT.filter(a => a.type === type).forEach(a => list.set(a.name, { ...a }));
+                inventory.filter(item => item.type === type).forEach(item => list.set(item.name, item));   // 所持品はその能力で送る
+                [...list.values()].sort((a, b) => (Number(b.rarity) || 0) - (Number(a.rarity) || 0))
+                    .forEach(source => choices.push({ source: { ...source }, label: `${source.name}（${eqTypeNames[type] || type} ★${source.rarity || 1}）` }));
             });
-            KETCHUP_GACHA_ITEMS.forEach(item => {
-                const key = `${item.type}:${item.name}`;
-                if (!seen.has(key)) { seen.add(key); choices.push({ source: { ...item }, label: `${item.name}（限定）` }); }
-            });
-            // 管理者限定装備はここでのみ選択肢へ追加する。ガチャ定義や図鑑カタログには追加しない。
-            ADMIN_ONLY_EQUIPMENT.forEach(item => {
-                choices.push({ source: { ...item }, label: `${item.name}（管理者限定）` });
-            });            adminEquipmentChoices = choices;
+            adminEquipmentChoices = choices;
             equipmentSelect.innerHTML = '<option value="-1">装備を選択しない</option>' + (choices.length
                 ? choices.map((choice, index) => `<option value="${index}">${choice.label}</option>`).join('')
                 : '<option value="-1">装備がありません</option>');
@@ -12392,6 +12423,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
 
         function showPartySetup(stageName, cost, rewardMult, dailyType = null, mode = 'solo') {
+            if (kzActive()) return showToast('クエストはプレイできません', true);
             if(state.player.stamina < cost) return showToast("スタミナが足りません", true);
             playSound('tap');
             
@@ -13310,6 +13342,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 const eventMult = questDifficultyStatMult(state.questPrep.stageName) * EVENT_ENEMY_STAT_MULT;
                 battleState.enemy = { ...eventEnemy, hp: Math.floor(eventEnemy.hp * eventMult), maxHp: Math.floor(eventEnemy.hp * eventMult), atk: Math.floor(eventEnemy.atk * eventMult), ct: 0, isCharging: false, skillName: '', skillChance: 0 };
             }
+            if (state.questPrep.stageName === BOSS_RUSH_STAGE) kbrStart();
             battleState.stageName = state.questPrep.stageName;
             battleState.rewardMult = state.questPrep.mult;
             battleState.isBattling = true;
@@ -13939,6 +13972,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
         function battleWin() {
             if(!battleState.isBattling) return;
+            if (battleState.stageName === BOSS_RUSH_STAGE) return kbrWin();
             eventStreakWin(battleState.stageName);
             battleState.isBattling = false;
             if (battleState.multiRole) multiOnBattleEnd('win');
@@ -14042,6 +14076,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
 
         function battleLose() {
             if(!battleState.isBattling) return;
+            if (battleState.stageName === BOSS_RUSH_STAGE) return kbrEnd(false);
             eventStreakBreak();
             battleState.isBattling = false;
             if (battleState.multiRole) multiOnBattleEnd('lose');
@@ -14152,6 +14187,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         }
 
         function executeEscape() {
+            if (battleState.stageName === BOSS_RUSH_STAGE && KBR && !KBR.over) { closeModal('modal-confirm'); return kbrEnd(false); }
             if (battleState.pvp) { closeModal('modal-confirm'); pvpForfeit(); return; }   // PvP: 撤退は降参(敗北)
             closeModal('modal-confirm');
             eventStreakBreak();
@@ -14613,6 +14649,284 @@ async function applyTransferCode() {
         if (window.kazinSaveLock) setTimeout(reloadPage, 800);
     } finally { transferBusy = false; }
 }
+</script>
+<style>
+#kbr{position:absolute;inset:0;z-index:300;overflow-y:auto;background:radial-gradient(circle at 50% 20%,#3b0a16,#05030a 70%);padding:20px 14px;text-align:center;color:#fff}
+#kbr .b{display:block;width:100%;max-width:360px;margin:8px auto;padding:12px;border-radius:14px;border:1px solid #f43f5e88;background:#111827ee;font-weight:900;font-size:14px}
+#kbr small{display:block;font-size:11px;color:#94a3b8;font-weight:400}
+#kbr .bar{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;max-width:360px;margin:10px auto;font-size:10px}
+#kbr .bar i{font-style:normal;border-radius:4px;padding:3px 0;background:#1f2937}
+#kbr .bar i.d{background:#059669}#kbr .bar i.n{background:#e11d48}
+#kbr img{width:150px;height:150px;object-fit:contain;margin:auto;animation:kbr-in .7s cubic-bezier(.2,1.5,.4,1)}
+@keyframes kbr-in{from{transform:scale(3);opacity:0}}
+</style>
+<script>
+// ==== ボスラッシュ(20連戦)。数値と報酬はここで調整する ====
+const BOSS_RUSH_STAGE = 'EVENT: 試練のほこら: ボスラッシュ';
+const KBR_DIFF = { '初級': 1, '中級': 2, '上級': 3, '伝説級': 5, '極級': 10 };   // 敵の強さと報酬の倍率
+const KBR_ROUTE = { normal: ['通常ルート', 1, 1], strong: ['強敵ルート', 1.45, 2], special: ['特殊ルート', 1.15, 1.5], hidden: ['隠しルート', 1.7, 3] };   // [名前, 強さ, 報酬]
+const KBR_REWARD = { kill: { coins: 500, materials: 10 }, special: { gachaTickets: 1 }, m5: { gachaTickets: 5 }, m10: { gachaTickets: 10 }, m15: { grassJewels: 5 }, clear: { grassJewels: 15, gachaTickets: 20 }, first: { grassJewels: 1 }, hidden: { grassJewels: 3 } };
+
+// 敵: [名前, 画像, HP, 攻撃力, 速さ, 元素, 能力]
+const KBR_ENEMIES = [
+  ['デブグリッジ','デブグリッジ.png',9500,300,0.7,'earth'], ['チョコグリッジ','チョコグリッジ.png',7000,290,1.0,'huh'],
+  ['ホイップグリッチ','ホイップグリッチ.png',7200,300,1.05,'tree'], ['雑魚グリッジ','雑魚グリッジ.png',6500,310,1.0,'huh'],
+  ['ピエログリッジ','ピエログリッジ.png',7800,360,1.1,'wind'], ['ゴリラグリッジ','喰牙.png',9000,400,0.75,'rock'],
+  ['グリッジ・スコーピオン','グリッジスコーピオン.png',8200,370,0.95,'earth'], ['龍グリッジ','龍グリッジ.png',9500,420,0.8,'flame'],
+  ['虎グリッジ','虎グリッジ.png',9000,400,1.0,'electric'], ['鳥グリッジ','鳥グリッジ.png',8000,380,1.15,'wind'], ['蛇グリッジ','蛇グリッジ.png',8600,400,0.9,'tree']
+];
+const kbrMake = (names, abilities, hpMult = 1) => names.map((n, i) => { const x = KBR_ENEMIES.find(v => v[0] === n); return [x[0], x[1], x[2] * hpMult, x[3], x[4], x[5], abilities[i % abilities.length]]; });
+const KBR_BOSSES = {
+  normal: KBR_ENEMIES,
+  special: kbrMake(KBR_ENEMIES.map(x => x[0]), ['regen', 'rage', 'fast']),
+  hidden: kbrMake(['ゴリラグリッジ', 'グリッジ・スコーピオン'], ['rage'], 1.6),
+  final: kbrMake(['龍グリッジ', '虎グリッジ', '鳥グリッジ', '蛇グリッジ'], ['rage', 'regen'], 2.2)
+};
+const KBR_ABILITY = { regen: '再生(HPが回復し続ける)', rage: '激昂(HP半分で攻撃力1.5倍)', fast: '高速行動', slash: '必殺技「紅桜抜刀斬」' };
+let KBR = null, kbrDiff = '初級', kbrTimer = null;
+
+function kbrData() { return state.player.bossRush || (state.player.bossRush = { best: 0, clears: 0, fastest: 0, tries: 0, last: 0, party: [], hidden: 0, killed: {} }); }
+function kbrView(html) {
+  let el = document.getElementById('kbr');
+  if (!el) { el = document.createElement('div'); el.id = 'kbr'; (document.getElementById('app-container') || document.body).appendChild(el); }
+  el.innerHTML = html;
+}
+function kbrClose() { const el = document.getElementById('kbr'); if (el) el.remove(); }
+function kbrBtn(label, fn, sub = '') { return `<button type="button" class="b" onclick="${fn}">${label}<small>${sub}</small></button>`; }
+function openBossRush() {
+  const d = kbrData();
+  kbrView(`<h2 class="text-2xl font-black text-rose-400">BOSS RUSH</h2><small>20連戦・分岐ルート。全滅か撤退で終了(再開なし)。スタミナ30</small>`
+    + Object.keys(KBR_DIFF).map(k => kbrBtn(k, `kbrPrepare('${k}')`, `強さ・報酬 ×${KBR_DIFF[k]}`)).join('')
+    + kbrBtn('挑戦記録・ランキング', 'kbrRecords()') + kbrBtn('戻る', 'kbrClose()'));
+}
+function kbrPrepare(k) { kbrDiff = k; kbrClose(); showPartySetup(BOSS_RUSH_STAGE, 30, 1); }
+function kbrPick(route, n) {
+  const pool = KBR_BOSSES[n === 20 ? 'final' : route === 'strong' ? 'normal' : route];
+  const list = pool.filter(x => x[0] !== (KBR && KBR.lastName));
+  const [name, img, hp, atk, spd, element, ability] = (list.length ? list : pool)[Math.floor(Math.random() * (list.length || pool.length))];
+  const base = Object.values(EVENT_QUEST_ENEMIES).flat().find(x => x.name === (img && !img.includes('.') ? img : name)) || {};
+  const power = KBR_DIFF[kbrDiff] * KBR_ROUTE[route][1] * (1 + (n - 1) * 0.05);
+  const h = Math.floor(hp * power);
+  return { name: (route === 'strong' && n < 20 ? '強化・' : '') + name, icon: base.icon || '👹', iconImage: img && img.includes('.') ? img : base.iconImage, element: element || base.element, hp: h, maxHp: h, atk: Math.floor(atk * power), spd, ct: 0, isCharging: false, skillName: ability === 'slash' ? '紅桜抜刀斬' : '', skillChance: ability === 'slash' ? 0.25 : 0, ability, route, key: name };
+}
+function kbrStart() {   // startBattle から呼ぶ
+  KBR = { n: 1, kills: 0, loot: {}, start: Date.now(), party: battleState.party.map(c => c.name), over: false, newKills: [] };
+  const d = kbrData(); d.tries++; d.last = Date.now(); saveGame();
+  battleState.enemy = kbrPick('normal', 1); KBR.lastName = battleState.enemy.key;
+  setTimeout(kbrIntro, 0);
+}
+function kbrPause() { battleState.isBattling = false; cancelAnimationFrame(battleState.animationFrameId); clearInterval(kbrTimer); }
+function kbrBar() { return '<div class="bar">' + Array.from({ length: 20 }, (_, i) => `<i class="${i < KBR.kills ? 'd' : i === KBR.n - 1 ? 'n' : ''}">${i + 1}</i>`).join('') + '</div>'; }
+function kbrIntro() {
+  kbrPause();
+  const e = battleState.enemy;
+  kbrView(kbrBar() + `<div class="text-rose-400 font-black tracking-widest">${KBR.n === 20 ? '⚠ FINAL BOSS ⚠' : `BOSS ${KBR.n} / 20`}</div>${e.iconImage ? `<img src="${e.iconImage}" alt="" onerror="this.remove()">` : `<div style="font-size:90px">${e.icon}</div>`}<div class="text-2xl font-black">${e.name}</div><small>${kbrDiff}・${KBR_ROUTE[e.route][0]}　HP ${e.maxHp.toLocaleString()} / 攻撃 ${e.atk.toLocaleString()}<br>${KBR_ABILITY[e.ability] || ''}</small>` + kbrBtn('戦闘開始', 'kbrFight()'));
+}
+function kbrFight() {
+  if (!KBR || KBR.over || battleState.isBattling) return;
+  kbrClose();
+  const e = battleState.enemy, sprite = document.getElementById('enemy-sprite');
+  const bg = Object.entries(EVENT_BATTLE_BGS).find(([, names]) => names.includes(e.key));   // ボスごとの背景(追憶の戦場と共通)
+  setBattleBackground(bg ? bg[0] : null);
+  sprite.classList.remove('enemy-defeated');
+  setBattleEnemyName(e);
+  sprite.innerHTML = e.iconImage ? `<img src="${e.iconImage}" alt="" class="w-56 h-56 object-contain">` : e.icon;
+  battleState.isBattling = true; battleState.lastTime = performance.now();
+  updateBattleUI();
+  battleState.animationFrameId = requestAnimationFrame(battleLoop);
+  kbrTimer = setInterval(() => {   // ボス専用能力
+    if (!battleState.isBattling || battleState.enemy !== e || e.hp <= 0) return;
+    if (e.ability === 'regen') { e.hp = Math.min(e.maxHp, e.hp + Math.ceil(e.maxHp * 0.008)); updateBattleUI(); }
+    if (e.ability === 'rage' && !e.raged && e.hp < e.maxHp / 2) { e.raged = true; e.atk = Math.floor(e.atk * 1.5); showToast(`${e.name}が激昂した！`, true); }
+  }, 1000);
+}
+function kbrAdd(reward, mult = 1) { Object.entries(reward).forEach(([k, v]) => KBR.loot[k] = (KBR.loot[k] || 0) + Math.floor(v * mult)); }
+function kbrWin() {   // battleWin から呼ぶ
+  kbrPause();
+  const e = battleState.enemy, d = kbrData();
+  KBR.kills++;
+  kbrAdd(KBR_REWARD.kill, KBR_DIFF[kbrDiff] * KBR_ROUTE[e.route][2]);
+  if (e.route === 'special') kbrAdd(KBR_REWARD.special);
+  if (e.route === 'hidden') { kbrAdd(KBR_REWARD.hidden); KBR.hidden = true; }
+  if (KBR_REWARD['m' + KBR.kills]) kbrAdd(KBR_REWARD['m' + KBR.kills]);
+  if (!d.killed[e.key]) KBR.newKills.push(e.key);
+  if (KBR.kills >= 20) return setTimeout(() => kbrEnd(true), 900);
+  setTimeout(kbrRoutes, 900);
+}
+function kbrRoutes() {
+  if (!KBR || KBR.over) return;
+  battleState.party.forEach(c => { if (c.hp > 0) c.hp = Math.min(c.maxHp, c.hp + Math.floor(c.maxHp * 0.3)); });
+  const n = KBR.kills + 1; KBR.n = n;
+  let routes = n === 20 ? ['normal'] : ['normal', Math.random() < 0.5 ? 'strong' : 'special'];
+  if (n < 20 && Math.random() < 0.4) routes.push(routes[1] === 'strong' ? 'special' : 'strong');
+  if (n >= 8 && n < 20 && battleState.party.every(c => c.hp > 0) && Math.random() < 0.2) routes.push('hidden');   // 隠しルートの条件: 8戦目以降・全員生存
+  KBR.choices = routes.map(r => kbrPick(r, n));
+  kbrView(kbrBar() + `<div class="font-black text-amber-300">${n === 20 ? '最終決戦' : 'ルートを選択'}</div><small>生存者はHP30%回復</small>`
+    + KBR.choices.map((e, i) => kbrBtn(`${n === 20 ? '最終ボス' : KBR_ROUTE[e.route][0]}：${e.name}`, `kbrChoose(${i})`, `HP ${e.maxHp.toLocaleString()} / 攻撃 ${e.atk.toLocaleString()} / 報酬×${KBR_ROUTE[e.route][2]} ${KBR_ABILITY[e.ability] || ''}`)).join('')
+    + kbrBtn('撤退して報酬を受け取る', 'kbrEnd(false)'));
+}
+function kbrChoose(i) {
+  if (!KBR || KBR.over || !KBR.choices) return;
+  battleState.enemy = KBR.choices[i]; KBR.choices = null; KBR.lastName = battleState.enemy.key;
+  kbrIntro();
+}
+function kbrEnd(clear) {   // 報酬は1回の挑戦につき一度だけ付与
+  if (!KBR || KBR.over) return;
+  KBR.over = true; kbrPause();
+  const d = kbrData(), time = Date.now() - KBR.start;
+  if (clear) { kbrAdd(KBR_REWARD.clear, KBR_DIFF[kbrDiff]); d.clears++; if (!d.fastest || time < d.fastest) d.fastest = time; }
+  KBR.newKills.forEach(k => { d.killed[k] = 1; kbrAdd(KBR_REWARD.first); });
+  if (KBR.hidden) d.hidden++;
+  if (KBR.kills > d.best) { d.best = KBR.kills; d.party = KBR.party; }
+  Object.entries(KBR.loot).forEach(([k, v]) => state.player[k] = (state.player[k] || 0) + v);
+  saveGame(); updateResources(); kbrShare();
+  const names = { coins: '草コイン', materials: '草の化石', gachaTickets: '草核', grassJewels: '草ジュエル' };
+  kbrView(`<h2 class="text-3xl font-black ${clear ? 'text-amber-300' : 'text-slate-300'}">${clear ? '🏆 完全クリア！' : '挑戦終了'}</h2><p>撃破数 ${KBR.kills} / 20</p>`
+    + (Object.entries(KBR.loot).map(([k, v]) => `<div class="b">${names[k]} +${v.toLocaleString()}</div>`).join('') || '<small>報酬はありません</small>')
+    + kbrBtn('ボスラッシュ画面へ戻る', 'kbrExit()'));
+}
+function kbrExit() {
+  KBR = null; stopBattleBgm(); switchLayer('view-main');
+  changeContent('content-quest'); switchSubView('content-quest', 'quest-view-trial');
+  openBossRush();
+}
+async function kbrShare() {
+  try { await mpInit(); const d = kbrData(); await mpDb.ref('kazinRush/' + firebase.auth().currentUser.uid).set({ name: state.player.userName || '名無し', best: d.best, clears: d.clears, fastest: d.fastest }); }
+  catch (e) { console.warn('記録の共有に失敗', e); }
+}
+function kbrTime(ms) { return ms ? `${Math.floor(ms / 60000)}分${Math.floor(ms / 1000) % 60}秒` : '-'; }
+async function kbrRecords() {
+  const d = kbrData();
+  const mine = `<div class="b">最高撃破数 ${d.best} / 完全クリア ${d.clears}回<small>最速 ${kbrTime(d.fastest)}　挑戦 ${d.tries}回　隠しボス撃破 ${d.hidden}回<br>最終挑戦 ${d.last ? new Date(d.last).toLocaleString('ja-JP') : '-'}<br>最高記録のパーティ: ${kbrEsc(d.party.join('、') || '-')}</small></div>`;
+  const show = rank => kbrView(mine + '<div class="font-black mt-3">ランキング</div>' + rank + kbrBtn('戻る', 'openBossRush()'));
+  show('<small>読み込み中…</small>');
+  try {
+    await mpInit();
+    const rows = Object.values((await mpDb.ref('kazinRush').once('value')).val() || {}).sort((a, b) => b.best - a.best || (a.fastest || 1e15) - (b.fastest || 1e15)).slice(0, 10);
+    if (document.getElementById('kbr')) show(rows.map((r, i) => `<div class="b">${i + 1}. ${kbrEsc(r.name)}<small>撃破${Number(r.best) || 0}　クリア${Number(r.clears) || 0}回　最速${kbrTime(r.fastest)}</small></div>`).join('') || '<small>まだ記録がありません</small>');
+  } catch (e) { console.warn(e); show('<small>ランキングを読み込めません(Firebaseの設定を確認してください)</small>'); }
+}
+function kbrEsc(s) { return String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`); }
+</script>
+<style>
+#app-container.kz-lock .nav-btn:not([onclick*="content-home"]){pointer-events:none;position:relative;filter:grayscale(1);opacity:.5}
+#app-container.kz-lock .nav-btn:not([onclick*="content-home"])::after{content:"🔒";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+#kz-end{position:absolute;inset:0;z-index:500;overflow:hidden;transition:background 2s}
+#app-container.kz-hide *{visibility:hidden!important}
+#app-container.kz-hide #home-player-icon,#app-container.kz-hide #home-player-icon *,#app-container.kz-hide #kz-end,#app-container.kz-hide #kz-end *{visibility:visible!important}
+#kz-end .count{position:absolute;left:0;right:0;top:18%;text-align:center;font-size:64px;font-weight:900;color:#fff;text-shadow:0 0 18px #8b5cf6,0 2px 4px #000}
+#kz-end.dark{background:radial-gradient(circle,#0b0620,#000 70%)}
+#kz-end i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff;animation:kz-fly 2.6s ease-out forwards}
+@keyframes kz-fly{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
+#kz-end .hole{position:absolute;width:min(92%,380px);aspect-ratio:1;transform:translate(-50%,-50%) scale(0);opacity:0;transition:transform 3s cubic-bezier(.2,.8,.2,1),opacity 3s;pointer-events:none;border-radius:50%;cursor:pointer}
+#kz-end .hole.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+#kz-end .hole img{width:100%;height:100%;object-fit:contain;border-radius:50%;animation:kz-spin 7s linear infinite;filter:drop-shadow(0 0 35px #8b5cf6)}
+#kz-end .hole.suck{transition:transform 2.4s cubic-bezier(.6,0,.9,.4);transform:translate(-50%,-50%) scale(9) rotate(900deg)}
+#kz-end .black{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s 1.6s}
+#kz-end .black.show{opacity:1}
+#kz-end .off{position:absolute;bottom:14px;right:14px;font-size:11px;color:#94a3b8;border:1px solid #475569;border-radius:8px;padding:6px 10px}
+@keyframes kz-spin{to{transform:rotate(360deg)}}
+</style>
+<script>
+// ==== 〇時イベント(kazinlive への移行) ====
+let kzGlobal = null, kzStarted = false;
+function kzLocal() { try { return JSON.parse(localStorage.getItem('kazin_end')); } catch (e) { return null; } }
+function kzActive() { return [kzLocal(), kzGlobal].some(c => c && c.at && (typeof mpNow === 'function' ? mpNow() : Date.now()) >= c.at); }
+function kzTick() {
+    if (!kzActive()) { if (kzStarted) location.reload(); return; }
+    if (kzStarted) return;
+    if (battleState.isBattling) {   // プレイ中のクエストはクリア扱いで終了(PvPは決着まで待つ)
+        if (battleState.pvp) return;
+        if (battleState.stageName === BOSS_RUSH_STAGE) return kbrEnd(false);
+        battleState.enemy.hp = 0; updateBattleUI(); battleWin(); return;
+    }
+    // リザルトを閉じてから、ホーム側の演出を始める
+    if (document.getElementById('modal-result').classList.contains('active') || document.getElementById('kbr')) return;
+    if (!document.getElementById('view-main').getClientRects().length) return;
+    kzStart();
+}
+function kzStart() {
+    kzStarted = true;
+    document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id));
+    changeContent('content-home', document.querySelector('.nav-btn[onclick*="content-home"]'));
+    const app = document.getElementById('app-container');
+    app.classList.add('kz-lock');
+    const layer = document.createElement('div'); layer.id = 'kz-end'; app.appendChild(layer);   // 全操作を受け止める
+    if (kzLocal() || localStorage.getItem('kazin_end_admin')) {
+        const off = document.createElement('button'); off.className = 'off'; off.textContent = '管理者: 解除';
+        off.onclick = ev => { ev.stopPropagation(); kzDisable(); }; layer.appendChild(off);
+    }
+    const count = document.createElement('div'); count.className = 'count'; layer.appendChild(count);
+    const end = Date.now() + 60000;   // ホームに戻ってから60秒
+    const vanish = () => {
+        count.remove();
+        const icon = document.getElementById('home-player-icon'), a = app.getBoundingClientRect(), r = icon.getBoundingClientRect();
+        const x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2;
+        // アイコン以外のすべてを非表示にする
+        app.classList.add('kz-hide');
+        for (let n = 0; n < 160; n++) {
+            const p = document.createElement('i');
+            p.style.left = `${x + (Math.random() - .5) * r.width}px`; p.style.top = `${y + (Math.random() - .5) * r.height}px`;
+            p.style.setProperty('--x', `${(Math.random() - .5) * 240}px`); p.style.setProperty('--y', `${-Math.random() * 260 + 40}px`);
+            p.style.animationDelay = `${Math.random() * .8}s`;
+            layer.appendChild(p);
+        }
+        icon.style.transition = 'opacity 1.8s, filter 1.8s'; icon.style.filter = 'brightness(8)'; icon.style.opacity = '0';
+        // アイコンが消えきる(約3.4秒)→ 2秒後にワームホール
+        setTimeout(() => {
+            layer.classList.add('dark');
+            const hole = document.createElement('div'); hole.className = 'hole';
+            hole.style.left = `${x}px`; hole.style.top = `${y}px`;
+            hole.innerHTML = '<img src="ワームホール.png" alt="ワームホール">';
+            const black = document.createElement('div'); black.className = 'black';
+            layer.append(hole, black);
+            requestAnimationFrame(() => requestAnimationFrame(() => hole.classList.add('show')));
+            setTimeout(() => {   // 表示しきってから押せるようにする
+                hole.style.pointerEvents = 'auto';
+                hole.onclick = () => {
+                    hole.onclick = null;
+                    playSound('decide');
+                    hole.style.left = '50%'; hole.style.top = '50%';
+                    hole.classList.add('suck'); black.classList.add('show');
+                    setTimeout(() => { try { saveGame(); } catch (e) {} navigateToPage('kazinlive.html'); }, 2800);
+                };
+            }, 3100);
+        }, 3400 + 2000);
+    };
+    const step = () => {
+        const left = Math.ceil((end - Date.now()) / 1000);
+        if (left <= 0) return vanish();
+        count.textContent = left;
+        setTimeout(step, 200);
+    };
+    step();
+}
+async function kzEnable() {
+    const scope = document.getElementById('kz-scope').value, v = document.getElementById('kz-at').value;
+    const at = v ? new Date(v).getTime() : Date.now() + 10000;
+    if (scope === 'me') { localStorage.setItem('kazin_end', JSON.stringify({ at })); }
+    else {
+        try { await mpInit(); await mpDb.ref('kazinEvent/end').set({ at }); localStorage.setItem('kazin_end_admin', '1'); }
+        catch (e) { console.warn(e); return showToast('全員への設定に失敗しました(Firebaseのルールを確認)', true); }
+    }
+    showToast(`${scope === 'me' ? '自分だけ' : '全員'}に設定: ${new Date(at).toLocaleString('ja-JP')}`);
+}
+async function kzDisable() {
+    localStorage.removeItem('kazin_end');
+    if (localStorage.getItem('kazin_end_admin')) {
+        try { await mpInit(); await mpDb.ref('kazinEvent/end').remove(); localStorage.removeItem('kazin_end_admin'); kzGlobal = null; }
+        catch (e) { console.warn(e); return showToast('全員の解除に失敗しました', true); }
+    }
+    showToast('解除しました');
+}
+window.addEventListener('load', async () => {
+    setInterval(kzTick, 1000);
+    try {
+        await mpInit();
+        document.getElementById('kz-uid').textContent = firebase.auth().currentUser.uid;
+        mpDb.ref('kazinEvent/end').on('value', s => kzGlobal = s.val(), e => console.warn(e));
+    } catch (e) { console.warn('イベント設定を取得できません', e); }
+});
 </script>
 </body>
 </html>
