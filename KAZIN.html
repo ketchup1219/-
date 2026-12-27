@@ -60,6 +60,8 @@
     })();
 </script>
     <meta charset="UTF-8">
+    <!-- タイトルのスタートボタンを最初に読み込む -->
+    <link rel="preload" as="image" href="スタートボタン.png" fetchpriority="high">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>KAZIN - ULTIMATE MAX</title>
     <!-- Tailwind CSS -->
@@ -811,7 +813,7 @@
                 <div class="absolute bottom-[10%] left-0 right-0 text-center pointer-events-auto">
                     <div class="absolute -inset-3 bg-gradient-to-r from-amber-500 to-purple-600 rounded-full blur-xl opacity-50 animate-pulse"></div>
                     <button type="button" onclick="startGame()" class="p-0 bg-transparent border-0 animate-float relative z-10 cursor-pointer pointer-events-auto" aria-label="TAP TO START">
-                        <img src="スタートボタン.png" alt="TAP TO START" class="w-[min(72vw,280px)] h-auto object-contain scale-[1.35]">
+                        <img src="スタートボタン.png" fetchpriority="high" loading="eager" alt="TAP TO START" class="w-[min(72vw,280px)] h-auto object-contain scale-[1.35]">
                     </button>
                 </div>
             </div>
@@ -843,10 +845,11 @@
                                 <span id="header-stamina" class="text-base font-mono font-black text-white leading-none">100/100</span>
                             </div>
                         </div>
-                        <div class="panel header-pill px-2.5 py-2 flex items-center border border-amber-500/40 flex-shrink-0" title="草コイン"><img src="草コイン.png" alt="草コイン" class="w-7 h-7 mr-1.5 object-contain"><span id="header-coin" class="text-base font-mono font-black text-amber-200">0</span></div>
+                        <div role="button" aria-label="草の化石を草コインに交換" onclick="playSound('tap'); requestExchangePurchase('fossil', 'fossil_to_coin')" style="cursor:pointer" class="panel header-pill px-2.5 py-2 flex items-center border border-amber-500/40 flex-shrink-0" title="草コイン"><img src="草コイン.png" alt="草コイン" class="w-7 h-7 mr-1.5 object-contain"><span id="header-coin" class="text-base font-mono font-black text-amber-200">0</span></div>
                         <div class="panel header-pill px-2.5 py-2 flex items-center border border-fuchsia-500/40 flex-shrink-0" title="草核"><img src="草核.png" alt="草核" class="w-7 h-7 mr-1.5 object-contain"><span id="header-ticket" class="text-base font-mono font-black text-fuchsia-300">0</span></div>
                         <div onclick="openModal('modal-jewel-exchange')" class="panel header-pill px-2.5 py-2 flex items-center border border-red-400/40 flex-shrink-0 cursor-pointer" title="草ジュエル交換"><img src="草ジュエル.png" alt="草ジュエル" class="w-7 h-7 mr-1.5 object-contain"><span id="header-jewel" class="text-base font-mono font-black text-red-200">0</span></div>
-                        <div class="panel header-pill px-2.5 py-2 flex items-center border border-emerald-400/40 flex-shrink-0" title="草の化石"><img src="草の化石.png" alt="草の化石" class="w-7 h-7 mr-1.5 object-contain"><span id="header-materials" class="text-base font-mono font-black text-emerald-200">0</span></div>
+                        <div role="button" aria-label="草コインを草の化石に交換" onclick="playSound('tap'); requestExchangePurchase('coin', 'coin_to_fossil')" style="cursor:pointer" class="panel header-pill px-2.5 py-2 flex items-center border border-emerald-400/40 flex-shrink-0" title="草の化石"><img src="草の化石.png" alt="草の化石" class="w-7 h-7 mr-1.5 object-contain"><span id="header-materials" class="text-base font-mono font-black text-emerald-200">0</span></div>
+                    <div class="panel header-pill px-2.5 py-2 flex items-center border border-lime-400/40 flex-shrink-0" title="草キー"><img src="草キー.png" alt="草キー" class="w-7 h-7 mr-1.5 object-contain"><span id="header-grass-keys" class="text-base font-mono font-black text-lime-200">0</span></div>
                     </div>
             </div>
 
@@ -1016,7 +1019,7 @@
                         <div class="space-y-3">
                             <div onclick="showToast('超元素への道は準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-cyan-300">超元素への道</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
                             <div onclick="showToast('覚醒の遺跡は準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-emerald-300">覚醒の遺跡</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
-                            <div onclick="showToast('鍵クエストは準備中です', true)" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-amber-300">鍵クエスト</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
+                            <div onclick="navQuestLayer('quest-view-key')" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-amber-500 hover:bg-white/10"><div><div class="text-base font-black text-amber-300">鍵クエスト</div><div class="text-[10px] text-slate-400 mt-0.5">デイリーの3倍の敵と報酬</div></div><span class="text-xl">▶</span></div>
                             <div onclick="navQuestLayer('quest-view-trial')" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-orange-500 hover:bg-white/10"><div><div class="text-base font-black text-orange-300">試練のほこら</div><div class="text-[10px] text-slate-400 mt-0.5">ボスラッシュに挑戦</div></div><span class="text-xl">▶</span></div>
                             <div onclick="navQuestLayer('quest-view-glitch')" class="panel p-4 flex items-center justify-between cursor-pointer border-l-4 border-purple-500 hover:bg-white/10"><div><div class="text-base font-black text-purple-200">追憶の戦場</div><div class="text-[10px] text-slate-400 mt-0.5">グリッジとボスたちに挑戦</div></div><span class="text-xl">▶</span></div>
                         </div>
@@ -1026,6 +1029,12 @@
                     <div onclick="openBossRush()" class="panel p-4 cursor-pointer border-l-4 border-rose-500"><div class="text-base font-black text-rose-300">ボスラッシュ</div><div class="text-[10px] text-slate-400 mt-1">20連戦・分岐ルートの高難易度コンテンツ</div></div>
                             <div onclick="showToast('スコアアタックは準備中です', true)" class="panel mt-2 p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-sky-300">スコアアタック</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
                             <div onclick="showToast('レイドバトルは準備中です', true)" class="panel mt-2 p-4 flex items-center justify-between cursor-pointer border-l-4 border-slate-600 opacity-60"><div><div class="text-base font-black text-rose-300">レイドバトル</div><div class="text-[10px] text-slate-400 mt-0.5">準備中</div></div><span class="text-xl">🔒</span></div>
+                </div>
+                <div id="quest-view-key" class="sub-view">
+                    <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-event-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-amber-300">鍵クエスト</h2></div>
+                    <div onclick="askPlayQuest('草コインクエスト', () => showPartySetup('KEY: 草コインクエスト', DAILY_QUEST_COST, 1), 'スタミナ15と草キー1個を消費します')" class="panel p-4 mb-2 cursor-pointer border-l-4 border-amber-500"><div class="text-base font-black text-amber-200">草コインクエスト</div><div class="text-[11px] text-slate-300 mt-1"><img src="草コイン.png" alt="" class="inline-block w-4 h-4 object-contain"> 草コイン +15,000　敵の強さ3倍　スタミナ15　<img src="草キー.png" alt="" class="inline-block w-4 h-4 object-contain">草キー1個</div></div>
+                    <div onclick="askPlayQuest('草の化石クエスト', () => showPartySetup('KEY: 草の化石クエスト', DAILY_QUEST_COST, 1), 'スタミナ15と草キー3個を消費します')" class="panel p-4 mb-2 cursor-pointer border-l-4 border-amber-500"><div class="text-base font-black text-amber-200">草の化石クエスト</div><div class="text-[11px] text-slate-300 mt-1"><img src="草の化石.png" alt="" class="inline-block w-4 h-4 object-contain"> 草の化石 +300　敵の強さ3倍　スタミナ15　<img src="草キー.png" alt="" class="inline-block w-4 h-4 object-contain">草キー3個</div></div>
+                    <div onclick="askPlayQuest('草核クエスト', () => showPartySetup('KEY: 草核クエスト', DAILY_QUEST_COST, 1), 'スタミナ15と草キー5個を消費します')" class="panel p-4 mb-2 cursor-pointer border-l-4 border-amber-500"><div class="text-base font-black text-amber-200">草核クエスト</div><div class="text-[11px] text-slate-300 mt-1"><img src="草核.png" alt="" class="inline-block w-4 h-4 object-contain"> 草核 +30　敵の強さ3倍　スタミナ15　<img src="草キー.png" alt="" class="inline-block w-4 h-4 object-contain">草キー5個</div></div>
                 </div>
                 <div id="quest-view-glitch" class="sub-view">
                         <div class="flex items-center mb-3 border-b border-white/10 pb-2"><button onclick="navQuestLayer('quest-view-event-top')" class="panel px-3 py-1 text-xs mr-3">◀</button><h2 class="text-sm font-black text-purple-300">追憶の戦場</h2></div>
@@ -4777,10 +4786,33 @@
                 const rewardKey = `${type}:${item.name}`;
                 const rewardClaimed = state.zukanRewardsClaimed.includes(rewardKey);
                 const icon = getItemIcon(item);
-                const claimAction = owned && !rewardClaimed ? ` onclick='claimZukanReward(${JSON.stringify(type)}, ${JSON.stringify(item.name)}, ${item.rarity}, this)'` : '';
-                const rewardLabel = owned ? (rewardClaimed ? '受け取り済み' : `タップで草核+${item.rarity}`) : '';
+                const claimAction = owned && !rewardClaimed ? ` onclick='claimZukanReward(${JSON.stringify(type)}, ${JSON.stringify(item.name)}, ${item.rarity}, this)'` : rewardClaimed ? ` onclick='showZukanDetail(${JSON.stringify(type)}, ${JSON.stringify(item.name)}, ${item.rarity})'` : '';
+                const rewardLabel = owned ? (rewardClaimed ? 'タップで詳細' : `タップで草核+${item.rarity}`) : '';
                 return `<div class="zukan-card panel p-2 flex flex-col items-center justify-center text-center border-${owned ? 'sky' : 'slate'}-500/30 ${owned ? '' : 'opacity-80'}${owned && !rewardClaimed ? ' cursor-pointer' : ''}"${claimAction}><div class="zukan-icon ${owned ? '' : 'silhouette'}">${icon}</div><div class="text-[8px] font-black ${owned ? 'text-white' : 'text-slate-500'} mt-1 leading-tight">${owned ? item.name : '？？？？？？'}</div><div class="text-[8px] text-amber-300 mt-0.5">${'★'.repeat(item.rarity)}</div>${rewardLabel ? `<div class="text-[7px] ${rewardClaimed ? 'text-slate-400' : 'text-fuchsia-300'} mt-1 font-black">${rewardLabel}</div>` : ''}</div>`;
             }).join('')}</div>${moreButton}`;
+        }
+
+        // 草核を受け取った装備の詳細(初期ステータス・相性の良い元素・入手方法)
+        function showZukanDetail(type, name, rarity) {
+            const ketchup = KETCHUP_GACHA_ITEMS.some(k => k.type === type && k.name === name);
+            const starter = type === 'pillow' && name === '冒険者のこころ', tomato = type === 'pillow' && name === 'ケチャップのこころ';
+            const weapon = type === 'weapon';
+            const hp = starter ? 15 : tomato ? 150 : rarity * 30, atk = starter ? 5 : tomato ? 50 : rarity * (weapon ? 40 : 10), def = starter ? 3 : tomato ? 100 : weapon ? 5 : rarity * 25;
+            const group = getElementEquipmentGroup({ type, name });
+            const names = { fire: '火・炎', ice: '水・氷', wind: '風・嵐', earth: '土・岩', grass: '草・花', thunder: '電・雷' };
+            const element = group === '__all__' ? 'すべての元素' : names[group] || '特になし';
+            const source = starter ? '最初から所持している装備' : tomato ? '交換所' : ketchup ? 'ケチャップガチャ' : type === 'accessory' ? '交換・イベントなど' : type === 'pillow' ? 'イベントなど' : '装備ガチャ';
+            let el = document.getElementById('zukan-detail');
+            if (!el) {
+                el = document.createElement('div'); el.id = 'zukan-detail';
+                el.style.cssText = 'position:absolute;inset:0;z-index:260;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px';
+                el.onclick = ev => { if (ev.target === el) el.remove(); };
+                document.getElementById('app-container').appendChild(el);
+            }
+            const line = (label, value) => `<div class="flex justify-between bg-black/50 rounded p-2 text-sm"><span class="text-slate-400">${label}</span><b class="text-white text-right">${value}</b></div>`;
+            el.innerHTML = `<div class="panel p-4 rounded-xl w-full max-w-xs space-y-2 border-sky-500/40"><div class="text-center font-black text-sky-200">${name}<div class="text-amber-300 text-xs">★${rarity}</div></div>`
+                + line('初期HP', hp) + line('初期攻撃力', atk) + line('初期防御力', def) + line('強くなる元素', element) + line('入手方法', source)
+                + `<button type="button" onclick="document.getElementById('zukan-detail').remove()" class="w-full panel py-2 rounded font-bold text-xs text-slate-300">閉じる</button></div>`;
         }
 
         function playZukanRewardEffect(card) {
@@ -5103,6 +5135,7 @@
             if (k.lastStaminaUpdateTime !== undefined) state.player.lastStaminaUpdateTime = k.lastStaminaUpdateTime;
             if (k.grassJewels !== undefined) state.player.grassJewels = Math.max(0, Number(k.grassJewels) || 0);
             if (k.bossRush) state.player.bossRush = k.bossRush;
+            if (k.grassKeys !== undefined) state.player.grassKeys = Number(k.grassKeys) || 0;
             if (k.rouletteDate !== undefined) state.player.rouletteDate = k.rouletteDate;
             if (k.userIconImage !== undefined) state.player.userIconImage = k.userIconImage;
             if (k.friendCode !== undefined) state.player.friendCode = k.friendCode;
@@ -5229,6 +5262,7 @@
                 adventureRankIndex: state.player.adventureRankIndex,
                 lastStaminaUpdateTime: state.player.lastStaminaUpdateTime,
                 bossRush: state.player.bossRush || null,
+                grassKeys: state.player.grassKeys || 0,
                 rouletteDate: state.player.rouletteDate || '',
                 grassJewels: state.player.grassJewels || 0,
                 userIconImage: state.player.userIconImage,
@@ -5317,7 +5351,7 @@
                 const milestone = day === 7;
                 const cls = completed ? 'bg-emerald-500/30 border-emerald-300 text-emerald-100' : current ? 'bg-amber-400/25 border-amber-300 text-amber-100 ring-1 ring-amber-300' : 'bg-slate-800/80 border-slate-600 text-slate-500';
                 const stamp = completed && day === dayInCycle && rewardedToday ? '<span class="login-stamp">済</span>' : '';   // 今日の分のスタンプ
-                return `<div class="relative rounded-lg border ${cls} py-1.5 flex flex-col items-center justify-center min-w-0">${stamp}<span class="text-[8px] font-black">${day}日</span><span class="text-sm leading-none mt-0.5">${completed ? '✓' : milestone ? '💎' : '🎁'}</span><span class="text-[7px] mt-0.5 truncate w-full">${milestone ? '特別報酬' : 'ランダム'}</span></div>`;
+                return `<div class="relative rounded-lg border ${cls} py-1.5 flex flex-col items-center justify-center min-w-0">${stamp}<span class="text-[8px] font-black">${day}日</span><span class="text-sm leading-none mt-0.5">${completed ? '✓' : milestone ? '<img src="草ジュエル.png" alt="草ジュエル" class="w-5 h-5 object-contain inline-block align-middle">' : '🎁'}</span><span class="text-[7px] mt-0.5 truncate w-full">${milestone ? '特別報酬' : 'ランダム'}</span></div>`;
             }).join('');
         }
 
@@ -5335,7 +5369,7 @@
             const remaining = streak > 0 && streak % 7 === 0 ? 7 : 7 - (streak % 7 || 0);
             if (progressEl) progressEl.innerText = `次の特別報酬まであと${remaining}日`;
             if (statusEl) statusEl.innerText = rewardedToday ? '本日のログインボーナスをポストに送りました。ポストから受け取れます' : '毎日ポストにログインボーナスが届きます（7日目は草ジュエル×3＋ランダム報酬）';
-            if (lastRewardEl && bonus.lastReward) lastRewardEl.innerText = `前回のランダム報酬：${bonus.lastReward.icon} ${bonus.lastReward.name} ×${bonus.lastReward.amount}`;
+            if (lastRewardEl && bonus.lastReward) lastRewardEl.innerHTML = `前回のランダム報酬：<img src="${{ coins: '草コイン', gachaTickets: '草核', materials: '草の化石', stamina: 'スタミナ' }[bonus.lastReward.key] || '草コイン'}.png" alt="" class="w-5 h-5 object-contain inline-block align-middle"> ${bonus.lastReward.name} ×${bonus.lastReward.amount}`;
             if (badgeEl) badgeEl.classList.add('hidden'); // 報酬はポストに届くので、ポスト側のバッジで知らせる
             renderLoginBonusCalendar(streak, rewardedToday);
         }
@@ -5482,9 +5516,11 @@ function openLoginBonusModal() {
         const EXCHANGE_ITEMS = {
             coin: [
                 { id: 'stamina_recover_exchange', name: 'スタミナ回復', desc: 'スタミナを全回復する', icon: '<img src="スタミナ.png" alt="スタミナ" class="w-7 h-7 object-contain">', cost: 1000, effect: { staminaFull: true } },
+                { id: 'coin_to_fossil', name: '草の化石 x1', desc: '草コイン500枚で草の化石1個に交換する', icon: '<img src="草の化石.png" alt="草の化石" class="w-8 h-8 object-contain">', cost: 500, effect: { materials: 1 } },
                 { id: 'grass_jewel_coin', name: '草ジュエル x1', desc: '草コイン1億枚で草ジュエル1個に交換する', icon: '<img src="草ジュエル.png" alt="草ジュエル" class="w-8 h-8 object-contain">', cost: 100000000, effect: { grassJewels: 1 } }
             ],
             fossil: [
+                { id: 'fossil_to_coin', name: '草コイン x500', desc: '草の化石1個で草コイン500枚に交換する', icon: '<img src="草コイン.png" alt="草コイン" class="w-8 h-8 object-contain">', cost: 1, effect: { coins: 500 } },
                 { id: 'grass_jewel_fossil', name: '草ジュエル x1', desc: '草の化石20万個で草ジュエル1個に交換する', icon: '<img src="草ジュエル.png" alt="草ジュエル" class="w-8 h-8 object-contain">', cost: 200000, effect: { grassJewels: 1 } }
             ],
             core: [
@@ -6120,6 +6156,8 @@ function openLoginBonusModal() {
         }
 
         function updateResources() {
+            const keyEl = document.getElementById('header-grass-keys');
+            if (keyEl) keyEl.innerText = (state.player.grassKeys || 0).toLocaleString();
             updateStaminaRecovery();
             updateMissionBadge();
             updateAdventureRankDisplay();
@@ -6574,11 +6612,11 @@ function openLoginBonusModal() {
                 const img = new Image();
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
-                    canvas.width = 128; canvas.height = 128;
-                    const ctx = canvas.getContext('2d');
+                    canvas.width = canvas.height = Math.min(512, img.width, img.height);
+                    const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high';
                     const size = Math.min(img.width, img.height);
-                    ctx.drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 128, 128);
-                    state.player.userIconImage = canvas.toDataURL('image/jpeg', 0.8);
+                    ctx.drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, canvas.width, canvas.height);
+                    state.player.userIconImage = canvas.toDataURL('image/jpeg', 0.92);
                     renderInitialProfileIconPreview();
                     showToast('画像を設定しました');
                 };
@@ -9693,14 +9731,14 @@ function openCharStyle() {
             reader.onload = (e) => {
                 const img = new Image();
                 img.onload = () => {
-                    // 128x128にリサイズ・圧縮してセーブ容量を抑える
+                    // 最大512x512にリサイズ・圧縮(ホーム画面で粗く見えない大きさ)
                     const canvas = document.createElement('canvas');
-                    canvas.width = 128; canvas.height = 128;
-                    const ctx = canvas.getContext('2d');
+                    canvas.width = canvas.height = Math.min(512, img.width, img.height);
+                    const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high';
                     const size = Math.min(img.width, img.height);
                     const sx = (img.width - size) / 2, sy = (img.height - size) / 2;
-                    ctx.drawImage(img, sx, sy, size, size, 0, 0, 128, 128);
-                    state.player.userIconImage = canvas.toDataURL('image/jpeg', 0.8);
+                    ctx.drawImage(img, sx, sy, size, size, 0, 0, canvas.width, canvas.height);
+                    state.player.userIconImage = canvas.toDataURL('image/jpeg', 0.92);
                     renderProfileIconPreview();
                     showToast('画像を設定しました (SAVEで確定)');
                 };
@@ -11874,7 +11912,18 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         function friendPublicEquipment() {
             const out = [], eq = state.charEquip?.player?.equipped || {};
             Object.keys(eq).forEach(type => { const item = getInventoryItemById(eq[type]); if (!item) return; out.push({name:mpClean(item.name,30),type:mpClean(item.type||type,16),icon:mpClean(item.icon,8),im:mpSafeImg(item.iconImage),rarity:Number(item.rarity)||1,level:Number(item.level)||1,enhanceCount:Number(item.enhanceCount)||0,fusionCount:Number(item.fusionCount)||0}); }); return out;
-        }        function friendProfilePayload() {
+        }        function friendLevelInfo() {   // フレンドに公開する冒険レベルと元素レベル
+            const els = {};
+            Object.keys(ELEMENTS).forEach(k => {
+                const lv = (state.elementProgress[k] || {}).level || 1;
+                if (BASE_ELEMENTS.includes(k) || lv > 1) els[k] = lv;
+            });
+            return { advLv: state.player.adventureLevel || 1, advRank: state.player.adventureRankIndex || 0, els };
+        }
+        function friendProfilePayload() {
+            return Object.assign(friendProfilePayloadBase(), friendLevelInfo());
+        }
+        function friendProfilePayloadBase() {
             const me = mpMyMember();
             const st = getPlayerTotalStats({});     // クエストごとの補正を含まない、通常のステータス
             const sk = friendSkillInfo();
@@ -12222,6 +12271,9 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
         function openFriendProfile(id) {
             const f=(state.friends||[]).find(x=>String(x.id)===String(id)); if(!f)return; const p=f.real?(FR.profiles[f.uid]||null):null, d=p||{name:f.name,icon:f.icon,im:f.iconImage,hp:f.stats?.hp||0,atk:f.stats?.atk||0,def:f.stats?.def||0,spd:f.stats?.spd||0,el:f.skill?.el||'',title:'',badges:[],eq:[]}; const el=document.getElementById('friend-detail-content'); if(!el)return; const eq=Array.isArray(d.eq)?d.eq:[], elementName=ELEMENTS[d.el]?.name||(d.el||'未設定');
             el.innerHTML=`<div class="flex items-center gap-3 panel p-3 border-cyan-500/30"><div class="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-cyan-400/50 flex items-center justify-center text-3xl">${friendDetailIcon(d)}</div><div class="min-w-0"><div class="text-base font-black text-white truncate">${mpEsc(d.name||'プレイヤー')}</div><div class="text-[10px] text-cyan-200">${mpEsc(d.title||'称号なし')}</div><div class="text-[9px] text-slate-400">${f.real?(frIsOnline(p)?'オンライン':frAgo(p?.lastSeen)):'NPCフレンド'}</div></div></div><div class="panel p-2"><div class="text-[10px] font-black text-amber-300 mb-1">現在のステータス</div><div class="grid grid-cols-2 gap-1 text-[10px] text-white"><div>HP <b class="text-emerald-300">${Number(d.hp)||0}</b></div><div>攻撃 <b class="text-rose-300">${Number(d.atk)||0}</b></div><div>守備 <b class="text-blue-300">${Number(d.def)||0}</b></div><div>速度 <b class="text-yellow-300">${Number(d.spd)||0}</b></div><div class="col-span-2">元素 <b class="text-cyan-300">${mpEsc(elementName)}</b></div></div></div><div class="panel p-2"><div class="text-[10px] font-black text-pink-300 mb-1">現在のプロフィール</div><div class="text-[10px] text-slate-200">称号：${mpEsc(d.title||'なし')}</div><div class="flex gap-1 mt-1">${(d.badges||[]).length?d.badges.map(b=>`<span class="px-2 py-1 rounded bg-pink-950/50 border border-pink-500/30 text-[9px] text-pink-200">${mpEsc(b)}</span>`).join(''):'<span class="text-[9px] text-slate-500">装備中バッジなし</span>'}</div></div><div class="panel p-2"><div class="text-[10px] font-black text-amber-300 mb-1">現在の装備</div>${eq.length?eq.map(x=>`<div class="flex items-center gap-2 py-1 border-b border-white/5 last:border-0"><div class="w-9 h-9 rounded-lg bg-black/40 flex items-center justify-center overflow-hidden text-xl">${friendEquipIcon(x)}</div><div class="flex-1 min-w-0"><div class="text-[10px] font-black text-white truncate">${mpEsc(x.name)}</div><div class="text-[8px] text-slate-400">Lv.${x.level}　強化+${x.enhanceCount}　合体${x.fusionCount}　★${x.rarity}</div></div></div>`).join(''):'<div class="text-[9px] text-slate-500">公開されている装備情報はありません</div>'}</div>`; openModal('modal-friend-detail');
+el.insertAdjacentHTML('beforeend', !d.advLv ? '<div class="panel p-3 text-[11px] text-slate-400">冒険レベルと元素レベルは、相手が最新版で開くと表示されます</div>'
+  : `<div class="panel p-3 border-amber-500/30"><div class="text-[10px] font-black text-amber-300 mb-1">冒険レベル</div><div class="text-base font-black text-white">${mpEsc(getAdventureRankInfo(Number(d.advRank) || 0).name)}　Lv.${Number(d.advLv) || 1}</div></div>`
+  + `<div class="panel p-3 border-fuchsia-500/30"><div class="text-[10px] font-black text-fuchsia-300 mb-1">元素レベル</div><div class="grid grid-cols-3 gap-1 text-xs">${Object.entries(d.els || {}).filter(([key]) => ELEMENTS[key]).map(([key, lv]) => `<div class="bg-black/50 rounded p-1.5 text-center">${ELEMENTS[key].name} <b class="text-fuchsia-200">Lv.${Number(lv) || 1}</b></div>`).join('')}</div></div>`);
         }        function renderFriendModal() {
             friendApplyTab(friendActiveTab || 'list');
             // 作り直しても、スクロールの位置が先頭に戻らないよう、位置を覚えておく
@@ -12584,10 +12636,14 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             }, 700);
         }
 
+        const KEY_QUEST_KEYS = { 'KEY: 草コインクエスト': 1, 'KEY: 草の化石クエスト': 3, 'KEY: 草核クエスト': 5 };
         function executeBattleStart() {
             const startType = state.questPrep.dailyType || dailyTypeFromStage(state.questPrep.stageName);
             if (startType && dailyQuestRemaining(startType) <= 0) return showToast('本日の挑戦回数の上限に達しました', true);
             if(state.player.stamina < state.questPrep.cost) return showToast("スタミナが足りません", true);
+            const keyCost = KEY_QUEST_KEYS[state.questPrep.stageName] || 0;   // 鍵クエストの草キー
+            if ((state.player.grassKeys || 0) < keyCost) return showToast(`草キーが足りません(必要: ${keyCost}個)`, true);
+            if (keyCost) state.player.grassKeys -= keyCost;
             state.player.stamina -= state.questPrep.cost;
             updateResources(); saveGame();
             closeModal('modal-party-setup');
@@ -13349,7 +13405,7 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
                 const eventMult = questDifficultyStatMult(state.questPrep.stageName) * EVENT_ENEMY_STAT_MULT;
                 battleState.enemy = { ...eventEnemy, hp: Math.floor(eventEnemy.hp * eventMult), maxHp: Math.floor(eventEnemy.hp * eventMult), atk: Math.floor(eventEnemy.atk * eventMult), ct: 0, isCharging: false, skillName: '', skillChance: 0 };
             }
-            if (state.questPrep.stageName === BOSS_RUSH_STAGE) kbrStart();
+            if (state.questPrep.stageName === BOSS_RUSH_STAGE) kbrStart(); else if (state.questPrep.stageName.startsWith('KEY: ')) { const k = battleState.enemy; k.hp *= 3; k.maxHp *= 3; k.atk *= 3; }
             battleState.stageName = state.questPrep.stageName;
             battleState.rewardMult = state.questPrep.mult;
             battleState.isBattling = true;
@@ -14015,7 +14071,15 @@ setBattleBackground(cfg && cfg.fest ? KETCHUP_BATTLE_BG : null);
             const isKetchupFest = (state.questPrep?.stageName || '').includes('LIMITED: ケチャップイベント') || (state.questPrep?.stageName || '').includes('LIMITED: ケチャップふぇす') || (state.questPrep?.stageName || '').includes('LIMITED: ケチャップフェス');
             const row = (label, val, color) => `<div class="flex justify-between items-center bg-black/50 p-2 rounded"><span>${label}</span><span class="${color} font-black">+${val.toLocaleString()}</span></div>`;
             let rewardRows = '', remainNote = '';
-            if (dq) {
+            const keyType = { 'KEY: 草コインクエスト': 'coin', 'KEY: 草の化石クエスト': 'fossil', 'KEY: 草核クエスト': 'core' }[state.questPrep?.stageName];
+            if (keyType) {   // 鍵クエスト: デイリーの3倍(回数制限なし)
+                const base = DAILY_QUEST_TYPES[keyType].reward;
+                [['coins', '草コイン'], ['materials', '草の化石'], ['gachaTickets', '草核']].forEach(([k, label]) => {
+                    if (!base[k]) return;
+                    state.player[k] = (state.player[k] || 0) + base[k] * 3;
+                    rewardRows += row(`<img src="${label}.png" alt="" class="icon-material"> ${label}`, base[k] * 3, 'text-amber-300');
+                });
+            } else if (dq) {
                 // デイリークエスト: 種類ごとの報酬。勝利した回数だけが1日の回数に数えられる(敗北・撤退は数えない)
                 ensureDailyQuestFresh();
                 const canReward = dailyQuestRemaining(dType) > 0;
@@ -14671,6 +14735,7 @@ async function applyTransferCode() {
 // ==== ボスラッシュ(20連戦)。数値と報酬はここで調整する ====
 const BOSS_RUSH_STAGE = 'EVENT: 試練のほこら: ボスラッシュ';
 const KBR_DIFF = { '初級': 1, '中級': 2, '上級': 3, '伝説級': 5, '極級': 10 };   // 敵の強さと報酬の倍率
+const KBR_KEY_RATE = { normal: 0.1, strong: 0.2, special: 0.15, hidden: 0.5 };   // 1体撃破ごとの草キーのドロップ率
 const KBR_ROUTE = { normal: ['通常ルート', 1, 1], strong: ['強敵ルート', 1.45, 2], special: ['特殊ルート', 1.15, 1.5], hidden: ['隠しルート', 1.7, 3] };   // [名前, 強さ, 報酬]
 const KBR_REWARD = { kill: { coins: 500, materials: 10 }, special: { gachaTickets: 1 }, m5: { gachaTickets: 5 }, m10: { gachaTickets: 10 }, m15: {}, clear: { gachaTickets: 20 }, first: {}, hidden: {} };
 
@@ -14702,7 +14767,7 @@ function kbrClose() { const el = document.getElementById('kbr'); if (el) el.remo
 function kbrBtn(label, fn, sub = '') { return `<button type="button" class="b" onclick="${fn}">${label}<small>${sub}</small></button>`; }
 function openBossRush() {
   const d = kbrData();
-  kbrView(`<h2 class="text-2xl font-black text-rose-400">BOSS RUSH</h2><small>20連戦・分岐ルート。全滅か撤退で終了(再開なし)。スタミナ30</small>`
+  kbrView(`<h2 class="text-2xl font-black text-rose-400">BOSS RUSH</h2><small>20連戦・分岐ルート。全滅か撤退で終了(再開なし)。スタミナ30</small><div class="mt-2 text-sm font-black text-emerald-300"><img src="草キー.png" alt="" style="display:inline;width:22px;height:22px;vertical-align:middle" onerror="this.remove()"> 草キー所持数 ${state.player.grassKeys || 0}</div>`
     + Object.keys(KBR_DIFF).map(k => kbrBtn(k, `kbrPrepare('${k}')`, `強さ・報酬 ×${KBR_DIFF[k]}　必要スタミナ 30`)).join('')
     + kbrBtn('挑戦記録・ランキング', 'kbrRecords()') + kbrBtn('戻る', 'kbrClose()'));
 }
@@ -14754,6 +14819,10 @@ function kbrWin() {   // battleWin から呼ぶ
   KBR.kills++;
   kbrAdd(KBR_REWARD.kill, KBR_DIFF[kbrDiff] * KBR_ROUTE[e.route][2]);
   if (e.route === 'special') kbrAdd(KBR_REWARD.special);
+  if (Math.random() < KBR_KEY_RATE[e.route]) {   // 受け取りは挑戦終了時
+    kbrAdd({ grassKeys: 1 });
+    showToast('草キーがドロップした！');
+  }
   if (e.route === 'hidden') { kbrAdd(KBR_REWARD.hidden); KBR.hidden = true; }
   if (KBR_REWARD['m' + KBR.kills]) kbrAdd(KBR_REWARD['m' + KBR.kills]);
   if (!d.killed[e.key]) KBR.newKills.push(e.key);
@@ -14790,7 +14859,7 @@ function kbrEnd(clear) {   // 報酬は1回の挑戦につき一度だけ付与
   if (clear) { r.clears++; if (!r.fastest || time < r.fastest) r.fastest = time; }
   Object.entries(KBR.loot).forEach(([k, v]) => state.player[k] = (state.player[k] || 0) + v);
   saveGame(); updateResources(); kbrShare();
-  const names = { coins: '草コイン', materials: '草の化石', gachaTickets: '草核', grassJewels: '草ジュエル' };
+  const names = { coins: '草コイン', materials: '草の化石', gachaTickets: '草核', grassJewels: '草ジュエル', grassKeys: '<img src="草キー.png" alt="" class="inline-block w-6 h-6 object-contain align-middle mr-1" onerror="this.remove()">草キー' };
   kbrView(`<h2 class="text-3xl font-black ${clear ? 'text-amber-300' : 'text-slate-300'}">${clear ? '🏆 完全クリア！' : '挑戦終了'}</h2><p>撃破数 ${KBR.kills} / 20</p>`
     + (Object.entries(KBR.loot).map(([k, v]) => `<div class="b">${names[k]} +${v.toLocaleString()}</div>`).join('') || '<small>報酬はありません</small>')
     + kbrBtn('ボスラッシュ画面へ戻る', 'kbrExit()'));
@@ -14922,8 +14991,9 @@ function kzStart() {
                 const tap = document.createElement('div'); tap.className = 'tap'; tap.textContent = 'TAP';
                 tap.style.left = `${x}px`; tap.style.top = `${y + hole.offsetWidth / 2 + 8}px`;
                 layer.appendChild(tap);
-                hole.onclick = () => {
-                    hole.onclick = null;
+                layer.style.cursor = 'pointer';
+                layer.onclick = () => {   // 画面のどこを押しても移動する
+                    layer.onclick = null;
                     kzLeaving = true;
                     tap.remove();
                     playSound('decide');
