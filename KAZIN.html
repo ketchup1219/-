@@ -887,7 +887,7 @@
                     <!-- バナー類 (ミッション等はやや下に配置) -->
                     <div class="home-btn-group mt-auto pt-6">
                     <div class="grid grid-cols-4 gap-2 mb-3">
-                        <div onclick="openModal('modal-mission')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-amber-400 group relative"><div id="mission-badge" class="absolute top-1 right-1 bg-red-500 rounded-full w-2 h-2 animate-pulse hidden"></div><img src="ミッションボタン.png" alt="ミッション" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-amber-200">ミッション</span></div>
+                        <div onclick="openModal('modal-mission')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-amber-400 group relative"><img src="ミッションボタン.png" alt="ミッション" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-amber-200">ミッション</span></div>
                         <div onclick="openModal('modal-reincarnate')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-purple-400 group"><img src="元素転生の巻物.png" alt="元素転生" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-purple-200">元素転生</span></div>
                         <div onclick="openFormationModal()" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-400 group"><img src="編成ボタン.png" alt="編成" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-emerald-200">編成</span></div>
                         <div onclick="openModal('modal-profile')" class="panel home-btn-black p-2 flex flex-col items-center justify-center cursor-pointer hover:border-cyan-400 group"><img src="プロフィールボタン.png" alt="プロフィール" class="w-9 h-9 mb-1 object-contain group-hover:scale-110 transition-transform drop-shadow"><span class="text-[9px] font-black text-cyan-200">プロフィール</span></div>
@@ -1615,7 +1615,7 @@
                 </div>
                 <div class="border-t border-white/10 pt-3 mb-3"><div class="text-[10px] font-black text-red-300 mb-2">レイド設定(時刻=ボス名でボス指定)</div><input id="rd-weekday" placeholder="平日 17:00,18:30=虎グリッジ" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"><input id="rd-holiday" placeholder="休日 13:00,17:00,21:00" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"><input id="rd-rare" placeholder="レアボス出現率% (15)" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"><button type="button" onclick="rdAdminSave()" class="w-full panel py-2 rounded text-xs text-red-200">全員に反映</button></div>
                 <div class="border-t border-white/10 pt-3 mb-3">
-                    <div class="text-[10px] font-black text-violet-300 mb-2">〇時イベント(KAZINへ移行)</div>
+                    <div class="text-[10px] font-black text-violet-300 mb-2">〇時イベント(kazinliveへ移行)</div>
                     <input id="kz-at" type="datetime-local" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white">
                     <select id="kz-scope" class="w-full mb-2 bg-black/60 border border-slate-600 rounded px-2 py-2 text-xs text-white"><option value="me">自分だけ</option><option value="all">全員</option></select>
                     <div class="flex gap-2"><button type="button" onclick="kzEnable()" class="flex-1 panel py-2 rounded text-xs text-violet-200">有効にする</button><button type="button" onclick="kzDisable()" class="flex-1 panel py-2 rounded text-xs text-slate-300">解除</button></div>
@@ -6241,7 +6241,7 @@ function openLoginBonusModal() {
         function effectiveQualityLevel(q) {
             q = q || 'high';
             if (!isLiteMode()) return q;
-            return q === 'high' ? 'mid' : 'low';
+            return 'low';
         }
 
         function liteApplyRenderer() {
@@ -7022,7 +7022,7 @@ function openLoginBonusModal() {
         }
 
         function preloadGameAssets() {
-            if (isLiteMode()) return litePreloadAssets();      // 追加軽量化モード: 同時に読み込む数を絞り、読み込み済みは重複して読み込まない
+            if (isLiteMode()) { const fill = document.getElementById('loading-bar-fill'); if (fill) fill.style.width = '100%'; return Promise.resolve(); }   // 超軽量: 先読みせず、表示するときに読み込む      // 追加軽量化モード: 同時に読み込む数を絞り、読み込み済みは重複して読み込まない
             const assets = getGameAssetUrls();
             const fill = document.getElementById('loading-bar-fill');
             const status = document.getElementById('loading-status');
@@ -9109,6 +9109,7 @@ function openCharStyle() {
 
         // 箱2種は必須、限定船2種は任意。船が無くても従来の3D箱演出は継続する。
         function g3dLoad() {
+            if (isLiteMode()) return Promise.resolve(false);   // 超軽量: 3Dは読み込まず簡易演出にする
             if (g3d.loadPromise) return g3d.loadPromise;
             if (!g3dIsPossible()) return Promise.resolve(false);
             const loader = new THREE.GLTFLoader();
@@ -9687,7 +9688,7 @@ function openCharStyle() {
         function startGachaFire() {
             const c = gachaEl('gacha-fire-canvas');
             if (!c) return;
-            if (isLiteMode() && gachaFireFrame) { cancelAnimationFrame(gachaFireFrame); gachaFireFrame = null; }   // 追加軽量化: ループの多重起動を防ぐ
+            if (isLiteMode()) return stopGachaFire();   // 超軽量: 炎の描画はしない
             const parent = c.parentElement || document.body;
             const resize = () => { const d = Math.min(window.devicePixelRatio || 1, liteScale(2, 1)); c.width = Math.max(1, Math.floor(parent.clientWidth * d)); c.height = Math.max(1, Math.floor(parent.clientHeight * d)); };
             resize(); c.classList.add('active');
@@ -9717,38 +9718,46 @@ function openCharStyle() {
         }
         function boltPath(x1, y1, x2, y2, rough) {   // 中点をずらして稲妻の形を作る
             let pts = [[x1, y1], [x2, y2]];
-            for (let d = 0; d < 5; d++, rough /= 2) pts = pts.flatMap((p, i) => i === pts.length - 1 ? [p] : [p, [(p[0] + pts[i + 1][0]) / 2 + (Math.random() - 0.5) * rough, (p[1] + pts[i + 1][1]) / 2 + (Math.random() - 0.5) * rough * 0.4]]);
+            for (let d = 0; d < liteScale(5, 3); d++, rough /= 2) pts = pts.flatMap((p, i) => i === pts.length - 1 ? [p] : [p, [(p[0] + pts[i + 1][0]) / 2 + (Math.random() - 0.5) * rough, (p[1] + pts[i + 1][1]) / 2 + (Math.random() - 0.5) * rough * 0.4]]);
             return pts;
         }
         function strikeSeimaro(big) {
             const c = gachaEl('gacha-bolt-canvas'), w = c.clientWidth || 400, h = c.clientHeight || 700, now = performance.now();
-            const count = liteScale(big ? (seimaroBolt.storm ? 6 : 4) : 1, big ? 2 : 1);
+            const count = liteScale(big ? (seimaroBolt.storm ? 6 : 4) : 1, 1);
             for (let i = 0; i < count; i++) {
                 const x = w * Math.random(), tx = big ? w * (0.15 + Math.random() * 0.7) : w * (Math.random() < 0.5 ? 0.3 : 0.7), ty = h * (0.45 + Math.random() * 0.4);
                 const main = boltPath(x, -20, tx, ty, w * 0.35), mid = main[Math.floor(main.length / 2)];
                 const color = Math.random() < 0.6 ? '#38bdf8' : '#ffffff';
-                seimaroBolt.bolts.push({ pts: main, color, life: 1, width: big ? 5 : 3 }, { pts: boltPath(mid[0], mid[1], mid[0] + (Math.random() - 0.5) * w * 0.6, mid[1] + h * 0.22, w * 0.18), color, life: 0.8, width: 2 });
-                if (seimaroBolt.storm) for (let k = 0; k < liteScale(10, 4); k++) seimaroBolt.sparks.push({ x: tx, y: ty, vx: (Math.random() - 0.5) * 12, vy: -Math.random() * 9, life: 1 });
-                if (seimaroBolt.storm && big) seimaroBolt.rings.push({ x: tx, y: ty, r: 10, life: 1 });
+                seimaroBolt.bolts.push({ pts: main, color, life: 1, width: big ? 5 : 3 });
+                if (!isLiteMode()) seimaroBolt.bolts.push({ pts: boltPath(mid[0], mid[1], mid[0] + (Math.random() - 0.5) * w * 0.6, mid[1] + h * 0.22, w * 0.18), color, life: 0.8, width: 2 });   // 枝分かれ
+                if (seimaroBolt.storm) for (let k = 0; k < liteScale(10, 0); k++) seimaroBolt.sparks.push({ x: tx, y: ty, vx: (Math.random() - 0.5) * 12, vy: -Math.random() * 9, life: 1 });
+                if (seimaroBolt.storm && big && !isLiteMode()) seimaroBolt.rings.push({ x: tx, y: ty, r: 10, life: 1 });
             }
             if (big && now - seimaroBolt.lastFlash > 450) { seimaroBolt.flash = seimaroBolt.storm ? 0.5 : 0.3; seimaroBolt.lastFlash = now; }   // 点滅は控えめな間隔にする
         }
         function startSeimaroBolts() {
             const c = gachaEl('gacha-bolt-canvas');
             if (!c || seimaroBolt.frame) return;
-            const d = Math.min(window.devicePixelRatio || 1, liteScale(2, 1));
+            const d = liteScale(Math.min(window.devicePixelRatio || 1, 2), 0.6);   // 軽量モードは低解像度で描く
             c.width = Math.max(1, Math.floor(c.parentElement.clientWidth * d)); c.height = Math.max(1, Math.floor(c.parentElement.clientHeight * d));
             const ctx = c.getContext('2d');
-            seimaroBolt.born = performance.now(); seimaroBolt.next = 0;
+            seimaroBolt.next = 0;
+            let last = 0;
             const loop = now => {
+                const lite = isLiteMode(), step = lite ? 4 : 1;   // 軽量モードは約15fps(消える速さは同じ)
+                if (lite && now - last < 64) { seimaroBolt.frame = requestAnimationFrame(loop); return; }
+                last = now;
                 const w = c.width / d, h = c.height / d, storm = seimaroBolt.storm;
                 ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
                 if (now >= seimaroBolt.next && (storm || gachaSession?.phase === 'intro' || gachaSession?.phase === 'loading')) {
                     strikeSeimaro(storm && Math.random() < 0.45);
-                    seimaroBolt.next = now + (storm ? 90 + Math.random() * 130 : 200 + Math.random() * 220);
+                    seimaroBolt.next = now + (storm ? 90 + Math.random() * 130 : 200 + Math.random() * 220) * liteScale(1, 2.5);
                 }
                 ctx.globalCompositeOperation = 'lighter';
-                if (storm) {   // 回転する雷牙手裏剣と放射状の光
+                if (storm && lite) {   // 軽量モードは回転と光を省き、手裏剣を薄く1枚だけ
+                    const img = seimaroBolt.img, size = Math.min(w, h) * 0.6;
+                    if (img?.complete && img.naturalWidth) { ctx.globalAlpha = 0.35; ctx.drawImage(img, (w - size) / 2, h * 0.4 - size / 2, size, size); ctx.globalAlpha = 1; }
+                } else if (storm) {   // 回転する雷牙手裏剣と放射状の光
                     ctx.save(); ctx.translate(w / 2, h * 0.4); ctx.rotate(now / 900);
                     ctx.fillStyle = 'rgba(56,189,248,0.10)';
                     for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(h, -h * 0.07); ctx.lineTo(h, h * 0.07); ctx.fill(); }
@@ -9761,13 +9770,13 @@ function openCharStyle() {
                     ctx.globalAlpha = Math.max(0, b.life); ctx.lineJoin = 'round'; ctx.strokeStyle = b.color; ctx.shadowColor = '#3b82f6'; ctx.shadowBlur = liteScale(24, 0);
                     ctx.lineWidth = b.width; ctx.beginPath(); b.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
                     ctx.strokeStyle = '#fff'; ctx.lineWidth = b.width * 0.35; ctx.stroke();
-                    return (b.life -= 0.07) > 0;
+                    return (b.life -= 0.07 * step) > 0;
                 });
                 ctx.shadowBlur = 0; ctx.fillStyle = '#bae6fd';
                 seimaroBolt.sparks = seimaroBolt.sparks.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.35; ctx.globalAlpha = Math.max(0, p.life); ctx.fillRect(p.x, p.y, 3, 3); return (p.life -= 0.03) > 0; });
                 ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 4;
                 seimaroBolt.rings = seimaroBolt.rings.filter(r => { r.r += 11; ctx.globalAlpha = Math.max(0, r.life); ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); return (r.life -= 0.035) > 0; });
-                if (seimaroBolt.flash > 0.01) { ctx.globalAlpha = seimaroBolt.flash; ctx.fillStyle = '#60a5fa'; ctx.fillRect(0, 0, w, h); seimaroBolt.flash *= 0.85; }
+                if (seimaroBolt.flash > 0.01) { ctx.globalAlpha = seimaroBolt.flash; ctx.fillStyle = '#60a5fa'; ctx.fillRect(0, 0, w, h); seimaroBolt.flash *= lite ? 0.5 : 0.85; }
                 ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
                 seimaroBolt.frame = requestAnimationFrame(loop);
             };
@@ -9776,6 +9785,7 @@ function openCharStyle() {
         function seimaroImpact() {   // 着地・開封・限定武器の表示で一斉に落雷
             if (!seimaroBolt.frame) return;
             strikeSeimaro(true);
+            if (isLiteMode()) return;   // 画面の揺れは省く
             const appEl = document.getElementById('app-container');
             appEl.classList.add('epic-shake-once');
             gachaSequenceTimers.push(setTimeout(() => appEl.classList.remove('epic-shake-once'), 600));
@@ -10031,7 +10041,7 @@ function openCharStyle() {
         let gachaAnimFrame = null;
 
         function startGachaParticles(isRainbow) {
-            if (isLiteMode() && gachaAnimFrame) { cancelAnimationFrame(gachaAnimFrame); gachaAnimFrame = null; }   // 追加軽量化: ループの多重起動を防ぐ
+            if (isLiteMode()) return stopGachaParticles();   // 超軽量: 粒子の描画はしない
             const canvas = document.getElementById('gacha-canvas');
             const rect = canvas.getBoundingClientRect();
             canvas.width = rect.width;
@@ -14210,7 +14220,7 @@ el.insertAdjacentHTML('beforeend', !d.advLv ? '<div class="panel p-3 text-[11px]
                 glyph.textContent = skill.icon || '✨';
             }
             effect.appendChild(glyph);
-            const skillParticleN = liteScale(12, 8);   // 追加軽量化モードでは粒子を減らす
+            const skillParticleN = liteScale(12, 3);   // 追加軽量化モードでは粒子を減らす
             for (let i = 0; i < skillParticleN; i++) {
                 const particle = document.createElement('span');
                 particle.className = 'element-skill-particle';
@@ -14340,7 +14350,7 @@ el.insertAdjacentHTML('beforeend', !d.advLv ? '<div class="panel p-3 text-[11px]
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
             enemy.classList.add('enemy-defeated');
-            const defeatN = liteScale(32, 16);   // 追加軽量化モードでは粒子を減らす
+            const defeatN = liteScale(32, 6);   // 追加軽量化モードでは粒子を減らす
             for (let i = 0; i < defeatN; i++) {
                 const particle = document.createElement('span');
                 const angle = (Math.PI * 2 * i / defeatN) + (Math.random() - 0.5) * 0.3;
@@ -15605,7 +15615,7 @@ function kbrEsc(s) { return String(s).replace(/[<>&"']/g, c => `&#${c.charCodeAt
 @keyframes kz-spin{to{transform:rotate(360deg)}}
 </style>
 <script>
-// ==== 〇時イベント(KAZIN への移行) ====
+// ==== 〇時イベント(kazinlive への移行) ====
 let kzGlobal = null, kzStarted = false, kzLeaving = false;
 function kzLocal() { try { return JSON.parse(localStorage.getItem('kazin_end')); } catch (e) { return null; } }
 function kzActive() {
@@ -15671,7 +15681,7 @@ function kzStart() {
                     if (kzLocal()) localStorage.removeItem('kazin_end');
                     hole.style.left = '50%'; hole.style.top = '50%';
                     hole.classList.add('suck'); black.classList.add('show');
-                    setTimeout(() => { try { saveGame(); } catch (e) {} navigateToPage('KAZIN.html'); }, 2800);
+                    setTimeout(() => { try { saveGame(); } catch (e) {} navigateToPage('kazinlive.html'); }, 2800);
                 };
             }, 3100);
         }, 3400 + 2000);
@@ -16271,7 +16281,8 @@ async function rdAdminSave() {
   #app-container.lite-mode :is([class*="drop-shadow"], [class*="blur-"]) { filter: none !important; }
   #app-container.lite-mode video { display: none !important; }
   #app-container.lite-mode :is(.rays, .rf-rays, .rl-spark, .alarm, #sa s, i.rise) { display: none !important; }
-  /* 画面の外にあるカードは描画しない */
+  #app-container.lite-mode :is(.ambient-particle, #home-element-aura, #gacha-fire-canvas, #gacha-canvas) { display: none !important; }
+        /* 画面の外にあるカードは描画しない */
   #app-container.lite-mode :is(#zukan-content .zukan-card, #exchange-list > *, #equip-list > *, #friend-panel-list > *, #mission-list > *) { content-visibility: auto; contain-intrinsic-size: auto 120px; }
 </style>
 <script>
