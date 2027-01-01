@@ -6237,16 +6237,15 @@ function openLoginBonusModal() {
             if (!a || !isLiteMode()) return;
             try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {}
         }
-        // 画質設定との連携: 追加軽量化モードがONのときは、選んでいる画質を1段階下げた扱いにする(高→中、中→低、低→低)。OFFなら選んだとおり
+        // 画質設定との連携: 追加軽量化モードのON/OFFに関係なく、選んでいる画質のまま表示する
         function effectiveQualityLevel(q) {
             q = q || 'high';
-            if (!isLiteMode()) return q;
-            return 'low';
+            return q;   // 軽量モードでも設定どおりの画質
         }
 
         function liteApplyRenderer() {
             if (typeof g3d === 'undefined' || !g3d.renderer) return;
-            g3d.renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, liteScale(2, 1)));   // 3Dの描画解像度(ピクセル比)
+            g3d.renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2));   // 3Dの描画解像度(ピクセル比)
             g3dResize();
         }
         function applyLiteMode() {
@@ -6259,7 +6258,7 @@ function openLoginBonusModal() {
             if (label) { label.innerText = on ? 'ON' : 'OFF'; label.className = on ? 'text-[10px] text-cyan-300 ml-1' : 'text-[10px] text-slate-500 ml-1'; }
             if (on) liteInstallLazyHooks(); else liteRemoveLazyHooks();       // 画像の遅延読み込み
             liteApplyStaticLazy(on);
-            applyQualitySettings();                                           // 画質設定との連携(ONのとき1段階下げ、OFFで選んだとおりに戻す)
+            applyQualitySettings();                                           // 画質設定との連携(選んだとおりに適用する)
             liteApplyRenderer();
             if (on) liteOnScreenChange(); else liteResumeDecor();
         }
@@ -6306,7 +6305,7 @@ function openLoginBonusModal() {
             const container = document.getElementById('app-container');
             if(!container) return;
             container.classList.remove('tex-high', 'tex-mid', 'tex-low', 'fx-high', 'fx-mid', 'fx-low');
-            container.classList.add(`tex-${effectiveQualityLevel(state.settings.textureQuality)}`);     // 追加軽量化モードONなら1段階下げた扱い
+            container.classList.add(`tex-${effectiveQualityLevel(state.settings.textureQuality)}`);     // 選んだとおりの画質
             container.classList.add(`fx-${effectiveQualityLevel(state.settings.effectQuality)}`);
         }
 
@@ -9077,7 +9076,7 @@ function openCharStyle() {
 
         // テクスチャ品質設定(高/中/低)に合わせてテクスチャを縮小する
         function g3dTextureMax() {
-            const q = effectiveQualityLevel((typeof state !== 'undefined' && state.settings && state.settings.textureQuality) || 'high');   // 追加軽量化モードONなら1段階下げる
+            const q = effectiveQualityLevel((typeof state !== 'undefined' && state.settings && state.settings.textureQuality) || 'high');   // 選んだとおりの画質
             return q === 'low' ? 512 : q === 'mid' ? 1024 : 2048;
         }
         function g3dDownscaleTexture(tex, max) {
@@ -9109,7 +9108,6 @@ function openCharStyle() {
 
         // 箱2種は必須、限定船2種は任意。船が無くても従来の3D箱演出は継続する。
         function g3dLoad() {
-            if (isLiteMode()) return Promise.resolve(false);   // 超軽量: 3Dは読み込まず簡易演出にする
             if (g3d.loadPromise) return g3d.loadPromise;
             if (!g3dIsPossible()) return Promise.resolve(false);
             const loader = new THREE.GLTFLoader();
@@ -9165,7 +9163,7 @@ function openCharStyle() {
             if (g3d.renderer && g3d.canvas === canvas) { g3dResize(); return true; }
             g3d.canvas = canvas;
             const renderer = rendererOverride || new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-            renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, liteScale(2, 1)));   // 追加軽量化モードONなら描画解像度を抑える
+            renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2));   // 描画解像度の上限
             renderer.outputEncoding = THREE.sRGBEncoding;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.05;
